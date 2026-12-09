@@ -107,6 +107,15 @@ describe('opening meld', () => {
     )
   })
 
+  it('can be turned off with openingPoints 0: no minimum, and the table is usable at once', () => {
+    const off = { ...C4, openingPoints: 0 }
+    const first = validatePlay({ config: off, table: [], rack: run(R, 1, 3), opened: false }, [run(R, 1, 3)])
+    expect(first.ok).toBe(true)
+    const table = [run(B, 3, 6)]
+    const touch = validatePlay({ config: off, table, rack: [t(B, 7)], opened: false }, [[...run(B, 3, 6), t(B, 7)]])
+    expect(touch.ok).toBe(true)
+  })
+
   it('leaves existing sets alone and counts only the new ones', () => {
     const table = [run(B, 3, 6)]
     expect(opening(run(R, 10, 12), [run(B, 3, 6), run(R, 10, 12)], table)).not.toBeTypeOf('string')

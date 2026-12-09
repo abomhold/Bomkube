@@ -17,7 +17,7 @@ export interface Config {
   jokers: number
   /** Tiles dealt to each player. */
   handSize: number
-  /** Points the opening meld must reach. */
+  /** Points the opening meld must reach. 0 turns the opening rule off entirely (no minimum, table usable at once). */
   openingPoints: number
   /** The official joker-retrieval rule. Not supported yet: `init` rejects `true`. */
   strictJoker: boolean

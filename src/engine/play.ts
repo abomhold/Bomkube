@@ -67,7 +67,8 @@ export function validatePlay(input: PlayInput, proposed: unknown): Outcome<PlayO
 
   // 3. Opening meld: old sets untouched, new sets worth enough.
   // Tile IDs are unique, so a set's key appears at most once on a table.
-  if (!opened) {
+  // openingPoints 0 turns the opening rule off: every player may rearrange the table from their first play.
+  if (!opened && c.openingPoints > 0) {
     const newKeys = new Set(canon.table.map(setKey))
     const oldKeys = new Set(oldTable.map(setKey))
     for (const key of oldKeys) {

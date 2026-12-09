@@ -140,7 +140,7 @@ Accepted only if all of these hold:
    - Every tile on the old table is still on the new table (nothing returns to a rack).
    - `added = newTable - oldTable` is non-empty and a subset of the player's rack.
 2. **Every set is valid** (next section).
-3. **Opening meld**, if the player hasn't opened:
+3. **Opening meld**, if the player hasn't opened and `openingPoints > 0`:
    - Every old set is still present unchanged. The official rule forbids using table tiles in the opening.
    - The new sets total at least `openingPoints`. A joker counts as the tile it stands for.
    - Then `opened = true`.
@@ -179,7 +179,7 @@ A set has 3 or more tiles, with at least one that isn't a joker.
 
 | Option | Default | Official rule |
 |---|---|---|
-| `openingPoints` | 30 | 30 |
+| `openingPoints` | 30 | 30. Set 0 to turn the opening rule off: no minimum, and players may use table tiles from their first play |
 | `strictJoker` | off (on is not built yet: `init` rejects it) | On: a joker taken out of a set must be replaced by the tile it stood for, must be used in a new set the same turn, and needs at least one rack tile played. Off: any rearrangement is fine if the final table is valid. Most digital versions use off |
 | `timeoutDraw` | 1 | 1 for running out of time, 3 for an unfinished move |
 | Turn timer | Network layer, see net.md | 1 minute |
