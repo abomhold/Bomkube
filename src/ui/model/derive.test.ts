@@ -16,14 +16,14 @@ describe('derive', () => {
     expect(d.sets.map((s) => s.check.kind)).toEqual(['run', 'group', 'run', 'group', 'run', 'run'])
     expect(d.sets.at(-1)).toMatchObject({ changed: true, check: { points: 27 } })
     expect(d.thisTurn).toBe(27)
-    expect(d.play).toEqual({ ok: false, reason: 'Opening needs 30 points' })
+    expect(d.play).toEqual({ ok: false, code: 'opening-points', reason: 'Opening needs 30 points' })
     expect(d.placed.size).toBe(3)
   })
 
   it('says why Done is off when it is not your turn', () => {
     const mail = findScenario('mail').snapshot(0)
     const d = derive(mail, startArrangement(mail.table, mail.rack), mockRules)
-    expect(d.play).toEqual({ ok: false, reason: 'Not your turn' })
+    expect(d.play).toEqual({ ok: false, code: 'not-your-turn', reason: 'Not your turn' })
     expect(d.dirty).toBe(false)
   })
 })

@@ -34,7 +34,11 @@ describe('checkPlay (stand-in)', () => {
   const base = { deck, oldTable, opened: true, openingPoints: 30 }
 
   it('needs a new tile', () => {
-    expect(checkPlay({ ...base, newTable: oldTable })).toEqual({ ok: false, reason: 'Place at least one tile' })
+    expect(checkPlay({ ...base, newTable: oldTable })).toEqual({
+      ok: false,
+      code: 'no-tiles',
+      reason: 'Place at least one tile',
+    })
   })
 
   it('accepts extending a set once opened', () => {
@@ -43,7 +47,9 @@ describe('checkPlay (stand-in)', () => {
 
   it('enforces the opening total and forbids table tiles before opening', () => {
     const run = [t('blue', 8), t('blue', 9), t('blue', 10)]
-    expect(checkPlay({ ...base, opened: false, newTable: [...oldTable, run] }).ok).toBe(false)
+    expect(checkPlay({ ...base, opened: false, newTable: [...oldTable, run] })).toMatchObject({
+      code: 'opening-points',
+    })
     const big = [t('blue', 10), t('blue', 11), t('blue', 12)]
     expect(checkPlay({ ...base, opened: false, newTable: [...oldTable, big] })).toEqual({ ok: true })
     expect(checkPlay({ ...base, opened: false, newTable: [[...oldTable[0]!, t('red', 12)], big] }).ok).toBe(false)

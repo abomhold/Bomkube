@@ -3,6 +3,7 @@ import type { HistoryEntry, PlayerInfo, Turn } from '../contract'
 import {
   ago,
   clock,
+  doneHint,
   historyLine,
   noticeText,
   openingLine,
@@ -51,6 +52,8 @@ describe('labels', () => {
     expect(playerStatus(player(1), turn, now)).toBe('Thinking')
     expect(playerStatus(player(1), { ...turn, seen: false }, now)).toBe("Hasn't seen it yet")
     expect(playerStatus(player(2, { opened: false }), turn, now)).toBe('Not opened yet')
+    // Less clutter, criterion 8: plain waiting says nothing.
+    expect(playerStatus(player(2), turn, now)).toBeNull()
     expect(playerStatus(player(2, { presence: { kind: 'away' } }), turn, now)).toBe('Away')
     expect(playerStatus(player(2, { presence: { kind: 'offline', lastSeen: now - 3 * 3_600_000 } }), turn, now)).toBe(
       'Last seen 3 h ago',
@@ -59,11 +62,15 @@ describe('labels', () => {
   })
 
   it('describes opening progress, sets and history', () => {
-    expect(openingLine(false, 30, 27)).toBe('opening needs 30 · this turn 27')
+    // Less clutter, criterion 4
+    expect(openingLine(false, 30, 27)).toBe('Opening 27 / 30')
     expect(openingLine(true, 30, 27)).toBeNull()
-    expect(setLabel({ kind: 'run', points: 30 }, false)).toBe('Run · 30')
-    expect(setLabel({ kind: 'run', points: 27 }, true)).toBe('Placing now · 27')
+    // Less clutter, criterion 1
+    expect(setLabel({ kind: 'run', points: 30 }, false)).toBeNull()
+    expect(setLabel({ kind: 'group', points: 21 }, false)).toBeNull()
+    expect(setLabel({ kind: 'run', points: 27 }, true)).toBe('27')
     expect(setLabel({ kind: 'invalid', points: 0 }, true)).toBe('Not a set')
+    expect(setLabel({ kind: 'invalid', points: 0 }, false)).toBe('Not a set')
     const e: HistoryEntry = {
       turnNo: 3,
       seat: 0,
@@ -85,6 +92,24 @@ describe('labels', () => {
   it('shows how long we have waited, by mail only', () => {
     expect(waitingLine('Sam', 'mail', { ...turn, startedAt: now - 2 * 3_600_000 }, now)).toBe('Waiting for Sam (2 h)')
     expect(waitingLine('Sam', 'live', turn, now)).toBeNull()
+  })
+})
+
+describe('doneHint (less clutter, criterion 6)', () => {
+  it('says nothing until a tile has moved', () => {
+    expect(doneHint({ ok: false, code: 'invalid-sets', reason: 'Fix the sets marked red' }, false)).toBeNull()
+  })
+  it('gives the reason after a move', () => {
+    expect(doneHint({ ok: false, code: 'invalid-sets', reason: 'Fix the sets marked red' }, true)).toBe(
+      'Fix the sets marked red',
+    )
+  })
+  it('leaves the opening total to the rack', () => {
+    expect(doneHint({ ok: false, code: 'opening-points', reason: 'Opening needs 30 points' }, true)).toBeNull()
+  })
+  it('says nothing when Done is allowed or it is not your turn', () => {
+    expect(doneHint({ ok: true }, true)).toBeNull()
+    expect(doneHint({ ok: false, code: 'not-your-turn', reason: 'Not your turn' }, true)).toBeNull()
   })
 })
 
