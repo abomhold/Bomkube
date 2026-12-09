@@ -51,10 +51,27 @@ Two columns on wide screens (1024 px and up). Phones and small tablets get their
 +--------------------------------------------------+-----------------+
 ```
 
-- **Table:** sets in a flowing, wrapping area, not a fixed cell grid. Each set has a small label with its type and points.
-- **Rack:** the header line shows the tile count and opening progress ("opening needs 30 · this turn 27"). Sort by colour (777) or by run (789).
-- **Actions:** Done is the primary button; Draw & pass is secondary; Undo and Reset turn are outline buttons.
+- **Table:** sets in a flowing, wrapping area, not a fixed cell grid. Only sets being built or invalid have a label.
+- **Rack:** no heading; before opening, a small note shows progress ("Opening 27 / 30"). One sort button switches between number order (777) and colour order (789). See "Less clutter".
+- **Actions:** Done is the primary button; Draw & pass is secondary; Undo and Reset turn are icon buttons.
 - **Turn indicator:** a gold pill in the header with a countdown, and a gold ring on the current player.
+
+## Less clutter
+
+**Requirement.** The screen shows only what a player needs to act on right now. Anything that is always the same, or repeats something shown elsewhere, goes; details stay one tap away. The owner asked for less clutter on 2026-12-09.
+
+**Acceptance criteria.** Unit tests in `src/ui/model/model.test.ts` (labels), browser tests in `e2e/declutter.spec.ts`.
+
+1. **Set labels only when they matter.** A set on the table shows a label only while it is being built this turn ("27", gold) or when it isn't valid ("Not a set", red). Settled sets show no label.
+2. **One status chip in the header.** The room code and the connection state share one chip: a coloured dot and the code. Words appear only when something is wrong ("Syncing…", "Offline…"); "Synced" is never written out. Tapping the chip shows the room code and each connection.
+3. **The header has no wordmark during a game.** The logo is shown on the joining screens and the kit, not in the game header.
+4. **A quieter rack.** No "Your rack · 14 tiles" heading. Before opening, a small progress note ("Opening 27 / 30") sits on the rack; after opening there is no heading line at all. Sorting is one button that switches between number order and colour order.
+5. **Icon buttons for the small actions.** Undo and Reset turn are icon buttons, labelled for screen readers and with a tooltip. Draw & pass and Done keep their words.
+6. **One reason at a time.** The reason Done is off ("Fix the sets marked red") appears only after the player has moved a tile, and never repeats what the rack already says (the opening total).
+7. **No "placed this turn" dots.** The gold dashed outline already marks what's new.
+8. **Player rows say only what's unusual.** A row shows a status line only for the player on turn ("Thinking", "Hasn't seen it yet"), and for players who are away, offline, left, or haven't opened. Plain "Waiting" is not shown. "Up next" stays.
+
+Not changed: the per-colour markers under numerals (needed for colour-blind players), the turn pill and its countdown, and the pool count (kept, smaller).
 
 ## Phones: landscape only
 
