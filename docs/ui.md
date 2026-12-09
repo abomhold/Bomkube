@@ -31,7 +31,7 @@ Rooms have no readable name: they are identified by the secret in their link. Th
 
 ## Game screen layout
 
-Two columns. At phone width the sidebar stacks below the game, and chat moves to its own tab: a bottom bar switches between Game and Chat, with an unread count on Chat.
+Two columns on wide screens (1024 px and up). Phones and small tablets get their own landscape layout; see "Phones: landscape only" below.
 
 ```
 +--------------------------------------------------+-----------------+
@@ -55,6 +55,37 @@ Two columns. At phone width the sidebar stacks below the game, and chat moves to
 - **Rack:** the header line shows the tile count and opening progress ("opening needs 30 · this turn 27"). Sort by colour (777) or by run (789).
 - **Actions:** Done is the primary button; Draw & pass is secondary; Undo and Reset turn are outline buttons.
 - **Turn indicator:** a gold pill in the header with a countdown, and a gold ring on the current player.
+
+## Phones: landscape only
+
+**Requirement.** On screens narrower than 1024 px the game screen is played in landscape only. The table needs the width, and a phone held sideways fits the table, the rack and the buttons on one screen. Chat gets its own tab so it doesn't take room from the game.
+
+The breakpoint is the width of the viewport: below 1024 px is "phone", 1024 px and up is "wide". Phone mode is portrait when the viewport is taller than it is wide.
+
+```
++------+-------------------------------------------+------------+
+| Game | Header (compact)                          | Players    |
+|      +-------------------------------------------+ (compact)  |
+| Chat | Table (scrolls)                           |            |
+|  (2) |                                           | History    |
+|      +----------------------------+--------------+ (scrolls)  |
+|      | Rack (2 rows, scrolls)     | Undo  Reset  |            |
+|      |                            | Draw  Done   |            |
++------+----------------------------+--------------+------------+
+```
+
+**Acceptance criteria.** Each one has a test: unit tests in `src/ui/model/screen.test.ts`, browser tests in `e2e/landscape.spec.ts`.
+
+1. **Portrait phones are asked to rotate.** Below 1024 px wide, in portrait, the game screen shows only "Turn your phone sideways", with nothing of the game visible or tappable behind it.
+2. **Rotating keeps the game.** Turning to portrait and back keeps the player's arrangement (placed tiles, selection) and the open tab.
+3. **Everything fits in landscape.** At 844 × 390 (a common phone held sideways), the header, the table, the rack and all four action buttons (Undo, Reset turn, Draw & pass, Done) are inside the viewport without scrolling the page. The table and the rack scroll inside themselves when full.
+4. **Chat is a separate tab.** A rail on the left switches between Game and Chat. Chat fills the area beside the rail. The Chat tab shows the number of unread messages from other players, and opening it clears the count.
+5. **The sidebar stays.** Beside the game, a narrow sidebar shows the players (compact rows, current player highlighted) and the history.
+6. **Tiles shrink.** Tiles on phones are at most 32 × 46 px (the smallest size step).
+7. **Wide screens are unchanged.** At 1024 px and up there is no rail and no rotate prompt; chat stays in the sidebar beside History.
+8. **Only the game screen is locked.** The joining screens and the kit page work in portrait, because they're read on a phone held normally.
+
+Not in scope yet: locking the orientation through the browser (`screen.orientation.lock` only works in full screen or an installed app, and not on iOS). Revisit with the installable app (`vite-plugin-pwa`, manifest `orientation: landscape`).
 
 ## States that come from the network
 
@@ -181,7 +212,6 @@ Don't copy UI, tile art or layout from the official app, rummikub.io or the unli
 
 ## Later
 
-- Phone layout pass: the rack becomes a horizontal strip and the sidebar a bottom sheet.
 - Emotes and reactions over chat.
 - A colour-blind palette toggle.
 - Update the mockup with the network states above.

@@ -24,6 +24,7 @@ pnpm test:watch
 pnpm typecheck
 pnpm fix          # Biome: format and auto-fix lint
 pnpm dev          # http://localhost:5173 and your LAN IP (for testing on a phone)
+pnpm e2e          # Playwright browser tests in e2e/ (builds first). CI runs these after pnpm check
 ```
 
 ## Layout
@@ -54,6 +55,17 @@ docs/                   design docs and mockup
 ```
 
 Planned (from `docs/stack.md`): `src/engine/` (pure rules, imports nothing from net or ui), `src/net/` (log, validation, fork choice, transports; imports engine only). To plug them into the UI, implement `GameSource` and `Rules` from `src/ui/contract.ts` and swap them in for `createMockSource` / `mockRules` in `src/app/DemoGame.tsx`.
+
+## Workflow: spec → tests → code
+
+This project is spec-driven. For every new feature or behaviour change:
+
+1. **Spec first.** Write or update the requirement in the right doc under `docs/` (ui.md, engine.md, net.md): what it does, why, and numbered **acceptance criteria** that can each be checked. Note what is out of scope.
+2. **Tests from the spec.** Write tests for each criterion before the code, and say in the doc where they live. Pure logic gets Vitest tests beside the module; screen behaviour that needs a browser gets a Playwright test in `e2e/`. Run them and see them fail.
+3. **Code** until the tests pass. If the code has to differ from the spec, change the spec in the same PR and say why.
+4. **Commits in that order** where practical (spec, tests, code), so a reviewer can read the spec and tests on their own.
+
+Bug fixes: add a failing test that reproduces the bug first; update the spec if the bug was a gap in it.
 
 ## Rules
 
