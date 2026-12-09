@@ -262,6 +262,10 @@ export class History<C, S, M> {
     return this.nodes.get(id)
   }
 
+  children(id: string): readonly LogNode<S>[] {
+    return this.kids.get(id) ?? []
+  }
+
   hasEvent(id: string): boolean {
     return this.events.has(id)
   }

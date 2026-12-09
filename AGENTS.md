@@ -12,18 +12,19 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/ui.md`: screens, layout, joining flow, visual tokens.
 - `docs/stack.md`: libraries and why.
 
-Current state: step 1 of the build order, the WebRTC handshake test page. No engine or log yet.
+Current state: step 1 of the build order (the WebRTC handshake test page) and step 3 (the signed move log and its simulator, against a toy stand-in for the engine).
 
 ## Commands
 
 ```sh
 pnpm install
 pnpm check        # lint + typecheck + tests + build. Run before every commit; CI runs the same.
-pnpm test         # Vitest, ~1 s, Node environment
+pnpm test         # Vitest, ~5 s (mostly the simulator), Node environment
 pnpm test:watch
 pnpm typecheck
 pnpm fix          # Biome: format and auto-fix lint
 pnpm dev          # http://localhost:5173 and your LAN IP (for testing on a phone)
+SIM_RUNS=300 pnpm vitest run src/net/sim   # more random schedules than the default 12
 ```
 
 ## Layout
@@ -32,7 +33,11 @@ pnpm dev          # http://localhost:5173 and your LAN IP (for testing on a phon
 index.html              page shell (the handshake test page for now)
 src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   codec.ts              packs a WebRTC SDP offer/answer into a short link code
-  codec.test.ts
+  log/                  signed move log: events, validation, votes, fork choice
+    rules.ts            GameRules: the seam the engine plugs into
+    toy-rules.ts        stand-in game until src/engine exists
+    history.ts          one peer's copy of the game: tree of valid nodes, winning chain
+  sim/                  in-memory N-peer simulator and the net.md safety properties
 src/handshake-test/     the test page; browser-only code lives here
   main.ts               screens and the request / reply flows
   rtc.ts                thin RTCPeerConnection helpers
