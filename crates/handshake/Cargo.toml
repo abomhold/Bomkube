@@ -1,0 +1,18 @@
+[package]
+name = "rumikube-handshake"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Packs a WebRTC data-channel offer or answer into a short link code, and back."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2.130"
+base64 = "0.22"
+miniz_oxide = "0.8"
+
+# The module is ~140 KB (53 KB gzipped) without wasm-opt; skipping it avoids a binaryen download in CI.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

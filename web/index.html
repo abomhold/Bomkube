@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Rumikube · handshake test</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header>
+        <h1>Handshake test</h1>
+        <p class="sub">Two browsers, a request link and a reply link, no server.</p>
+      </header>
+      <div id="inapp" class="notice" hidden>
+        This looks like an app's built-in browser. If this is a <b>reply</b> link, copy the code below and paste it into the
+        tab that made the request. If it's a <b>request</b>, it's better to open it in your normal browser (menu → Open in
+        browser).
+      </div>
+      <section id="view"></section>
+      <section class="card">
+        <h2>Paste a link or code</h2>
+        <p class="hint">For when a chat app opens links in its own browser. Paste a request or a reply here.</p>
+        <textarea id="paste" rows="3" placeholder="https://…#c=… or just the code"></textarea>
+        <button id="pasteBtn" class="secondary">Use it</button>
+      </section>
+      <details class="card">
+        <summary>Log</summary>
+        <pre id="log"></pre>
+      </details>
+      <details class="card">
+        <summary>Past results on this device</summary>
+        <div id="history"></div>
+        <button id="copyHistory" class="secondary">Copy all</button>
+        <button id="clearHistory" class="outline">Clear</button>
+      </details>
+      <details class="card">
+        <summary>Settings</summary>
+        <label><input type="checkbox" id="fullCodes" /> Use full codes (whole SDP, longer links; for debugging)</label>
+        <label>Connect timeout (s) <input type="number" id="timeout" min="5" max="600" value="30" /></label>
+        <label>STUN servers (one per line)<textarea id="stun" rows="2"></textarea></label>
+      </details>
+      <footer>Build <span id="build"></span></footer>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

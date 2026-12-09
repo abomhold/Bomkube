@@ -1,0 +1,346 @@
+# Networking
+
+How 2–10 browsers share one game with no server of ours, over links that may be slow or intermittent. Pairs with engine.md (the rules) and ui.md.
+
+This replaces the earlier host-and-election design. The game is now a signed, append-only move log that every peer validates. There is no host.
+
+## Requirements
+
+**Must**
+
+1. **No infrastructure of ours.** Free public services are fine. The site is static hosting.
+2. **Works across any networks**, with nobody changing router settings.
+3. **Join by link.** No accounts, no installs.
+4. **2–10 players.**
+5. **One game state.** All peers converge on the same history, whatever order messages arrive in.
+6. **No single point of failure.** Any player can refresh, drop or leave for good, and the game goes on.
+7. **Latency-tolerant.** Correct and fair at round trips of seconds. Usable when players are online at different times (turn-by-mail).
+
+**Should**
+
+8. Moves appear within about a second when everyone is online on normal links.
+9. Private rooms: outsiders can't read or join.
+10. Chat. Spectators.
+
+**Not required**
+
+- Strong anti-cheat or hidden racks by default. See "Secrecy" for the upgrade path.
+- Matchmaking with strangers, accounts, cross-game stats.
+
+## The design in one paragraph
+
+Every move is a small signed message that points at the move before it. The set of all such messages is the game; the board is whatever the engine computes by replaying them. Peers pass messages over a transport (public relays in option A, direct browser-to-browser connections in option B), and every peer keeps its own copy. Because each message is signed and independently checkable, it doesn't matter how a message reaches you: a relay, another peer, or a file. Agreement between players is needed for one thing only: deciding that someone has taken too long.
+
+## Why this shape
+
+CRDTs give convergence without coordination, but only for information that grows (the CALM theorem). Most of this game is like that:
+
+| Need | Only grows? | Coordination-free? |
+|---|---|---|
+| Chat | Yes | Yes |
+| Appending the next move | Yes | Yes |
+| "This move is legal" | A deterministic check of the history | Yes, every peer checks |
+| Draws | Yes, the pool order is fixed at the start | Yes |
+| "X did *not* move in time" | **No** | **Needs a vote** |
+
+Turn order does the rest: only one player may sign the move for a given turn, so concurrent writes are rare by construction.
+
+## Transport options
+
+The move log doesn't care how messages travel. There are two ways to carry them, and they can be combined. Everything outside this section (the log, votes, fork choice, timers, secrecy) is the same for both.
+
+| | Option A: public relays | Option B: no relay |
+|---|---|---|
+| Outside services | Public Nostr relays | Address lookup (STUN) only |
+| Joining | Open a link | Two links passed by hand, once per session |
+| Works on every network | Yes | No: a player who can't reach anyone directly can't join |
+| Nobody else online when you play | The relay holds your move | The move waits, or you send it as a link |
+| Rejoining after a refresh | Automatic | A new handshake |
+| Third parties carrying game data | Relays, encrypted | None |
+| Untested assumption | Relays accept and keep our messages | How long a handshake stays usable |
+
+### Option A: public relays
+
+Public Nostr relays carry everything. WebRTC isn't required.
+
+| | Relays only (proposed) | WebRTC mesh (earlier plan) |
+|---|---|---|
+| Gets through strict networks | Yes: an outgoing WebSocket on port 443 | Needs a TURN relay for some pairs; up to 45 pairs at 10 players |
+| Players online at different times | Yes, relays store messages | No |
+| Latency | Roughly 100–500 ms | Lowest |
+| Third parties carrying data | Relays (encrypted) | TURN for some pairs (encrypted) |
+| Code | A WebSocket client | Signalling, ICE, TURN config, reconnection |
+
+- The relays are the same public infrastructure Trystero would have used just to introduce peers. Using them for the data too removes the whole NAT problem.
+- **WebRTC stays available as an optional fast path** (Trystero, same room secret, same messages, de-duplicated by ID). It adds speed and a second route, and nothing depends on it.
+- **Any carrier works.** Messages are self-authenticating, so a "sync bundle" file or QR code is a valid transport for truly disconnected play.
+
+#### Relay variants
+
+"Relay" covers several different jobs. From least involvement to most:
+
+| Variant | What the third party does | Sees game data | Every network | Mailbox | Join by opening a link |
+|---|---|---|---|---|---|
+| A1. Introducer only | Carries the ~1 KB handshake, then steps away. Play is direct | No | No | No | Yes |
+| A2. Introducer plus fallback relay (TURN) | As A1, and forwards encrypted traffic for pairs that can't connect directly | No (encrypted, not stored) | Yes | No | Yes |
+| A3. Store-and-forward relays (Nostr) | Stores and delivers every message | Encrypted only | Yes | Yes | Yes |
+| A4. Hosted database (Firebase, Supabase) | As A3, from one company, with an account and a project to set up | Encrypted only | Yes | Yes | Yes |
+| A5. Your own relay | As A3, on a machine you run | It's yours | Yes | Yes | Yes |
+
+- A1 is option B with the hand-passing automated.
+- A3 is what the rest of this section describes.
+- A5 is the only variant with no outside party, and it breaks "no infrastructure of ours".
+
+#### Public services that could fill the A3 role
+
+All are free, need no signup and are reachable from a browser. None makes guarantees, so each needs the same half-day test before the game relies on it.
+
+| Service | What it is | How long it holds messages | Strength | Weakness |
+|---|---|---|---|---|
+| Nostr relays | Many independent public servers for signed messages | Varies by relay; often long | Many relays, so no single point of failure | Each relay sets its own rules |
+| ntfy.sh | A public "post to a topic, subscribe to a topic" service | 12 hours is the server default; the public server's setting isn't documented | Can also send phone notifications for "it's your turn" | One service; short retention; modest rate limits |
+| Public MQTT brokers (HiveMQ, EMQX, Mosquitto) | Message brokers with free public test servers | Only the latest message per topic | Simple, fast, several providers | Meant for testing; storage needs one topic per move |
+| Waku | A decentralised messaging network with a browser library | Not stated in its docs | Similar in spirit to Nostr | Less widely used; reliability unconfirmed |
+| GUN | A browser-first shared database with public relay peers | Unclear | Made for browser-to-browser apps | Reliability of public peers unverified |
+
+- Short retention matters less than it looks: every browser keeps the full log and re-posts what a service is missing. The service only has to hold a move until one other player picks it up.
+- Two services can be used at once, since moves are signed and the carrier is swappable.
+
+#### Possible later
+
+Set aside for now; both need an account, which the options above don't.
+
+- **A serverless function we deploy** (for example Cloudflare Workers with its free storage). No machine to maintain. Sits between A4 and A5.
+- **IPFS with a pinning service.** Keeping data available needs a pinning account, so it behaves like A4.
+
+Behind an interface:
+
+```ts
+interface Transport {
+  publish(event: SignedEvent): Promise<void>
+  subscribe(room: RoomTag, onEvent: (e: SignedEvent) => void): Unsubscribe
+  fetchAll(room: RoomTag): Promise<SignedEvent[]>
+}
+// Implementations: NostrRelays (option A), DirectMesh and MoveLinks (option B), InMemory (tests)
+```
+
+### Option B: no relay
+
+Browsers connect directly, and the players pass the connection handshake to each other through a chat app they already use. The only outside service is a public address-lookup server (STUN), which tells a browser its own public address and sees nothing else.
+
+#### The handshake
+
+For two browsers to connect, each must give the other about 1 KB of connection details: its addresses, a security fingerprint and a one-time password. Packed into binary and written as a link, each half is about 200 characters, short enough for a tidy link or an easy QR code. Each half works once.
+
+**In a group chat (joiner starts):**
+
+1. One permanent room link sits in the chat.
+2. A joiner opens it. Their browser makes a **join request** link, which they post back.
+3. Anyone already in the game taps it. Their browser makes a **welcome** link, which they post.
+4. The joiner taps that, and they're in.
+
+Nobody is the host. If two people answer the same request, the joiner uses the first and ignores the second.
+
+**One to one, or in person (inviter starts):** the inviter shows an invite as a link or QR; the friend opens it and shows a reply link or QR; the inviter opens that. In person it's two camera scans.
+
+Both flows use one code format, and the rule for players is the same everywhere: open the link you were sent, and the app says what to send back.
+
+**Getting the reply to the right tab.** Tapping a link opens a new tab, but the half-open connection lives in the tab that made the request. The new tab passes the reply to the waiting tab (BroadcastChannel), confirms, and asks the player to switch back. Fallbacks:
+
+- a Paste button in the game tab;
+- a camera scan;
+- a prompt to open the link in the real browser, for chat apps that use their own built-in one.
+
+#### After the first connection
+
+- **Introductions are automatic.** Once a newcomer is connected to one member, that member's browser carries the handshakes between the newcomer and everyone else. Ten players need 9 manual exchanges in total, not 45.
+- **Every pair tries to connect directly.** The browser with the lower public key makes the offer, so the two never both start at once.
+- **Players forward for each other.** On connecting, two peers compare what they hold and send what the other lacks. New messages go to every connected peer, de-duplicated by ID. A pair that can't connect directly still gets each other's moves through anyone both can reach. Moves are signed, so a go-between can't change them.
+
+#### Rejoining
+
+Refreshing or closing the tab drops every connection. Coming back is the same request and welcome exchange with anyone who's online, followed by a sync of the log from them. One surviving copy of the log is enough to restore the game for everyone.
+
+The page warns before closing during a live game.
+
+#### Playing at different times
+
+Without a mailbox, a move passes only between browsers that are online together. Two things soften that:
+
+- **Players carry moves for each other.** If A plays while B is online, and B is later online with C, C gets A's move from B. Play at different times works whenever online times overlap in a chain.
+- **Move links.** A move is a small signed message, so the app can put it in a link. The player posts the link in the chat, and anyone who opens it has the move imported. No connection, no handshake, and nobody else needs to be online.
+  - A move link carries every move since the sender's previous one, so anyone who was up to date a round ago is up to date again.
+  - Someone further behind gets "you're missing earlier moves" and catches up by opening the earlier links, by connecting live, or from a sync file exported by any player.
+  - Links are written as changes to the table, not the whole table, to stay short. Past about 2,000 characters the app offers a file instead.
+
+#### What option B gives up
+
+- **Guaranteed connection.** There's no fallback relay, so a player on a strict network who can't reach anyone in the group directly can't join live. Move links still work for them.
+- **Open-a-link joining.** It's two messages each session.
+- **A mailbox.** Covered only by overlap and move links.
+
+#### Adding an introducer later
+
+A public service can carry the two handshake messages automatically, so joining and rejoining become open-a-link again. It sees about 1 KB of connection details and no game data. This is what Trystero does over Nostr relays, BitTorrent trackers or MQTT brokers. Nothing else in option B changes, and hand-passed links remain the backup.
+
+## Messages are Nostr events
+
+Using the Nostr event format (NIP-01) for every message gives hashing, canonical serialisation and signatures for free:
+
+- **ID:** SHA-256 of the serialised event. This is the hash that later moves point at.
+- **Signature:** BIP-340 Schnorr over secp256k1. Relays verify it too.
+- **Kinds:** one kind in the stored range (1000–9999) for everything durable, and one in the ephemeral range (20000–29999) for presence.
+- **Room tag:** a single-letter tag (relays index those) holding `H(roomSecret)`, so peers can filter by room without the relay learning the secret.
+- **Content:** JSON encrypted with a key derived from the room secret (AES-256-GCM via WebCrypto). Relays see ciphertext, sizes, timing and per-room public keys.
+- **Expiry:** an expiration tag (NIP-40) of about 30 days, to be a good guest on public relays.
+
+Libraries: `nostr-tools` (events, relay pool), WebCrypto, IndexedDB.
+
+Under option B the same signed event format is used, because the ID and signature are what the log needs. Kinds, room tags, expiry and content encryption only matter when a relay is involved; direct connections are already encrypted.
+
+## Rooms and identity
+
+- **Room:** the URL fragment holds a random 128-bit room secret: `site/#<secret>`. Fragments are never sent to the web server. The room key and room tag are derived from it. The link also carries the relay list, so everyone uses the same relays.
+- **Player identity:** each browser keeps one master secret in local storage and derives a **separate key pair per room**. A player's seat is their public key. Rooms can't be linked to each other by key.
+- **Rejoining** is automatic: same browser, same key, same seat.
+- **One writer per identity:** the Web Locks API stops two tabs of the same browser both signing moves.
+- **Lost key** (cleared storage, new device): the other players can vote to rebind the seat to a new key. Same vote mechanism as skips.
+
+## Starting a game
+
+1. Players open the link and post `join {name}`.
+2. Whoever set up the room posts `genesis {config, seats, names, relays, protocol version}`. Its event ID is the **game ID**. The creator has no special power afterwards.
+3. **Shuffle seed by commit and reveal.** Each seat posts `ready {H(r)}` for a random `r`; once all are in, each posts `reveal {r}`. The seed is `H(gameId ‖ r_1 ‖ … ‖ r_P)` in seat order. Nobody can pick or grind the shuffle. A player who refuses to reveal just blocks the start, visibly; the creator posts a new genesis without them.
+4. The game starts from `engine.init(config, P, seed)`. Seats are fixed; latecomers spectate until the next game.
+
+A first build can skip step 3 and put a seed in `genesis`. It costs fairness only against a creator who cheats.
+
+## The log
+
+| Message | Author | Content | Stored |
+|---|---|---|---|
+| `join` | Anyone with the link | `name` | Yes |
+| `genesis` | Room creator | Config, seats, relays | Yes |
+| `ready`, `reveal` | Each seat | Seed commitment, then the value | Yes |
+| `move` | The seat on turn | `game, turnNo, prev, move, stateHash` | Yes |
+| `vote` | Any seat | `game, kind: skip / drop / rekey, prev, target` | Yes |
+| `chat` | Seats and spectators | `text` | Yes |
+| `presence` | Any seat | `tip` (latest move seen) | No (ephemeral) |
+
+A `move` is valid when:
+
+- `prev` is a valid node, and the author is the seat on turn in that node's state;
+- the signature checks;
+- `engine.apply` accepts the move;
+- `stateHash` matches the state the validator computes.
+
+Invalid messages are ignored by everyone. Since everyone runs the same checks, no referee is needed.
+
+### Votes
+
+Skipping a slow player, dropping a player who left, and rebinding a lost key all work the same way:
+
+- A seat posts `vote {kind, prev, target}`.
+- When votes from **more than half of all active seats** exist for the same `(kind, prev, target)`, the action takes effect as a node in the history with a deterministic ID, `H(prev ‖ kind ‖ target)`. Later moves point at that ID. The target's own vote doesn't count.
+- The threshold is a strict majority of everyone, not of "the others". Two halves of an even split (5 and 5) then can't both skip each other's players; both pause instead.
+- Votes only accumulate, and "threshold reached" can't become false again, so this stays a CRDT. Which votes a peer happened to see first doesn't matter.
+- With 2 players no vote can pass (it would need both). A 2-player game simply waits for the absent player, which is the right behaviour: there's no one else to play.
+
+### Which history wins
+
+Two valid messages can point at the same `prev`. That's a fork. Every peer resolves forks with the same rule, so everyone with the same messages picks the same history:
+
+1. **The longest valid chain wins.**
+2. At equal length, look at the first place they differ: **a real move beats a vote node**, then the lower ID wins.
+
+Why this is safe:
+
+- **Nobody can extend a chain alone.** Each turn needs the signature of the one seat on turn (or a majority vote). A chain grows only if successive players choose to build on it, and honest clients always build on the winning chain they know.
+- **A move is settled once the next player has built on it.** A player who later publishes a different move for the same turn (a take-back) loses on length. Their two signed messages are also proof of what they did, which the UI can show.
+- **A real move by the majority side is never undone.** Suppose the players split into groups and one group has a majority. Say the next k seats on turn are all outside it. Those players can add at most k moves before they need a majority-side seat, and they can't pass votes. The majority must skip those k seats before it can add a real move, so once its chain contains one it is at least k + 1 long and wins. The majority's chain can lose only while it is all skips, which is the right outcome: those players did play.
+- **No majority anywhere** (an even split, or everyone isolated): no votes pass, each group stalls at the first seat it's missing, and the game pauses until they reconnect.
+- **What can be undone:** a move by a player who was skipped by a majority before the move reached anyone. They see "your turn was skipped" and lose that move.
+
+Forks also come from honest accidents (a player whose browser lost its state and moved again). The same rule covers them. To make them rare, a client writes its move to local storage before publishing, and re-publishes that move after a reload instead of making a new one.
+
+## Timers and slow links
+
+Nothing in the protocol depends on a round-trip time, and no step needs a reply. The only clock is the turn timer.
+
+- A peer's `presence` carries the latest move it has seen. That doubles as an acknowledgement.
+- **Each voter times player X locally, starting when it learns X has seen the turn** (X's presence shows the new tip). If X never acknowledges, the clock starts after a cap `G`.
+- A voter posts a skip vote when `T` has passed on that clock. X's client warns before the deadline and auto-draws just before it.
+- Slow links don't cost X thinking time: X's clock starts when X has the turn, not when it was sent. No clocks need to be synchronised, because author timestamps are used only for display.
+
+| Mode | T (turn time) | G (cap for unacknowledged turns) |
+|---|---|---|
+| Live | 2 min (1 min optional) | 30 s |
+| Slow links | 5 min | 2 min |
+| By mail | 24 h or none | Same as T |
+
+- **Repeat absences:** after two skips in a row for the same player, voters drop to `T = 0` for them until they move again, so the table isn't held up every round.
+- **Gone for good:** a `drop` vote removes the seat and returns its rack to the pool.
+
+Presence drives the UI only (online, away, last seen). A wrong guess about who's online has no effect on the game.
+
+## Sync and storage
+
+- **On open:** connect to every relay in the link, fetch all the room's events, verify, decrypt, validate, store in IndexedDB, then subscribe for new ones. A whole game is a few hundred events of 1–3 KB.
+- **Publishing:** write to IndexedDB first, then send to every relay, retrying until at least one accepts.
+- **Repair:** a peer that holds events a relay lacks re-publishes them. Anyone can, since events carry their own signatures. The game survives as long as one relay or one browser still has the log.
+- **Live preview (optional):** throttled ephemeral events showing the current player's in-progress table. Display only, and off in slow-link mode.
+
+## Secrecy
+
+In Rummikub the table is public. What could be hidden is each rack and the pool order.
+
+| Level | Racks hidden from | Played tiles checked by | Works with delay | Cost |
+|---|---|---|---|---|
+| 1. UI only (default) | No one with developer tools | Everyone, immediately | Yes | None |
+| 2. Dealer plus audit | Everyone except the dealer | The dealer immediately; everyone at the end | Yes, but each draw waits for the dealer | ~100 lines |
+| 3. Mental poker | Everyone | Everyone, immediately | Each draw needs shares from t of n players | 500–1,000 lines, no ready-made library |
+
+- **Level 2:** the dealer commits to a secret seed before the players reveal theirs, sends each drawn tile encrypted to the drawer, and reveals the seed at the end so everyone can replay and audit the game. The dealer becomes a dependency: draws wait for it, and if it leaves, it has to hand its seed to someone.
+- **Level 3:** every player encrypts and shuffles the tiles in turn (ElGamal on an elliptic curve). Drawing position k needs a decryption share, with a proof, from the other players. Threshold keys (t of n) let draws proceed with some players absent; players can also publish their share for the next draw as soon as a turn starts. Higher t means more secrecy and less tolerance for absence.
+- No encryption scheme removes the underlying constraint: for one player alone to learn a tile, someone else must release something at draw time or in advance.
+- The log is already shaped for this. "Draw pool position k" and "reveal with proof" are the same entries at every level; only who supplies the tile changes.
+
+## Security posture
+
+- **Protected:** outsiders can't read a room or post into it; nobody can sign a move for someone else's seat; nobody can rig the shuffle (with commit and reveal); history can't be rewritten once the next player has moved.
+- **Not protected at level 1:** anyone in the room can read every rack from the data; consecutive players who collude can rewrite their own recent moves, leaving signed evidence.
+- **Relays learn:** that a room exists, how active it is, and the per-room public keys. Not names, moves or chat.
+
+## Risks to test first
+
+1. **Public relays accepting and keeping a custom event kind.** Policies differ by relay and change over time: some filter kinds, rate-limit, or require payment, login (NIP-42) or proof of work (NIP-13). A half-day spike should publish to a candidate list, read back immediately and a day later, and pick 4–5 that work. The fallbacks are other relays, the WebRTC path, or running a small relay.
+2. **Option B: how long a handshake half stays usable.** The request has to survive while a person sends the reply. On some browsers the window may be as short as about 30 seconds, which decides how much time pressure the joining flow has to hide. A local test here failed to run (the sandbox browser hung on WebRTC), so this needs real devices: two phones and a laptop, on different networks, with delays of 10 seconds to 5 minutes.
+3. **Option B: chat apps with built-in browsers.** A link opened inside one can't reach the waiting tab. Test the common apps and confirm the Paste fallback covers them.
+4. **Notifications for by-mail play.** A closed tab can't be woken without a push service. An open or background tab can show a browser notification. Beyond that, players tell each other, or the game posts to a third-party notification service (an optional extra).
+5. **Engine determinism across browsers.** Covered by `stateHash` and fixed test vectors.
+
+## Testing
+
+- **Simulator:** the in-memory transport with programmable delay, loss, duplication, reordering and partitions. Ten peers in one process.
+- **Properties to check under random schedules:**
+  - peers holding the same events pick the same history;
+  - no real move by a majority-side player is ever undone;
+  - a take-back never wins once the next player has moved;
+  - a split group never produces two lasting games.
+- **Real networks (run by you):** friends on different networks; one on a phone hotspot; one who closes the tab for an hour mid-game.
+
+## Build order
+
+1. Transport spike: the relay test (risk 1) for option A, or the handshake tests (risks 2 and 3) for option B.
+2. Engine and its tests.
+3. Log, validation and fork choice, against the simulator. Steps 2 and 3 don't depend on the transport.
+4. The chosen transport, rooms, start-up, live play.
+5. Votes (skip, drop, rekey), presence, play at different times.
+6. Optional: the other transport, secrecy level 2, then level 3.
+
+## Open decisions
+
+1. **Which transport first:** option A (relays), option B (no relay), or B now with an introducer or A added later? Current working assumption: option B, hand-passed links, made as smooth as possible.
+2. **Secrecy target:** level 1 only, or build toward level 2 or 3?
+3. **Default mode:** live (2 min), with slow-link and by-mail as lobby options?
+4. **Commit-and-reveal seed in the first build,** or add it later?

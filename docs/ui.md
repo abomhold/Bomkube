@@ -1,0 +1,183 @@
+# UI
+
+Screens, layout, visual style and assets for the browser client. Pairs with engine.md and net.md.
+
+## Stack
+
+- Vite, React, TypeScript; built as a static site.
+- dnd-kit for drag-and-drop (mouse and touch).
+- The UI renders from `engine.playerView` and never changes game state directly. It sends a `play` or `draw` to the log layer and re-renders when the log changes.
+
+## Mockup
+
+Static mockup of the game screen: https://claude.ai/artifact/EgGtRPvYJKvgwhbMD8m6bP
+
+One desktop screen (1440 × 900), 4 players mid-game. It's private until shared from its Share menu. It predates the networking design, so it has no connection status, vote prompt or history.
+
+## Screens
+
+1. **Home:** name field, "Create room", and a list of recent rooms kept in this browser.
+2. **Lobby:**
+   - share link with a copy button;
+   - who has joined;
+   - settings: deck (auto from player count, or 6-colour), opening points, pace (live, slow links, by mail);
+   - Start, which runs the seed exchange and shows who it's waiting on.
+3. **Game:** below.
+4. **Result:** scores, rematch (same room, new game), and a link to replay the game.
+
+## Game screen layout
+
+Two columns. The sidebar stacks below the game at phone width.
+
+```
++--------------------------------------------------+-----------------+
+| Header: name · room · sync | pool · turn timer    | Players         |
++--------------------------------------------------+  avatar, name,  |
+|                                                  |  status, tiles  |
+|  Table (felt)                                    |  (current player|
+|  sets flow left to right and wrap                |   highlighted)  |
+|  each set: tiles + small label (Run · 30)        |                 |
+|  set being built this turn: dashed gold outline  +-----------------+
+|                                                  | Chat | History  |
++--------------------------------------------------+  messages       |
+|  Rack (wood): header line + sort buttons         |  quick replies  |
+|  tiles wrap; selected tile lifts with gold ring  |  input + send   |
++--------------------------------------------------+                 |
+|              Undo · Reset turn · Draw & pass · Done |               |
++--------------------------------------------------+-----------------+
+```
+
+- **Table:** sets in a flowing, wrapping area, not a fixed cell grid. Each set has a small label with its type and points.
+- **Rack:** the header line shows the tile count and opening progress ("opening needs 30 · this turn 27"). Sort by colour (777) or by run (789).
+- **Actions:** Done is the primary button; Draw & pass is secondary; Undo and Reset turn are outline buttons.
+- **Turn indicator:** a gold pill in the header with a countdown, and a gold ring on the current player.
+
+## States that come from the network
+
+These are new since the mockup. Each one maps to something in net.md.
+
+| State | Where | What the player sees |
+|---|---|---|
+| Sync | Header | "Synced", "Syncing…", or "Offline: moves will send when you're back". Details list each relay |
+| Player presence | Players list | Online, away, or "last seen 3 h ago" |
+| Has seen the turn | Current player's row | "Thinking" once they've received the turn; "Hasn't seen it yet" before |
+| My move, sending | Table | Faint overlay until at least one relay accepts it |
+| My move, settled | History | A tick once the next player has built on it |
+| Skip vote | Banner | "Maya's time is up. Skip her turn?" with the vote count (3 of 6). Auto-votes by default; can be set to ask |
+| My turn was skipped | Banner | "Your turn was skipped while you were away. You drew a tile." |
+| History changed | Banner | "The game caught up with moves you hadn't received", and the table animates to the new state. Rare |
+| Two moves for one turn | History | A warning on that player's entry: "made two different moves for turn 14" |
+| Waiting, by mail | Table | "Waiting for Sam (2 h)". No countdown when the pace has no timer |
+| Joining | Full screen | Progress: connecting to relays, loading the game, verifying |
+
+- **Local validation is instant.** The client runs the engine on the player's arrangement and marks invalid sets as they build, without waiting on the network. Every other peer runs the same check, so a move the client accepts will be accepted everywhere.
+- **Rebasing a turn:** if the table changes under a player who is mid-arrangement (their turn arrived late, or the history changed), keep their rack arrangement, reset the table to the new state, and say so.
+- **Notifications:** a browser notification and a sound when it becomes your turn, if the tab is open or in the background. A closed tab can't be notified; see net.md.
+
+## Joining without a relay
+
+For the no-relay option in net.md, players pass two links by hand. The aim is that nobody has to understand what the links are.
+
+**One rule everywhere:** open the link you were sent, and the app shows one big button for what to send back.
+
+| Step | Who | Screen |
+|---|---|---|
+| 1 | Joiner opens the room link | "Ask to join": one button that opens the phone's share sheet with the join request, plus Copy and Show QR |
+| 2 | Any member opens the request | "Let Sam in?": one button that shares the welcome link back. Shows Sam's name so it's clear who is joining |
+| 3 | Joiner opens the welcome link | The new tab says "Connected. Go back to your game tab" and the game tab lights up |
+| 4 | Automatic | "Connecting you to the others… 3 of 5", then the lobby or the game |
+
+- **Waiting state:** after step 1 the joiner sees "Waiting for someone to let you in", with a ring showing how long the request is still good and a one-tap "Make a new request" when it runs out.
+- **Paste button:** always visible on the waiting screen, for chat apps that open links in their own browser.
+- **In person:** "Show QR" and "Scan" on both sides, so two scans replace two messages.
+- **Rejoining:** the same screens, worded "Rejoin" and "Let Sam back in?".
+- **Leaving:** a warning before closing or refreshing during a live game: "You'll need a new link from someone to get back in."
+- **Failure:** "Couldn't connect to Maya directly. Try Wi-Fi instead of mobile data, or ask someone else to let you in."
+- **Move links (play at different times):** after a move with nobody online, the Done button becomes "Send your move", which shares the move link. Opening one shows the move being played on the table.
+
+## History and replay
+
+The game is a log, so these cost almost nothing:
+
+- A History tab beside Chat: one line per turn ("Maya played 3 tiles", "Sam drew", "Jordan was skipped").
+- Clicking a line shows the table at that point.
+- Replay from the result screen.
+
+## Scaling to 10 players
+
+- **Players list:** compact rows (about 44 px) for 7 or more players. The current player and whoever is next stay pinned at the top.
+- **Table:** up to 268 tiles. Tiles shrink in steps (46 × 64, then 38 × 54, then 32 × 46) as the table fills, then the table scrolls.
+- **Rack:** wraps to 2–3 rows, then scrolls.
+- **Six colours:** needs two more numeral colours that differ in lightness, e.g. green `#15803d` and purple `#7e22ce`, and the per-colour marker becomes required.
+- **Waiting:** show what the current player is doing (the optional live preview), an "up next" alert, and a sound at turn start.
+
+## Visual style
+
+| Token | Value | Use |
+|---|---|---|
+| Background | `#0f1a14` | Page |
+| Sidebar | `#142219` | Sidebar background |
+| Border | `#22332a` / `#2b3d31` | Dividers, outline buttons |
+| Text | `#eef3ec` | Primary text |
+| Muted text | `#a9b8ad` | Labels, secondary text |
+| Felt | `#1f6b45` → `#0c2418` | Radial gradient; alternatives `#1d4f7a`, `#7a2433`, `#3b3f46` |
+| Rack wood | `#7a5532` → `#5d3f24` | Vertical gradient |
+| Accent (gold) | `#f2c86b` | Turn, selection, primary button |
+| Tile face | `#fbf7ee` → `#efe7d4` | Vertical gradient; bottom edge `#cbbf9f` |
+
+### Tile numeral colours
+
+| Colour | Hex |
+|---|---|
+| Blue | `#1d4ed8` |
+| Orange | `#b45309` |
+| Red | `#b91c1c` |
+| Black | `#1c1917` |
+
+Red and orange are close in lightness and hard to tell apart for colour-blind players. Add a small per-colour marker (dot, bar or corner shape) under the numeral.
+
+### Type
+
+- UI text: Manrope (400–800).
+- Tile numerals: Rubik 700/800.
+- Both from Google Fonts (OFL).
+
+### Tile spec
+
+- 46 × 64 px, 8 px corner radius.
+- Shadow: `0 3px 0 #cbbf9f, 0 6px 12px rgba(0,0,0,.35)`.
+- Numeral 27 px.
+- Joker: a red star icon (inline SVG), not an emoji.
+- Selected tile: `translateY(-10px)`, 3 px gold outline, deeper shadow.
+
+## Interaction
+
+- Drag-and-drop, plus tap-to-select then tap-to-place for phones and keyboard users.
+- Drop a tile on empty table space to start a new set.
+- A joker's place in a run decides what it stands for, so runs keep the order the player gives them; groups auto-sort.
+- Sounds on tile placement, valid and invalid sets, your turn, and a win.
+
+## Assets and sources
+
+| Need | Source | License |
+|---|---|---|
+| Lobby, chat, dialogs, buttons | shadcn/ui (https://ui.shadcn.com/) | MIT |
+| Felt and wood textures, UI panels, sounds | Kenney (https://kenney.nl/assets) | CC0 |
+| Icons | Lucide (https://lucide.dev/) or game-icons.net (https://game-icons.net/) | ISC / CC BY 3.0 (credit the artist) |
+| Fonts | Google Fonts: Manrope, Rubik | OFL |
+| Tiles, rack, table | Own CSS | Own |
+| Tile images from rummix | github.com/jplozf/rummix | MIT |
+
+Don't copy UI, tile art or layout from the official app, rummikub.io or the unlicensed open-source repos (ilov3/rummikub, Nerolithos/Rummikub). Use them as visual references only.
+
+## Reference projects
+
+- **ilov3/rummikub (React + boardgame.io):** a plain white cell grid for table and rack, round avatars with tile-count badges and a ring timer, and buttons for sort, End, Undo and Redo. A useful feature checklist. No license.
+- **Nerolithos/Rummikub (vanilla JS):** live demo at https://rummi.nero-lithos.com/. A CSS 3D perspective table and AI opponents. No license.
+
+## Later
+
+- Phone layout pass: the rack becomes a horizontal strip and the sidebar a bottom sheet.
+- Emotes and reactions over chat.
+- A colour-blind palette toggle.
+- Update the mockup with the network states above.

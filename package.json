@@ -1,0 +1,24 @@
+{
+  "name": "rumikube",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "wasm": "wasm-pack build crates/handshake --target web --release --out-dir ../../web/src/wasm --out-name handshake --no-pack",
+    "dev": "pnpm wasm && vite",
+    "build": "pnpm wasm && tsc --noEmit -p . && vite build",
+    "preview": "vite preview",
+    "test": "cargo test"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "wasm-pack": "0.15.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "wasm-pack"
+    ]
+  },
+  "packageManager": "pnpm@10.28.0"
+}
