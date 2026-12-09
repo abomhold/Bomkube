@@ -1,5 +1,6 @@
 // Validating a `play` move. See docs/engine.md ("Validating a play").
 
+import { checkStrictJoker } from './jokers'
 import { canonicalTable, setKey } from './table'
 import { isTile } from './tiles'
 import { type Config, fail, type Outcome, ok, type TileId } from './types'
@@ -82,6 +83,12 @@ export function validatePlay(input: PlayInput, proposed: unknown): Outcome<PlayO
     if (points < c.openingPoints) {
       return fail('opening-too-low', `opening meld is worth ${points}, needs ${c.openingPoints}`)
     }
+  }
+
+  // 4. Strict joker rule, if on.
+  if (c.strictJoker) {
+    const jokers = checkStrictJoker(c, oldTable, canon.table, added)
+    if (!jokers.ok) return jokers
   }
 
   const addedSet = new Set(added)

@@ -26,6 +26,8 @@ const MAX_TURNS = 5000
 interface Script {
   seed: Uint8Array
   players: number
+  strictJoker: boolean
+  openingPoints: number
   /** Per turn: 0–99. Under 3 drops a random active seat, under 6 skips, under 9 sends junk. */
   events: number[]
 }
@@ -44,8 +46,8 @@ function junkMove(s: GameState, roll: number): Move {
   }
 }
 
-function run({ seed, players, events }: Script): { states: GameState[] } {
-  const r = init(defaultConfig(players), players, seed)
+function run({ seed, players, events, strictJoker, openingPoints }: Script): { states: GameState[] } {
+  const r = init({ ...defaultConfig(players), strictJoker, openingPoints }, players, seed)
   if (!r.ok) throw new Error(r.error.message)
   let s = r.value
   const states = [s]
@@ -75,6 +77,8 @@ function run({ seed, players, events }: Script): { states: GameState[] } {
 const scriptArb: fc.Arbitrary<Script> = fc.record({
   seed: fc.uint8Array({ minLength: 1, maxLength: 32 }),
   players: fc.integer({ min: 2, max: 10 }),
+  strictJoker: fc.boolean(),
+  openingPoints: fc.constantFrom(0, 30),
   events: fc.array(fc.integer({ min: 0, max: 99 }), { minLength: 1, maxLength: 50 }),
 })
 
@@ -111,7 +115,13 @@ describe('random games', () => {
     // Guards against a bot (or engine) that can never finish a game by playing.
     const reasons = new Set<string>()
     for (let i = 0; i < 10; i++) {
-      const { states } = run({ seed: new Uint8Array([i]), players: 2, events: [99] })
+      const { states } = run({
+        seed: new Uint8Array([i]),
+        players: 2,
+        events: [99],
+        strictJoker: false,
+        openingPoints: 30,
+      })
       reasons.add(states.at(-1)!.result!.reason)
     }
     expect(reasons).toContain('out')

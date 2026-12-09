@@ -50,7 +50,6 @@ export function checkConfig(c: Config, seatCount: number): Outcome<Config> {
   if (!isInt(c.handSize, 1, 64)) return fail('bad-config', 'handSize must be an integer from 1 to 64')
   if (!isInt(c.openingPoints, 0, 10_000)) return fail('bad-config', 'openingPoints must be an integer from 0')
   if (typeof c.strictJoker !== 'boolean') return fail('bad-config', 'strictJoker must be a boolean')
-  if (c.strictJoker) return fail('bad-config', 'strictJoker is not supported yet')
   if (c.timeoutDraw !== 1 && c.timeoutDraw !== 3) return fail('bad-config', 'timeoutDraw must be 1 or 3')
   if (!isInt(seatCount, MIN_PLAYERS, MAX_PLAYERS)) {
     return fail('bad-seat-count', `seat count must be an integer from ${MIN_PLAYERS} to ${MAX_PLAYERS}`)

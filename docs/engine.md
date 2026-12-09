@@ -180,9 +180,16 @@ A set has 3 or more tiles, with at least one that isn't a joker.
 | Option | Default | Official rule |
 |---|---|---|
 | `openingPoints` | 30 | 30. Set 0 to turn the opening rule off: no minimum, and players may use table tiles from their first play |
-| `strictJoker` | off (on is not built yet: `init` rejects it) | On: a joker taken out of a set must be replaced by the tile it stood for, must be used in a new set the same turn, and needs at least one rack tile played. Off: any rearrangement is fine if the final table is valid. Most digital versions use off |
+| `strictJoker` | off | On: a joker taken out of a set must be replaced by the tile it stood for, must be used in a new set the same turn, and needs at least one rack tile played. Off: any rearrangement is fine if the final table is valid. Most digital versions use off |
 | `timeoutDraw` | 1 | 1 for running out of time, 3 for an unfinished move |
 | Turn timer | Network layer, see net.md | 1 minute |
+
+How `strictJoker` is checked (`jokers.ts`):
+
+- A joker's faces are every tile it can stand for under any valid reading of its set: one face in a run, any missing colour in a group (the official rule lets either missing colour replace a joker in a group of three).
+- A joker is kept, not taken out, while its old and new faces overlap. Adding tiles around a joker, or moving it to another set where it stands for the same tile, never triggers the rule.
+- A joker taken out needs (a) a tile with one of its old faces, from the rack or elsewhere on the table, in a set with the old set's remaining tiles, and (b) to end up in a set with at least one tile played from the rack this turn.
+- The rulebook's "only after the initial meld" follows from the opening rule, which forbids touching table sets. With `openingPoints: 0` it doesn't apply.
 
 Not supported: runs wrapping from 13 to 1, and drawing 2 tiles after opening (house rules seen in other implementations).
 
@@ -214,6 +221,7 @@ Import from `src/engine/index.ts`. Each module has a `*.test.ts` beside it.
 | `sets.ts` | run and group readings, `canonicalSet` |
 | `table.ts` | canonical table order |
 | `play.ts` | `validatePlay`: conservation, sets, opening meld |
+| `jokers.ts` | the optional strict joker rule |
 | `setup.ts` | `init(config, seatCount, seed)` |
 | `apply.ts` | `apply(state, move)`, turn order, passes |
 | `scoring.ts` | going out, stalemate, last one standing |

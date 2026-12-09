@@ -4,6 +4,7 @@
 export { activeCount, apply, poolSize, seatOnTurn } from './apply'
 export { checkConfig, defaultConfig, MAX_PLAYERS, MIN_PLAYERS, normalCount, tileCount } from './config'
 export { ENGINE_VERSION, serialise, stateHash } from './hash'
+export { checkStrictJoker, jokerFaces } from './jokers'
 export { type PlayInput, type PlayOutput, validatePlay } from './play'
 export { below, createStream, type Stream, shuffle } from './random'
 export { type CanonicalSet, canonicalSet, isValidSet, type Reading, readGroup, readRun } from './sets'

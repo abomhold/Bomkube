@@ -19,7 +19,7 @@ export interface Config {
   handSize: number
   /** Points the opening meld must reach. 0 turns the opening rule off entirely (no minimum, table usable at once). */
   openingPoints: number
-  /** The official joker-retrieval rule. Not supported yet: `init` rejects `true`. */
+  /** The official joker-retrieval rule; see jokers.ts. Off by default. */
   strictJoker: boolean
   /** Tiles drawn when the network layer skips a player who ran out of time. */
   timeoutDraw: 1 | 3
@@ -83,6 +83,8 @@ export type ErrorCode =
   | 'invalid-set'
   | 'opening-touches-table'
   | 'opening-too-low'
+  | 'joker-not-replaced'
+  | 'joker-not-reused'
   | 'bad-seat'
   | 'seat-inactive'
 

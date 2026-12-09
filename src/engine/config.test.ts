@@ -42,7 +42,7 @@ describe('checkConfig', () => {
     [{ maxValue: 2.5 }, 'bad-config'],
     [{ copies: -1 }, 'bad-config'],
     [{ timeoutDraw: 2 }, 'bad-config'],
-    [{ strictJoker: true }, 'bad-config'],
+    [{ strictJoker: 1 }, 'bad-config'],
     [{ handSize: 60 }, 'bad-config'], // 4 * 60 > 106
   ])('rejects %o', (patch, code) => {
     const r = checkConfig({ ...defaultConfig(4), ...patch } as never, 4)
