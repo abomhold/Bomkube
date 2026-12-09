@@ -25,6 +25,10 @@ One desktop screen (1440 × 900), 4 players mid-game. It's private until shared 
 3. **Game:** below.
 4. **Result:** scores, rematch (same room, new game), and a link to replay the game.
 
+## Room identity
+
+Rooms have no readable name: they are identified by the secret in their link. The header shows a four-character code derived from the secret (e.g. `K7QM`, no 0/O/1/I/L) and a coloured dot, so players can tell rooms apart and read the code aloud.
+
 ## Game screen layout
 
 Two columns. The sidebar stacks below the game at phone width.
@@ -134,7 +138,7 @@ The game is a log, so these cost almost nothing:
 | Red | `#b91c1c` |
 | Black | `#1c1917` |
 
-Red and orange are close in lightness and hard to tell apart for colour-blind players. Add a small per-colour marker (dot, bar or corner shape) under the numeral.
+Red and orange are close in lightness and hard to tell apart for colour-blind players. Each colour has a small marker under the numeral, always shown: blue circle, orange triangle, red square, black bar, green diamond, purple plus.
 
 ### Type
 

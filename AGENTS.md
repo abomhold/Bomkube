@@ -12,7 +12,7 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/ui.md`: screens, layout, joining flow, visual tokens.
 - `docs/stack.md`: libraries and why.
 
-Current state: step 1 of the build order, the WebRTC handshake test page. No engine or log yet.
+Current state: step 1 (WebRTC handshake test page, `index.html`) and the UI from step 5 (`play.html`), driven by mock data. No engine or log yet: the UI talks to them through `src/ui/contract.ts`, which a mock implements today.
 
 ## Commands
 
@@ -29,7 +29,8 @@ pnpm dev          # http://localhost:5173 and your LAN IP (for testing on a phon
 ## Layout
 
 ```
-index.html              page shell (the handshake test page for now)
+index.html              the handshake test page
+play.html               the game UI: #game/<scenario> demos, #join/<screen>, #kit (the designer's kit page)
 src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   codec.ts              packs a WebRTC SDP offer/answer into a short link code
   codec.test.ts
@@ -38,15 +39,26 @@ src/handshake-test/     the test page; browser-only code lives here
   rtc.ts                thin RTCPeerConnection helpers
   results.ts            result record, summary text, history
   dom.ts, format.ts, device.ts, settings.ts   small helpers
+src/ui/                 the game UI (React + Tailwind)
+  contract.ts           GameSnapshot, GameSource, Rules: everything the UI needs from engine/net. Start here
+  model/                pure, tested: tile decoding, the in-turn arrangement reducer, labels, layout, derive
+  mock/                 fake GameSource, stand-in Rules, demo scenarios. Replace with the engine + log later
+  store.ts              Zustand store: snapshot + arrangement + actions
+  components/           presentational: plain props, no game logic, no store access
+  screens/              GameScreen (maps store → props), join/ (joining screens)
+  theme.css             design tokens; the one file to restyle colours and tile shape
+src/kit/                the kit page: every component in every state, fake data
+src/app/                play.html entry and hash routes
 docs/                   design docs and mockup
 .github/workflows/      CI: `pnpm check`, then deploy dist/ to GitHub Pages from main
 ```
 
-Planned (from `docs/stack.md`): `src/engine/` (pure rules, imports nothing from net or ui), `src/net/` (log, validation, fork choice, transports; imports engine only), `src/ui/` (React components with plain props, no game logic).
+Planned (from `docs/stack.md`): `src/engine/` (pure rules, imports nothing from net or ui), `src/net/` (log, validation, fork choice, transports; imports engine only). To plug them into the UI, implement `GameSource` and `Rules` from `src/ui/contract.ts` and swap them in for `createMockSource` / `mockRules` in `src/app/DemoGame.tsx`.
 
 ## Rules
 
 - **Pure core, thin shell.** Game rules, the log and codecs go in `src/engine` or `src/net` and must not touch the DOM, `window`, `localStorage` or WebRTC, so they run in Node and can be tested deterministically. Browser APIs stay in the page or UI layer.
+- **UI components take plain props.** Logic goes in `src/ui/model` (pure, tested); components only render. New component or state? Add it to the kit page too.
 - **Every pure module has a `*.test.ts` beside it.** Tests must be fast and deterministic: no network, no real clocks or randomness (inject them).
 - **Strict TypeScript.** No `any` in `src/engine` or `src/net`. Validate anything that comes from another peer or a link before using it.
 - **Small modules,** one job each. Prefer a new file over growing one past ~300 lines.

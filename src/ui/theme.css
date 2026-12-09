@@ -1,0 +1,80 @@
+/*
+ * Design tokens (docs/ui.md, "Visual style"). Change a colour or a size here and it changes
+ * everywhere. Tailwind classes like bg-page, text-muted, border-line and text-gold come from
+ * the @theme block; the felt, wood and tile looks are the classes at the bottom.
+ */
+@import "tailwindcss";
+
+@theme static {
+  --color-page: #0f1a14;
+  --color-sidebar: #142219;
+  --color-line: #22332a;
+  --color-line-strong: #2b3d31;
+  --color-ink: #eef3ec;
+  --color-muted: #a9b8ad;
+  --color-gold: #f2c86b;
+  --color-danger: #f87171;
+
+  /* Tile numerals */
+  --color-tile-blue: #1d4ed8;
+  --color-tile-orange: #b45309;
+  --color-tile-red: #b91c1c;
+  --color-tile-black: #1c1917;
+  --color-tile-green: #15803d;
+  --color-tile-purple: #7e22ce;
+
+  --font-ui: "Manrope Variable", system-ui, sans-serif;
+  --font-tile: "Rubik Variable", system-ui, sans-serif;
+}
+
+:root {
+  /* Felt alternatives: #1d4f7a, #7a2433, #3b3f46 */
+  --felt-from: #1f6b45;
+  --felt-to: #0c2418;
+  --wood-from: #7a5532;
+  --wood-to: #5d3f24;
+  --tile-from: #fbf7ee;
+  --tile-to: #efe7d4;
+  --tile-edge: #cbbf9f;
+  --tile-radius: 8px;
+}
+
+html,
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.felt {
+  background: radial-gradient(ellipse at 50% 30%, var(--felt-from), var(--felt-to));
+}
+
+.wood {
+  background: linear-gradient(180deg, var(--wood-from), var(--wood-to));
+}
+
+.tile {
+  width: var(--tile-w, 46px);
+  height: var(--tile-h, 64px);
+  font-size: var(--tile-font, 27px);
+  border-radius: var(--tile-radius);
+  background: linear-gradient(180deg, var(--tile-from), var(--tile-to));
+  box-shadow:
+    0 3px 0 var(--tile-edge),
+    0 6px 12px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-tile);
+  font-weight: 700;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.tile[data-selected="true"] {
+  transform: translateY(-10px);
+  outline: 3px solid var(--color-gold);
+  box-shadow:
+    0 3px 0 var(--tile-edge),
+    0 14px 22px rgba(0, 0, 0, 0.45);
+}

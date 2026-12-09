@@ -1,0 +1,150 @@
+// The contract between the UI and whatever drives it.
+//
+// Today a mock (src/ui/mock) implements it. Later the log layer (src/net) will, by
+// replaying the move log through the engine and adding what it knows about the network.
+// Nothing in here is React; it's plain data so it can be built and tested in Node.
+//
+// The UI never changes game state directly: it reads a GameSnapshot, keeps the player's
+// uncommitted arrangement locally (model/arrangement.ts), and calls GameSource.play or
+// .draw when the player commits. See docs/ui.md.
+
+export type TileId = number
+export type Seat = number
+
+/** The shape of the tile set, enough to decode a TileId (engine.md, "Deriving a tile from its ID"). */
+export interface Deck {
+  colours: number
+  maxValue: number
+  copies: number
+  jokers: number
+}
+
+/** How long a turn may take. "mail" has no timer. */
+export type Pace = 'live' | 'slow' | 'mail'
+
+export type Presence = { kind: 'online' } | { kind: 'away' } | { kind: 'offline'; lastSeen: number }
+
+export interface PlayerInfo {
+  seat: Seat
+  name: string
+  tileCount: number
+  opened: boolean
+  presence: Presence
+  /** False once the player has left for good. */
+  active: boolean
+}
+
+export interface Turn {
+  seat: Seat
+  /** Epoch ms when the turn times out, or null when the pace has no timer. */
+  deadline: number | null
+  /** Epoch ms when the turn started. */
+  startedAt: number
+  /** Whether the player on turn has received it yet. */
+  seen: boolean
+}
+
+export interface PeerLink {
+  name: string
+  state: 'connected' | 'connecting' | 'lost'
+}
+
+export interface Sync {
+  state: 'synced' | 'syncing' | 'offline'
+  peers: PeerLink[]
+}
+
+/** Things that show as a banner over the table. Each has an id so it can be dismissed or voted on. */
+export type Notice =
+  | { id: string; kind: 'skip-vote'; seat: Seat; yes: number; needed: number; of: number; myVote: boolean | null }
+  | { id: string; kind: 'you-were-skipped'; drew: number }
+  | { id: string; kind: 'history-changed' }
+  | { id: string; kind: 'rebased' }
+  | { id: string; kind: 'connect-failed'; name: string }
+
+export type HistoryAction =
+  | { kind: 'played'; tiles: number }
+  | { kind: 'drew' }
+  | { kind: 'passed' }
+  | { kind: 'skipped' }
+  | { kind: 'dropped' }
+  | { kind: 'opened'; tiles: number; points: number }
+
+export interface HistoryEntry {
+  turnNo: number
+  seat: Seat
+  action: HistoryAction
+  /** True once the next player has built on it (net.md). */
+  settled: boolean
+  /** Set when the player signed two different moves for this turn. */
+  conflict: boolean
+  /** The table after this turn, for "show the table at this point". */
+  table: TileId[][]
+}
+
+export interface ChatMessage {
+  id: string
+  seat: Seat
+  text: string
+  at: number
+}
+
+export interface GameSnapshot {
+  deck: Deck
+  /** The room's link secret. The UI shows a short fingerprint of it, never a readable name. */
+  roomSecret: string
+  you: Seat
+  /** Turn order, by seat. */
+  order: Seat[]
+  players: PlayerInfo[]
+  turn: Turn
+  pace: Pace
+  /** Committed table. */
+  table: TileId[][]
+  /** Your committed rack. */
+  rack: TileId[]
+  poolCount: number
+  openingPoints: number
+  sync: Sync
+  /** Your move has been made but no peer has accepted it yet. */
+  sending: boolean
+  notices: Notice[]
+  history: HistoryEntry[]
+  chat: ChatMessage[]
+}
+
+export type SetKind = 'run' | 'group' | 'invalid'
+
+export interface SetCheck {
+  kind: SetKind
+  /** Points, counting a joker as the tile it stands for. 0 when invalid. */
+  points: number
+}
+
+export type PlayCheck = { ok: true } | { ok: false; reason: string }
+
+/**
+ * The bits of the rules the UI needs for instant local validation.
+ * The engine will provide these; mock/rules.ts is a stand-in until then.
+ */
+export interface Rules {
+  checkSet(deck: Deck, tiles: TileId[]): SetCheck
+  checkPlay(input: {
+    deck: Deck
+    oldTable: TileId[][]
+    newTable: TileId[][]
+    opened: boolean
+    openingPoints: number
+  }): PlayCheck
+}
+
+export interface GameSource {
+  getSnapshot(): GameSnapshot
+  subscribe(listener: () => void): () => void
+  /** Commit a turn: the whole table after the move (engine.md, "Moves"). */
+  play(table: TileId[][]): void
+  draw(): void
+  vote(noticeId: string, yes: boolean): void
+  dismiss(noticeId: string): void
+  chat(text: string): void
+}
