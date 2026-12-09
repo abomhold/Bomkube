@@ -66,11 +66,10 @@ export function TileSections() {
             ))}
           </div>
         </Example>
-        <Example label="States: normal, selected (lifted, gold ring), placed this turn (dot), dragging / sending (faded)">
+        <Example label="States: normal, selected (lifted, gold ring), dragging / sending (faded)">
           <div className="wood flex flex-wrap items-end gap-3 rounded-xl p-4 pt-6">
             <Tile face={face('blue', 4)} />
             <Tile face={face('orange', 8)} selected />
-            <Tile face={face('red', 5)} fresh />
             <Tile face={face('black', 11)} faded />
           </div>
         </Example>
@@ -97,23 +96,23 @@ export function TileSections() {
       <Section
         id="sets"
         title="Sets"
-        note="A set and its label. Gold dashes: being built this turn. Red: not a valid set yet."
+        note="Settled sets have no label. Gold dashes and the points: being built this turn. Red: not a valid set yet."
       >
         <div className="felt flex flex-wrap gap-6 rounded-xl p-5">
-          <TileSet index={0} tiles={run('red', 9, 11)} label="Run · 30" tone="normal" />
+          <TileSet index={0} tiles={run('red', 9, 11)} label={null} tone="normal" />
           <TileSet
             index={1}
             tiles={[face('blue', 7), face('orange', 7), face('black', 7)]}
-            label="Group · 21"
+            label={null}
             tone="normal"
           />
           <TileSet
             index={2}
             tiles={[face('black', 3), face('black', 4), joker(), face('black', 6)]}
-            label="Run · 18"
+            label={null}
             tone="normal"
           />
-          <TileSet index={3} tiles={run('blue', 8, 10)} label="Placing now · 27" tone="building" />
+          <TileSet index={3} tiles={run('blue', 8, 10)} label="27" tone="building" />
           <TileSet index={4} tiles={[face('red', 5), face('orange', 6)]} label="Not a set" tone="invalid" />
         </div>
       </Section>
@@ -130,11 +129,11 @@ export function TileSections() {
               face('black', 1),
             ]}
             selected={face('orange', 8).id}
-            opening="opening needs 30 · this turn 27"
+            opening="Opening 27 / 30"
           />
         </Example>
-        <Example label="Your turn, Done not allowed yet">
-          <ActionBar canUndo canReset canDraw canDone={false} hint="Opening needs 30 points" />
+        <Example label="Your turn, a set is invalid">
+          <ActionBar canUndo canReset canDraw canDone={false} hint="Fix the sets marked red" />
         </Example>
         <Example label="Your turn, ready">
           <ActionBar canUndo canReset canDraw canDone />

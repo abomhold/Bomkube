@@ -17,7 +17,7 @@ import { Tile } from '../components/Tile'
 import { useNow, useScreenMode } from '../hooks'
 import { unreadCount } from '../model/chat'
 import { derive } from '../model/derive'
-import { openingLine, turnPill, waitingLine } from '../model/labels'
+import { doneHint, openingLine, turnPill, waitingLine } from '../model/labels'
 import { compactPlayers, tileSizeFor } from '../model/layout'
 import { roomTag } from '../model/room'
 import { tileFace } from '../model/tiles'
@@ -96,7 +96,6 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
             sets={sets}
             size={tileSizeFor(tilesOnTable)}
             selected={arr.selected}
-            fresh={d.placed}
             readOnly={viewing !== null || !d.yourTurn}
             sending={snap.sending}
             waiting={d.yourTurn ? null : waitingLine(turnName, snap.pace, snap.turn, now)}
@@ -131,7 +130,7 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
               canReset={d.yourTurn && d.dirty}
               canDraw={d.yourTurn}
               canDone={d.play.ok}
-              hint={d.yourTurn && d.dirty && !d.play.ok ? d.play.reason : null}
+              hint={doneHint(d.play, d.dirty)}
               doneLabel={nobodyOnline ? 'Send your move' : 'Done'}
               onUndo={s.undo}
               onReset={s.reset}

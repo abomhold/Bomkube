@@ -13,13 +13,13 @@ export const run = (colour: ColourName, from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => face(colour, from + i))
 
 const NAMES = ['You', 'Maya', 'Jordan', 'Sam', 'Priya', 'Leo', 'Ana', 'Kofi', 'Mei', 'Tom']
-const STATUS = ['Thinking', 'Waiting', 'Waiting', 'Not opened yet', 'Away', 'Waiting', 'Last seen 3 h ago']
+const STATUS = ['Thinking', null, null, 'Not opened yet', 'Away', null, 'Last seen 3 h ago']
 
 export function rows(count: number, current = 0): PlayerRowView[] {
   return Array.from({ length: count }, (_, seat) => ({
     seat,
     name: NAMES[seat]!,
-    status: seat === current ? 'Thinking' : (STATUS[seat % STATUS.length] ?? 'Waiting'),
+    status: seat === current ? 'Thinking' : (STATUS[seat % STATUS.length] ?? null),
     tiles: [14, 9, 11, 16, 7, 12, 3, 18, 8, 10][seat]!,
     current: seat === current,
     next: seat === (current + 1) % count,

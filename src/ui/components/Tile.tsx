@@ -5,15 +5,13 @@ import { ColourMarker } from './ColourMarker'
 export interface TileProps extends HTMLAttributes<HTMLButtonElement> {
   face: TileFace
   selected?: boolean
-  /** Placed this turn (a faint gold dot in the corner). */
-  fresh?: boolean
   /** Faded, e.g. while being dragged or while a move is sending. */
   faded?: boolean
   ref?: Ref<HTMLButtonElement>
 }
 
 /** One tile. Size comes from the --tile-w / --tile-h / --tile-font CSS variables on a parent. */
-export function Tile({ face, selected, fresh, faded, style, ...rest }: TileProps) {
+export function Tile({ face, selected, faded, style, ...rest }: TileProps) {
   const label = face.joker ? 'Joker' : `${face.colour} ${face.value}`
   return (
     <button
@@ -33,7 +31,6 @@ export function Tile({ face, selected, fresh, faded, style, ...rest }: TileProps
           <ColourMarker colour={face.colour} />
         </>
       )}
-      {fresh && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-gold" />}
     </button>
   )
 }

@@ -1,7 +1,7 @@
 // Words the UI shows for network and game states (docs/ui.md, "States that come from the network").
 // Pure: callers pass `now` so these are testable.
 
-import type { HistoryEntry, Notice, Pace, PlayerInfo, SetCheck, Sync, Turn } from '../contract'
+import type { HistoryEntry, Notice, Pace, PlayCheck, PlayerInfo, SetCheck, Sync, Turn } from '../contract'
 
 export function clock(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000))
@@ -40,25 +40,32 @@ export function turnPill(turn: Turn, you: number, name: string, pace: Pace, now:
   return `${who} · ${clock(turn.deadline - now)}`
 }
 
-/** The second line of a player row. */
-export function playerStatus(p: PlayerInfo, turn: Turn, now: number): string {
+/** The second line of a player row, or null when there's nothing unusual to say ("Less clutter", 8). */
+export function playerStatus(p: PlayerInfo, turn: Turn, now: number): string | null {
   if (!p.active) return 'Left the game'
   if (p.seat === turn.seat) return turn.seen ? 'Thinking' : "Hasn't seen it yet"
   if (p.presence.kind === 'away') return 'Away'
   if (p.presence.kind === 'offline') return `Last seen ${ago(now - p.presence.lastSeen)} ago`
-  return p.opened ? 'Waiting' : 'Not opened yet'
+  return p.opened ? null : 'Not opened yet'
 }
 
-/** Rack header, e.g. "opening needs 30 · this turn 27". Null once opened. */
+/** The note on the rack before opening, e.g. "Opening 27 / 30". Null once opened. */
 export function openingLine(opened: boolean, needed: number, thisTurn: number): string | null {
   if (opened) return null
-  return `opening needs ${needed} · this turn ${thisTurn}`
+  return `Opening ${thisTurn} / ${needed}`
 }
 
-export function setLabel(check: SetCheck, beingBuilt: boolean): string {
+/** A set's label: points while being built, "Not a set" when invalid, otherwise none ("Less clutter", 1). */
+export function setLabel(check: SetCheck, beingBuilt: boolean): string | null {
   if (check.kind === 'invalid') return 'Not a set'
-  const kind = check.kind === 'run' ? 'Run' : 'Group'
-  return beingBuilt ? `Placing now · ${check.points}` : `${kind} · ${check.points}`
+  return beingBuilt ? `${check.points}` : null
+}
+
+/** Why Done is off, once the player has moved a tile; never the opening total, which the rack shows. */
+export function doneHint(play: PlayCheck, moved: boolean): string | null {
+  if (play.ok || !moved) return null
+  if (play.code === 'opening-points' || play.code === 'not-your-turn') return null
+  return play.reason
 }
 
 export function historyLine(e: HistoryEntry, name: string): string {

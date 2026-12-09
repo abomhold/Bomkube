@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { Timer } from 'lucide-react'
 import type { Sync } from '../contract'
-import { SyncBadge } from './SyncBadge'
+import { StatusChip } from './StatusChip'
 
 export interface HeaderProps {
   room: { code: string; hue: number }
@@ -14,23 +14,13 @@ export interface HeaderProps {
   urgent?: boolean
 }
 
-/** Logo · room · sync on the left; pool and the turn pill on the right. */
+/** Room/connection chip on the left; pool and the turn pill on the right. No wordmark during a game. */
 export function Header({ room, sync, pool, turn, yourTurn, urgent }: HeaderProps) {
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 max-lg:flex-nowrap max-lg:gap-x-2">
-      <span className="max-lg:hidden">
-        <Logo />
-      </span>
-      <span
-        className="inline-flex items-center gap-2 rounded-full border border-line-strong px-3 py-1 text-[13px] text-muted max-lg:px-2 max-lg:text-xs"
-        title="Rooms are identified by their link. This code helps you tell rooms apart."
-      >
-        <span className="size-2 rounded-full" style={{ background: `hsl(${room.hue} 70% 60%)` }} />
-        Room <b className="font-mono tracking-wider text-ink">{room.code}</b>
-      </span>
-      <SyncBadge sync={sync} />
-      <span className="ml-auto text-sm whitespace-nowrap text-muted max-lg:text-xs">
-        Pool <b className="ml-1 text-ink">{pool} tiles</b>
+    <header className="flex items-center gap-x-3 max-lg:gap-x-2">
+      <StatusChip room={room} sync={sync} />
+      <span className="ml-auto text-[13px] whitespace-nowrap text-muted max-lg:text-xs" title="Tiles left to draw">
+        Pool <b className="text-ink">{pool}</b>
       </span>
       <span
         className={clsx(

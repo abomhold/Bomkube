@@ -6,10 +6,9 @@ import type { Side } from './DragTile'
 import { TileSet, type TileSetProps } from './TileSet'
 
 export interface TableProps {
-  sets: Omit<TileSetProps, 'index' | 'onTile' | 'onSet' | 'selected' | 'fresh' | 'readOnly'>[]
+  sets: Omit<TileSetProps, 'index' | 'onTile' | 'onSet' | 'selected' | 'readOnly'>[]
   size: TileSize
   selected?: number | null
-  fresh?: ReadonlySet<number>
   readOnly?: boolean
   /** "Sending your move…": faint overlay until a peer accepts it. */
   sending?: boolean
@@ -24,7 +23,7 @@ export interface TableProps {
 
 /** The felt. Sets flow left to right and wrap; tap or drop on empty felt to start a new set. */
 export function Table(props: TableProps) {
-  const { sets, size, selected, fresh, readOnly, sending, waiting, overlay, onTile, onSet, onEmpty } = props
+  const { sets, size, selected, readOnly, sending, waiting, overlay, onTile, onSet, onEmpty } = props
   const { setNodeRef, isOver } = useDroppable({ id: 'table', disabled: readOnly })
   const vars = { '--tile-w': `${size.w}px`, '--tile-h': `${size.h}px`, '--tile-font': `${size.font}px` }
   return (
@@ -50,7 +49,6 @@ export function Table(props: TableProps) {
             index={i}
             {...s}
             selected={selected}
-            fresh={fresh}
             readOnly={readOnly}
             onTile={onTile}
             onSet={onSet}

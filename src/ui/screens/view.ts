@@ -13,7 +13,7 @@ export function setViews(
   deck: Deck,
   rules: Rules,
   sets: Array<{ tiles: TileId[]; changed: boolean }>,
-): Array<{ tiles: TileFace[]; label: string; tone: SetTone }> {
+): Array<{ tiles: TileFace[]; label: string | null; tone: SetTone }> {
   return sets.map((s) => {
     const check = rules.checkSet(deck, s.tiles)
     const tone: SetTone = check.kind === 'invalid' ? 'invalid' : s.changed ? 'building' : 'normal'

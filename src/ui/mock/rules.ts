@@ -44,16 +44,17 @@ export function checkPlay(input: Parameters<Rules['checkPlay']>[0]): PlayCheck {
   const { deck, oldTable, newTable, opened, openingPoints } = input
   const before = new Set(oldTable.flat())
   const added = newTable.flat().filter((id) => !before.has(id))
-  if (added.length === 0) return { ok: false, reason: 'Place at least one tile' }
+  if (added.length === 0) return { ok: false, code: 'no-tiles', reason: 'Place at least one tile' }
   if (newTable.some((s) => checkSet(deck, s).kind === 'invalid'))
-    return { ok: false, reason: 'Fix the sets marked red' }
+    return { ok: false, code: 'invalid-sets', reason: 'Fix the sets marked red' }
   if (!opened) {
     const old = new Set(oldTable.map((s) => s.join(',')))
     const newSets = newTable.filter((s) => !old.has(s.join(',')))
     if (newSets.some((s) => s.some((id) => before.has(id))))
-      return { ok: false, reason: "You can't use table tiles until you've opened" }
+      return { ok: false, code: 'opening-table', reason: "You can't use table tiles until you've opened" }
     const points = newSets.reduce((sum, s) => sum + checkSet(deck, s).points, 0)
-    if (points < openingPoints) return { ok: false, reason: `Opening needs ${openingPoints} points` }
+    if (points < openingPoints)
+      return { ok: false, code: 'opening-points', reason: `Opening needs ${openingPoints} points` }
   }
   return { ok: true }
 }

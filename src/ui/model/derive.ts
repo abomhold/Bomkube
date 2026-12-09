@@ -31,7 +31,7 @@ export function derive(snap: GameSnapshot, arr: Arrangement, rules: Rules): Deri
   const thisTurn = sets.filter((s) => s.changed).reduce((sum, s) => sum + s.check.points, 0)
   const dirty = isDirty(arr)
   const play: PlayCheck = !yourTurn
-    ? { ok: false, reason: 'Not your turn' }
+    ? { ok: false, code: 'not-your-turn', reason: 'Not your turn' }
     : rules.checkPlay({
         deck: snap.deck,
         oldTable: arr.base.table,

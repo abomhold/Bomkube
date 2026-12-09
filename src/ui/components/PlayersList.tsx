@@ -3,8 +3,8 @@ import clsx from 'clsx'
 export interface PlayerRowView {
   seat: number
   name: string
-  /** "Thinking", "Waiting", "Last seen 3 h ago"… */
-  status: string
+  /** "Thinking", "Last seen 3 h ago"…; null when there's nothing unusual to say. */
+  status: string | null
   tiles: number
   current: boolean
   next: boolean
@@ -72,16 +72,22 @@ export function PlayerRow({ row: r, compact }: { row: PlayerRowView; compact: bo
           title={r.presence}
         />
       </span>
-      <span className={clsx('min-w-0 flex-1', compact && 'flex items-baseline gap-2')}>
-        <span className="block truncate font-bold">
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className={clsx('block truncate font-bold', compact && 'text-sm')}>
           {r.name}
           {r.you && r.name !== 'You' && <span className="font-normal text-muted"> (you)</span>}
         </span>
-        <span className={clsx('block truncate text-muted max-lg:hidden', compact ? 'text-xs' : 'text-[13px]')}>
-          {r.next && !r.current ? `Up next · ${r.status}` : r.status}
-        </span>
+        {line(r) && (
+          <span className={clsx('block truncate text-muted', compact ? 'text-[11px]' : 'text-[13px]')}>{line(r)}</span>
+        )}
       </span>
       <span className="rounded-md bg-black/40 px-2 py-0.5 text-sm font-bold tabular-nums">{r.tiles}</span>
     </li>
   )
+}
+
+/** The second line: the status if there is one, with "Up next" in front for the next player. */
+function line(r: PlayerRowView): string | null {
+  if (r.next && !r.current) return r.status ? `Up next · ${r.status}` : 'Up next'
+  return r.status
 }

@@ -121,7 +121,10 @@ export interface SetCheck {
   points: number
 }
 
-export type PlayCheck = { ok: true } | { ok: false; reason: string }
+/** Why a play isn't allowed. `code` lets the UI decide where (or whether) to show the reason. */
+export type PlayProblem = 'not-your-turn' | 'no-tiles' | 'invalid-sets' | 'opening-table' | 'opening-points'
+
+export type PlayCheck = { ok: true } | { ok: false; code: PlayProblem; reason: string }
 
 /**
  * The bits of the rules the UI needs for instant local validation.

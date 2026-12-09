@@ -13,7 +13,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'icon'
 }
 
 export function Button({ variant = 'outline', size = 'md', className, type = 'button', ...rest }: ButtonProps) {
@@ -25,6 +25,7 @@ export function Button({ variant = 'outline', size = 'md', className, type = 'bu
         size === 'sm' && 'h-8 px-3 text-sm',
         size === 'md' && 'h-11 px-5 text-[15px]',
         size === 'lg' && 'h-14 px-6 text-lg',
+        size === 'icon' && 'size-11',
         VARIANTS[variant],
         className,
       )}

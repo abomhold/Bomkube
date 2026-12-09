@@ -8,17 +8,17 @@ export type SetTone = 'normal' | 'building' | 'invalid'
 export interface TileSetProps {
   index: number
   tiles: TileFace[]
-  label: string
+  /** Shown only while building (points) or when invalid; null for settled sets. */
+  label: string | null
   tone: SetTone
   selected?: number | null
-  fresh?: ReadonlySet<number>
   readOnly?: boolean
   onTile?: (id: number, side: Side) => void
   onSet?: (index: number) => void
 }
 
-/** A set on the table with its label ("Run · 30"). Dashed gold while being built, red when invalid. */
-export function TileSet({ index, tiles, label, tone, selected, fresh, readOnly, onTile, onSet }: TileSetProps) {
+/** A set on the table. Dashed gold with its points while being built; red with "Not a set" when invalid. */
+export function TileSet({ index, tiles, label, tone, selected, readOnly, onTile, onSet }: TileSetProps) {
   const { setNodeRef, isOver } = useDroppable({ id: `set:${index}`, disabled: readOnly })
   return (
     <div className="flex flex-col gap-1.5">
@@ -27,7 +27,7 @@ export function TileSet({ index, tiles, label, tone, selected, fresh, readOnly, 
       <div
         ref={setNodeRef}
         role="group"
-        aria-label={`Set ${index + 1}: ${label}`}
+        aria-label={label ? `Set ${index + 1}: ${label}` : `Set ${index + 1}`}
         onClick={(e) => {
           e.stopPropagation()
           onSet?.(index)
@@ -41,26 +41,19 @@ export function TileSet({ index, tiles, label, tone, selected, fresh, readOnly, 
         )}
       >
         {tiles.map((t) => (
-          <DragTile
-            key={t.id}
-            face={t}
-            selected={selected === t.id}
-            fresh={fresh?.has(t.id)}
-            disabled={readOnly}
-            onTap={onTile}
-          />
+          <DragTile key={t.id} face={t} selected={selected === t.id} disabled={readOnly} onTap={onTile} />
         ))}
       </div>
-      <span
-        className={clsx(
-          'px-2 text-[11px] font-bold uppercase tracking-wider',
-          tone === 'normal' && 'text-muted',
-          tone === 'building' && 'text-gold',
-          tone === 'invalid' && 'text-danger',
-        )}
-      >
-        {label}
-      </span>
+      {label && (
+        <span
+          className={clsx(
+            'px-2 text-[11px] font-bold uppercase tracking-wider',
+            tone === 'building' ? 'text-gold' : tone === 'invalid' ? 'text-danger' : 'text-muted',
+          )}
+        >
+          {label}
+        </span>
+      )}
     </div>
   )
 }

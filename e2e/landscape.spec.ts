@@ -30,7 +30,7 @@ test('2. rotating keeps the arrangement and the open tab', async ({ page }) => {
   await expect(rotateText(page)).toContainText('Turn your phone sideways')
   await page.setViewportSize(LANDSCAPE)
   await expect(page.getByRole('button', { name: 'blue 11', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByText(/Placing now/)).toBeVisible()
+  await expect(page.getByRole('group', { name: 'Set 6: 27' })).toBeVisible()
 
   await chatTab(page).click()
   await page.setViewportSize(PORTRAIT)
