@@ -153,9 +153,26 @@ For the no-relay option in net.md, players pass two links by hand. The aim is th
 
 The game is a log, so these cost almost nothing:
 
-- A History tab beside Chat: one line per turn ("Maya played 3 tiles", "Sam drew", "Jordan was skipped").
-- Clicking a line shows the table at that point.
+- A History tab beside Chat (on phones, under the scoreboard): a table with one row per turn. See "Scoreboard and history table".
+- Tapping a row shows the table at that point.
 - Replay from the result screen.
+
+## Scoreboard and history table
+
+**Requirement.** The non-chat part of the sidebar reads as a scoreboard: icons and numbers instead of sentences. The players list becomes a score table, and history becomes a table of turns. Asked for by the owner on 2026-12-09; designed at phone landscape first (the 200 px sidebar), like "Less clutter".
+
+**Points.** A move's points are the table's total after the move minus its total before, counting each set as `checkSet` scores it (a joker counts as the tile it stands for). A player's points are the sum over their moves this game. Draws, passes and skips score 0.
+
+**Acceptance criteria.** Unit tests in `src/ui/model/scoreboard.test.ts`, browser tests in `e2e/scoreboard.spec.ts` (at 844 × 390 and 1440 × 900).
+
+1. **Score table.** The players section is a table with one row per player: avatar and name, a status icon, tiles left in their rack, and points played this game. The tiles and points column headers are icons, labelled for screen readers.
+2. **Status as an icon.** On turn: timer (gold). Up next: arrow. Hasn't opened: lock. Away: moon. Offline: no-signal. Left: door. Each icon has the words as its label and tooltip ("Thinking", "Last seen 3 h ago"…). An ordinary waiting player has no icon.
+3. **Points add up.** Each player's points are the sum of their moves' points from history.
+4. **Order and highlight.** Rows keep the players-list order (turn order; current and next pinned on top from 7 players). The current player's row is highlighted.
+5. **History table.** One row per turn, newest first: turn number, the player's avatar, an action icon, tile change (−3 for 3 tiles played, +1 for a draw), points (+27), and a tick once settled or a warning icon for a conflict. No sentences.
+6. **Action icons.** Played, opened, drew, passed, skipped and left each have their own icon, labelled with the words ("Maya played 4 tiles").
+7. **Tap to look back.** Tapping a history row shows the table after that turn, as before.
+8. **Fits the phone sidebar.** At 844 × 390 neither table wraps a row onto two lines.
 
 ## Scaling to 10 players
 
