@@ -17,9 +17,13 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.11",
+    "fast-check": "4.11.0",
     "typescript": "7.0.2",
     "vite": "8.4.2",
     "vitest": "5.1.2"
   },
-  "packageManager": "pnpm@10.28.0"
+  "packageManager": "pnpm@10.28.0",
+  "dependencies": {
+    "@noble/hashes": "2.5.0"
+  }
 }

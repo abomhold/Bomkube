@@ -23,7 +23,7 @@ Every player is dealt 14 tiles in both editions.
 
 Fitted to the two official editions. Two data points fit any line, so this is the simplest consistent pattern, not an official rule.
 
-- Copies: `c = ceil(P / 2)`
+- Copies: `c = max(2, ceil(P / 2))`. The `max` keeps 2 players on the standard set, as the table below says; `ceil(2 / 2)` alone would give 52 tiles and no jokers.
 - Jokers: `J = 2 * (c - 1)`
 - Total: `T = 13 * k * c + J` (k = 4 gives `T = 54c - 2`)
 - Pool after the deal: `T - 14 * P`
@@ -53,7 +53,7 @@ All peers must compute identical states from identical inputs.
   - Random stream: block `i` is `SHA-256(seed ‖ uint32_be(i))`, consumed as big-endian uint32 values.
   - Fisher–Yates from the last index down. For an index in `[0, i]`, use rejection sampling (discard values `>= floor(2^32 / (i+1)) * (i+1)`) so there is no modulo bias.
 - **Canonical sets.** The engine normalises every table set before storing it (groups sorted by colour then ID; runs in ascending position). Two tables that mean the same thing are then byte-identical.
-- **State hash.** `stateHash(state)` is SHA-256 over a fixed-order serialisation. Each move in the log carries the hash of the state it produces, so a peer running a different engine version is detected on the first move instead of silently diverging.
+- **State hash.** `stateHash(state)` is SHA-256 over a fixed-order serialisation: the UTF-8 of `JSON.stringify([ENGINE_VERSION, [colours, maxValue, copies, jokers, handSize, openingPoints, strictJoker, timeoutDraw], order, active, pool, poolPos, racks, table, turnNo, turn, opened, passes, result ? [reason, winner, scores] : null])`. Only integers, booleans and arrays appear, so the string is the same in every engine. Bump `ENGINE_VERSION` whenever the rules or the format change. Each move in the log carries the hash of the state it produces, so a peer running a different engine version is detected on the first move instead of silently diverging.
 
 ## Data model
 
@@ -119,13 +119,15 @@ type Move =
   | { type: 'skip' }                      // issued by the network layer, never by the player
   | { type: 'drop', seat: Seat }          // issued by the network layer
 
-apply(state, move): GameState | EngineError
+apply(state, move): { ok: true, value: GameState } | { ok: false, error: EngineError }
 ```
+
+A result object rather than a bare union, so callers can't mistake an error for a state. `EngineError` has a stable `code` (e.g. `opening-too-low`) and a readable `message`. `apply` never throws and never mutates its input, so a rejected move leaves the old state as it was.
 
 - **`play` carries only the new table.** The new rack is derived: `rack - (newTable - oldTable)`. A rack can never be sent wrong, and the message is smaller.
 - **`draw`:** takes `pool[poolPos]`. With an empty pool it's a pass (`passes += 1`).
 - **`skip`:** the player on turn ran out of time. They draw `timeoutDraw` tiles (or pass, with an empty pool) and the turn moves on. The network layer decides when a skip is legitimate.
-- **`drop`:** a player has left for good. Their seat goes inactive and their rack goes to the end of the pool, sorted by ID. If one active player remains, they win.
+- **`drop`:** a player has left for good. If they were on turn, the turn passes on. Their seat goes inactive and their rack goes to the end of the pool, sorted by ID. If one active player remains, they win.
 
 Rearranging during a turn is never sent, so there is nothing to restore on a timeout. The official "put everything back and draw 3" penalty maps to `timeoutDraw: 3`.
 
@@ -154,21 +156,31 @@ A set has 3 or more tiles, with at least one that isn't a joker.
 - **Run:** one colour, consecutive values. Position fixes each joker's value: find the first real tile at index `j` with value `v`; the run starts at `v - j` and every real tile must match its position. The run must stay inside `1..maxValue` (no wrap-around).
 - **Ambiguous sets** (e.g. joker, joker, 7 is a group of 7s worth 21 or a run 5-6-7 worth 18): valid if either reading is valid. For opening points, take the higher reading.
 
+### Canonical form (as built)
+
+- A run without jokers may be sent in any order; it is stored ascending.
+- A run with jokers must be sent in ascending order, because position fixes each joker's value. A descending joker run is rejected rather than guessed at.
+- Anything that isn't a run in that order is tried as a group and stored sorted by colour then ID, jokers last.
+- A set that reads both ways keeps its run order. Without `strictJoker` the difference doesn't matter: the next player re-sends the whole table anyway.
+- The table's sets are then sorted lexicographically by tile ID. Racks are kept sorted by ID.
+
 ## End of game and scoring
 
 - **Going out:** a player who empties their rack wins.
   - Each loser scores minus their rack total, a joker counting 30.
   - The winner scores plus the sum.
-- **Stalemate:** the pool is empty and every active player has passed in a row (`passes == active players`). The lowest rack total wins.
+- **Stalemate:** the pool is empty and every active player has passed in a row (`passes == active players`). The lowest rack total wins; a tie goes to the seat earliest in `order` (the rulebook doesn't say).
   - Each loser scores minus (their total minus the winner's total).
   - The winner scores plus the sum.
+- **Last one standing:** everyone else dropped. The winner is recorded and every seat scores 0 (not in the rulebook; an open question).
+- Seats that dropped score 0 in every case, and only active seats compete in a stalemate.
 
 ## Rule options
 
 | Option | Default | Official rule |
 |---|---|---|
 | `openingPoints` | 30 | 30 |
-| `strictJoker` | off | On: a joker taken out of a set must be replaced by the tile it stood for, must be used in a new set the same turn, and needs at least one rack tile played. Off: any rearrangement is fine if the final table is valid. Most digital versions use off |
+| `strictJoker` | off (on is not built yet: `init` rejects it) | On: a joker taken out of a set must be replaced by the tile it stood for, must be used in a new set the same turn, and needs at least one rack tile played. Off: any rearrangement is fine if the final table is valid. Most digital versions use off |
 | `timeoutDraw` | 1 | 1 for running out of time, 3 for an unfinished move |
 | Turn timer | Network layer, see net.md | 1 minute |
 
@@ -188,3 +200,25 @@ In the default secrecy mode every peer holds the full state and the UI renders f
 - **Opening:** exactly 30, 29, touching an existing set, ambiguous joker sets.
 - **Determinism:** the same seed and move list give the same `stateHash` on every run; shuffle output matches fixed test vectors.
 - **Property test:** random legal games from random seeds always conserve the tile count and always end.
+
+## Code map (`src/engine`)
+
+Import from `src/engine/index.ts`. Each module has a `*.test.ts` beside it.
+
+| Module | Job |
+|---|---|
+| `types.ts` | `Config`, `GameState`, `Move`, `Result`, `EngineError`, `Outcome` |
+| `config.ts` | `defaultConfig(P)`, `checkConfig`, `tileCount` |
+| `tiles.ts` | colour, value, joker, penalty from a tile ID |
+| `random.ts` | seeded SHA-256 stream, rejection sampling, Fisher–Yates |
+| `sets.ts` | run and group readings, `canonicalSet` |
+| `table.ts` | canonical table order |
+| `play.ts` | `validatePlay`: conservation, sets, opening meld |
+| `setup.ts` | `init(config, seatCount, seed)` |
+| `apply.ts` | `apply(state, move)`, turn order, passes |
+| `scoring.ts` | going out, stalemate, last one standing |
+| `hash.ts` | `serialise`, `stateHash`, `ENGINE_VERSION` |
+| `views.ts` | `publicView`, `playerView` |
+| `bot.ts` | a weak legal-move finder for property tests and the network simulator |
+
+The shuffle and the initial state hash have fixed test vectors, cross-checked against an independent Python implementation of this document.

@@ -12,7 +12,7 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/ui.md`: screens, layout, joining flow, visual tokens.
 - `docs/stack.md`: libraries and why.
 
-Current state: step 1 of the build order, the WebRTC handshake test page. No engine or log yet.
+Current state: step 1 (WebRTC handshake test page) and step 2 (the engine, `src/engine`) of the build order. No move log yet.
 
 ## Commands
 
@@ -30,6 +30,7 @@ pnpm dev          # http://localhost:5173 and your LAN IP (for testing on a phon
 
 ```
 index.html              page shell (the handshake test page for now)
+src/engine/             pure game rules: no DOM, runs in Node; public API in index.ts, code map in docs/engine.md
 src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   codec.ts              packs a WebRTC SDP offer/answer into a short link code
   codec.test.ts
@@ -42,11 +43,12 @@ docs/                   design docs and mockup
 .github/workflows/      CI: `pnpm check`, then deploy dist/ to GitHub Pages from main
 ```
 
-Planned (from `docs/stack.md`): `src/engine/` (pure rules, imports nothing from net or ui), `src/net/` (log, validation, fork choice, transports; imports engine only), `src/ui/` (React components with plain props, no game logic).
+Planned (from `docs/stack.md`): `src/net/` (log, validation, fork choice, transports; imports engine only), `src/ui/` (React components with plain props, no game logic).
 
 ## Rules
 
 - **Pure core, thin shell.** Game rules, the log and codecs go in `src/engine` or `src/net` and must not touch the DOM, `window`, `localStorage` or WebRTC, so they run in Node and can be tested deterministically. Browser APIs stay in the page or UI layer.
+- **The engine imports nothing from net or ui.** Changing rules or the state format changes `stateHash`: bump `ENGINE_VERSION` in `src/engine/hash.ts` and update the fixed vectors.
 - **Every pure module has a `*.test.ts` beside it.** Tests must be fast and deterministic: no network, no real clocks or randomness (inject them).
 - **Strict TypeScript.** No `any` in `src/engine` or `src/net`. Validate anything that comes from another peer or a link before using it.
 - **Small modules,** one job each. Prefer a new file over growing one past ~300 lines.
