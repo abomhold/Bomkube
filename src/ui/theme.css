@@ -78,3 +78,18 @@ body {
     0 3px 0 var(--tile-edge),
     0 14px 22px rgba(0, 0, 0, 0.45);
 }
+
+/*
+ * Phones and small tablets are landscape only (the game screen shows a "turn sideways"
+ * prompt in portrait). Their height is tight, so tiles are capped at the smallest step.
+ */
+@media (max-width: 1023px) and (orientation: landscape) {
+  .tile {
+    width: min(var(--tile-w, 46px), 32px);
+    height: min(var(--tile-h, 64px), 46px);
+    font-size: min(var(--tile-font, 27px), 19px);
+  }
+  .tile[data-selected="true"] {
+    transform: translateY(-6px);
+  }
+}

@@ -7,7 +7,7 @@ const WIDE = { width: 1440, height: 900 }
 // The full-screen prompt (the kit page also shows a sample of it, which doesn't count).
 const rotateText = (page: Page) => page.getByTestId('rotate-prompt')
 const doneButton = (page: Page) => page.getByRole('button', { name: 'Done', exact: true })
-const chatTab = (page: Page) => page.getByRole('tab', { name: /^Chat/ })
+const chatTab = (page: Page) => page.getByRole('tablist', { name: 'Game or chat' }).getByRole('tab', { name: /Chat/ })
 
 async function open(page: Page, size: { width: number; height: number }, hash = '#game/mockup') {
   await page.setViewportSize(size)
@@ -41,7 +41,7 @@ test('2. rotating keeps the arrangement and the open tab', async ({ page }) => {
 test('3. at 844 x 390 everything fits without scrolling the page', async ({ page }) => {
   await open(page, LANDSCAPE)
   const targets = [
-    page.getByRole('banner'),
+    page.locator('header'),
     page.getByRole('region', { name: 'Table' }),
     page.getByRole('region', { name: 'Your rack' }),
     page.getByRole('button', { name: 'Undo' }),

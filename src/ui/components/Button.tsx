@@ -21,7 +21,7 @@ export function Button({ variant = 'outline', size = 'md', className, type = 'bu
     <button
       type={type}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-bold transition disabled:cursor-not-allowed disabled:opacity-40',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-bold whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-40',
         size === 'sm' && 'h-8 px-3 text-sm',
         size === 'md' && 'h-11 px-5 text-[15px]',
         size === 'lg' && 'h-14 px-6 text-lg',

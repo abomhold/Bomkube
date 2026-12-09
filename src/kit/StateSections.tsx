@@ -5,6 +5,7 @@ import { Header } from '../ui/components/Header'
 import { HistoryPanel } from '../ui/components/HistoryPanel'
 import { MobileTabs } from '../ui/components/MobileTabs'
 import { PlayersList } from '../ui/components/PlayersList'
+import { RotatePrompt } from '../ui/components/RotatePrompt'
 import { Table } from '../ui/components/Table'
 import { TILE_SIZES } from '../ui/model/layout'
 import { face, rows, run } from './fixtures'
@@ -117,15 +118,22 @@ export function StateSections() {
 
       <Section
         id="tabs"
-        title="Phone tabs"
-        note="At phone width the game and the chat are separate tabs, pinned to the bottom of the screen."
+        title="Phones"
+        note="Phones play in landscape only. A rail on the left switches between the game and the chat, with an unread count. In portrait the game screen asks you to turn the phone."
       >
-        <div className="grid max-w-md gap-4">
-          <Example label="On the game, 2 unread messages">
-            <MobileTabs tab="game" unread={2} fixed={false} />
+        <div className="flex flex-wrap items-start gap-6">
+          <Example label="Rail: on the game, 2 unread">
+            <div className="h-36 overflow-hidden rounded-xl">
+              <MobileTabs tab="game" unread={2} />
+            </div>
           </Example>
-          <Example label="On the chat">
-            <MobileTabs tab="chat" unread={0} fixed={false} />
+          <Example label="Rail: on the chat">
+            <div className="h-36 overflow-hidden rounded-xl">
+              <MobileTabs tab="chat" unread={0} />
+            </div>
+          </Example>
+          <Example label="Portrait: turn your phone" className="w-72">
+            <RotatePrompt fixed={false} />
           </Example>
         </div>
       </Section>

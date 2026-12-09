@@ -21,7 +21,7 @@ export function Banner({ tone, text, actions, onDismiss }: BannerProps) {
     <div
       role="status"
       className={clsx(
-        'flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2.5 text-sm',
+        'flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2.5 text-sm max-lg:gap-2 max-lg:px-2.5 max-lg:py-1.5 max-lg:text-xs',
         tone === 'vote' && 'border-gold/50 bg-gold/10 text-ink',
         tone === 'info' && 'border-line-strong bg-sidebar text-ink',
         tone === 'warn' && 'border-danger/50 bg-danger/10 text-ink',

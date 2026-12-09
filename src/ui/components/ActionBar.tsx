@@ -17,9 +17,9 @@ export interface ActionBarProps {
 
 export function ActionBar(p: ActionBarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2.5">
-      {p.hint && <p className="w-full text-sm text-muted sm:mr-auto sm:w-auto">{p.hint}</p>}
-      <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto">
+    <div className="flex flex-wrap items-center justify-end gap-2.5 max-lg:w-[188px] max-lg:shrink-0 max-lg:flex-col max-lg:items-stretch max-lg:justify-end max-lg:gap-1.5">
+      {p.hint && <p className="text-sm text-muted lg:mr-auto max-lg:text-xs max-lg:leading-tight">{p.hint}</p>}
+      <div className="flex gap-2.5 max-lg:grid max-lg:grid-cols-2 max-lg:gap-1.5 max-lg:[&>button]:h-9 max-lg:[&>button]:px-1.5 max-lg:[&>button]:text-[13px]">
         <Button variant="outline" disabled={!p.canUndo} onClick={p.onUndo}>
           Undo
         </Button>
@@ -29,7 +29,7 @@ export function ActionBar(p: ActionBarProps) {
         <Button variant="secondary" disabled={!p.canDraw} onClick={p.onDraw}>
           Draw &amp; pass
         </Button>
-        <Button variant="primary" disabled={!p.canDone} onClick={p.onDone} className="min-w-[92px]">
+        <Button variant="primary" disabled={!p.canDone} onClick={p.onDone} className="lg:min-w-[92px]">
           {p.doneLabel ?? 'Done'}
         </Button>
       </div>

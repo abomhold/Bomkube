@@ -32,14 +32,17 @@ export function Table(props: TableProps) {
       ref={setNodeRef}
       aria-label="Table"
       className={clsx(
-        'felt relative min-h-[280px] flex-1 overflow-auto rounded-2xl border border-white/5 p-5',
+        'felt relative min-h-[280px] flex-1 overflow-auto rounded-2xl border border-white/5 p-5 max-lg:min-h-0 max-lg:rounded-xl max-lg:p-2.5',
         isOver && 'ring-2 ring-gold/50',
       )}
       style={vars as CSSProperties}
     >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: tap on empty felt is a shortcut; the "New set" button below is the accessible way */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above */}
-      <div className="flex min-h-full flex-wrap content-start items-start gap-x-6 gap-y-4" onClick={onEmpty}>
+      <div
+        className="flex min-h-full flex-wrap content-start items-start gap-x-6 gap-y-4 max-lg:gap-x-3 max-lg:gap-y-2"
+        onClick={onEmpty}
+      >
         {sets.map((s, i) => (
           <TileSet
             // biome-ignore lint/suspicious/noArrayIndexKey: sets have no identity beyond their position

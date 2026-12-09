@@ -48,7 +48,7 @@ export function PlayerRow({ row: r, compact }: { row: PlayerRowView; compact: bo
   return (
     <li
       className={clsx(
-        'flex items-center gap-3 rounded-xl border-2 px-3',
+        'flex items-center gap-3 rounded-xl border-2 px-3 max-lg:gap-2 max-lg:px-2',
         compact ? 'h-11' : 'h-16',
         r.current ? 'border-gold bg-gold/10' : 'border-transparent',
         !r.active && 'opacity-40',
@@ -77,7 +77,7 @@ export function PlayerRow({ row: r, compact }: { row: PlayerRowView; compact: bo
           {r.name}
           {r.you && r.name !== 'You' && <span className="font-normal text-muted"> (you)</span>}
         </span>
-        <span className={clsx('block truncate text-muted', compact ? 'text-xs' : 'text-[13px]')}>
+        <span className={clsx('block truncate text-muted max-lg:hidden', compact ? 'text-xs' : 'text-[13px]')}>
           {r.next && !r.current ? `Up next · ${r.status}` : r.status}
         </span>
       </span>

@@ -9,7 +9,7 @@ export function SyncBadge({ sync }: { sync: Sync }) {
     <details className="relative">
       <summary
         className={clsx(
-          'flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-1 text-[13px] font-semibold',
+          'flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-1 text-[13px] font-semibold max-lg:px-1.5 max-lg:text-xs',
           tone === 'ok' && 'text-emerald-300',
           tone === 'busy' && 'text-gold',
           tone === 'bad' && 'bg-danger/15 text-danger',
@@ -23,7 +23,7 @@ export function SyncBadge({ sync }: { sync: Sync }) {
             tone === 'bad' && 'bg-danger',
           )}
         />
-        {text}
+        <span className="max-lg:max-w-[9rem] max-lg:truncate">{text}</span>
       </summary>
       <div className="absolute top-9 left-0 z-20 w-60 rounded-xl border border-line-strong bg-sidebar p-3 shadow-xl">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">Connections</p>

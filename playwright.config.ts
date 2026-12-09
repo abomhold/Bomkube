@@ -14,7 +14,7 @@ export default defineConfig({
   webServer: {
     command: 'pnpm build && pnpm preview --port 4174 --strictPort',
     url: 'http://localhost:4174/play.html',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false, // always test the current build
     timeout: 60_000,
   },
 })

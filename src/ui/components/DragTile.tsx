@@ -42,6 +42,8 @@ export function DragTile({ face, selected, fresh, faded, disabled, onTap }: Drag
       }}
       {...drag.listeners}
       {...drag.attributes}
+      // dnd-kit sets aria-pressed for its own drag state; ours means "selected".
+      aria-pressed={selected ?? false}
     />
   )
 }

@@ -10,10 +10,11 @@ import { HistoryPanel } from '../components/HistoryPanel'
 import { type MobileTab, MobileTabs } from '../components/MobileTabs'
 import { PlayersList } from '../components/PlayersList'
 import { Rack } from '../components/Rack'
+import { RotatePrompt } from '../components/RotatePrompt'
 import { SidePanel } from '../components/SidePanel'
 import { Table } from '../components/Table'
 import { Tile } from '../components/Tile'
-import { useNow } from '../hooks'
+import { useNow, useScreenMode } from '../hooks'
 import { unreadCount } from '../model/chat'
 import { derive } from '../model/derive'
 import { openingLine, turnPill, waitingLine } from '../model/labels'
@@ -33,6 +34,7 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
   // Phone width only: the game and the chat are separate tabs.
   const [tab, setTab] = useState<MobileTab>('game')
   const [seen, setSeen] = useState(0)
+  const mode = useScreenMode()
   const { snap, arr, rules } = s
   const d = derive(snap, arr, rules)
   const face = (id: number) => tileFace(snap.deck, id)
@@ -56,8 +58,24 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
 
   return (
     <DndContext {...dnd}>
-      <div className="min-h-dvh pb-16 lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-0">
-        <main className={clsx('min-h-0 flex-col gap-4 p-3 sm:p-5 lg:flex lg:p-6', tab === 'game' ? 'flex' : 'hidden')}>
+      {/* Wide screens: game | sidebar. Phones (landscape only): tab rail | game | narrow sidebar, or rail | chat. */}
+      {/* In portrait the game stays mounted (so nothing is lost) but hidden and inert behind the prompt. */}
+      <div
+        className="grid h-dvh grid-cols-[auto_minmax(0,1fr)_200px] lg:grid-cols-[minmax(0,1fr)_340px]"
+        inert={mode === 'rotate'}
+        aria-hidden={mode === 'rotate'}
+      >
+        <div className="h-full lg:hidden">
+          <MobileTabs tab={tab} unread={unreadCount(snap.chat, snap.you, seen)} onTab={setTab} />
+        </div>
+        {tab === 'chat' && (
+          <section aria-label="Chat" className="col-span-2 flex min-h-0 flex-col bg-sidebar p-3 lg:hidden">
+            <ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />
+          </section>
+        )}
+        <main
+          className={clsx('flex min-h-0 min-w-0 flex-col gap-2 p-2 lg:gap-4 lg:p-6', tab === 'chat' && 'max-lg:hidden')}
+        >
           <Header
             room={roomTag(snap.roomSecret)}
             sync={snap.sync}
@@ -99,39 +117,36 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
             onSet={s.tapSet}
             onEmpty={s.tapTable}
           />
-          <Rack
-            tiles={arr.rack.map(face)}
-            selected={arr.selected}
-            opening={openingLine(d.opened, snap.openingPoints, d.thisTurn)}
-            onTile={s.tap}
-            onRack={s.tapRack}
-            onSort={s.sort}
-          />
-          <ActionBar
-            canUndo={d.yourTurn && arr.past.length > 0}
-            canReset={d.yourTurn && d.dirty}
-            canDraw={d.yourTurn}
-            canDone={d.play.ok}
-            hint={d.yourTurn && d.dirty && !d.play.ok ? d.play.reason : null}
-            doneLabel={nobodyOnline ? 'Send your move' : 'Done'}
-            onUndo={s.undo}
-            onReset={s.reset}
-            onDraw={s.drawAndPass}
-            onDone={s.done}
-          />
+          <div className="flex items-stretch gap-2 lg:flex-col lg:gap-4">
+            <Rack
+              tiles={arr.rack.map(face)}
+              selected={arr.selected}
+              opening={openingLine(d.opened, snap.openingPoints, d.thisTurn)}
+              onTile={s.tap}
+              onRack={s.tapRack}
+              onSort={s.sort}
+            />
+            <ActionBar
+              canUndo={d.yourTurn && arr.past.length > 0}
+              canReset={d.yourTurn && d.dirty}
+              canDraw={d.yourTurn}
+              canDone={d.play.ok}
+              hint={d.yourTurn && d.dirty && !d.play.ok ? d.play.reason : null}
+              doneLabel={nobodyOnline ? 'Send your move' : 'Done'}
+              onUndo={s.undo}
+              onReset={s.reset}
+              onDraw={s.drawAndPass}
+              onDone={s.done}
+            />
+          </div>
         </main>
-        {tab === 'chat' && (
-          <section aria-label="Chat" className="flex h-[calc(100dvh-4rem)] flex-col bg-sidebar p-4 lg:hidden">
-            <ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />
-          </section>
-        )}
         <aside
           className={clsx(
-            'min-h-0 flex-col gap-6 border-line bg-sidebar p-4 sm:p-5 lg:flex lg:border-l',
-            tab === 'game' ? 'flex' : 'hidden',
+            'flex min-h-0 flex-col gap-4 overflow-y-auto border-l border-line bg-sidebar p-2 lg:gap-6 lg:overflow-visible lg:p-5',
+            tab === 'chat' && 'max-lg:hidden',
           )}
         >
-          <PlayersList rows={playerRows(snap, now)} compact={compactPlayers(snap.players.length)} />
+          <PlayersList rows={playerRows(snap, now)} compact={mode === 'phone' || compactPlayers(snap.players.length)} />
           <div className="hidden min-h-0 flex-1 flex-col lg:flex">
             <SidePanel
               chat={<ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />}
@@ -144,7 +159,7 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
           </section>
         </aside>
       </div>
-      <MobileTabs tab={tab} unread={unreadCount(snap.chat, snap.you, seen)} onTab={setTab} />
+      {mode === 'rotate' && <RotatePrompt />}
       <DragOverlay>{dragging !== null && <Tile face={face(dragging)} selected />}</DragOverlay>
     </DndContext>
   )
