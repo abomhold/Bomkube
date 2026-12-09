@@ -60,6 +60,8 @@ Two columns on wide screens (1024 px and up). Phones and small tablets get their
 
 **Requirement.** The screen shows only what a player needs to act on right now. Anything that is always the same, or repeats something shown elsewhere, goes; details stay one tap away. The owner asked for less clutter on 2026-12-09.
 
+**Phone landscape is the test bed.** Design and check at 844 × 390 first, the tightest screen we support, then carry the same rules to wide screens. Every browser test below runs at 844 × 390 and again at 1440 × 900.
+
 **Acceptance criteria.** Unit tests in `src/ui/model/model.test.ts` (labels), browser tests in `e2e/declutter.spec.ts`.
 
 1. **Set labels only when they matter.** A set on the table shows a label only while it is being built this turn ("27", gold) or when it isn't valid ("Not a set", red). Settled sets show no label.
