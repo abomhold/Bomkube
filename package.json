@@ -4,21 +4,22 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "wasm": "wasm-pack build crates/handshake --target web --release --out-dir ../../web/src/wasm --out-name handshake --no-pack",
-    "dev": "pnpm wasm && vite",
-    "build": "pnpm wasm && tsc --noEmit -p . && vite build",
+    "dev": "vite",
+    "build": "vite build",
     "preview": "vite preview",
-    "test": "cargo test"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "biome check .",
+    "fix": "biome check --write .",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^26.6.11",
     "typescript": "7.0.2",
     "vite": "8.4.2",
-    "wasm-pack": "0.15.1"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "wasm-pack"
-    ]
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@10.28.0"
 }

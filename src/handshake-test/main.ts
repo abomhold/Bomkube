@@ -1,231 +1,35 @@
-import init, { decodeHandshake, encodeHandshake } from './wasm/handshake.js'
-import { candidateSummary, gathered, newPeer, selectedPair, type PairInfo } from './rtc'
+// The handshake test page: makes a request link, takes a reply, reports the result.
+// Screens and flows live here; helpers are in the sibling modules.
+
+import { decode, encode, type Kind } from '../net/codec'
+import { deviceName, inAppName } from './device'
+import { $, copy, esc, flash, log, share } from './dom'
+import { clock, fmtDur, sleep } from './format'
+import { type Result, renderHistory, saveResult, showResult, summarize } from './results'
+import { candidateSummary, gathered, newPeer, selectedPair } from './rtc'
+import { loadSettings, settings } from './settings'
 
 declare const __BUILD__: string
 
-// ---------------------------------------------------------------------------
-// Small helpers
-
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const view = $('view')
-const logEl = $('log')
-const t0 = performance.now()
-
-function log(msg: string) {
-  const s = ((performance.now() - t0) / 1000).toFixed(2).padStart(7)
-  logEl.textContent += `${s}s  ${msg}\n`
-  console.log(msg)
-}
-
-function esc(s: string) {
-  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
-}
-
-function fmtDur(ms: number) {
-  if (!Number.isFinite(ms)) return '?'
-  if (ms < 1000) return `${Math.round(ms)} ms`
-  const s = ms / 1000
-  if (s < 60) return `${s.toFixed(1)} s`
-  return `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`
-}
-
-function clock(ms: number) {
-  const s = Math.max(0, Math.floor(ms / 1000))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-
-function deviceName(): string {
-  const ua = navigator.userAgent
-  const os =
-    /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
-    : /Mac OS X/.test(ua) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac') : /Windows/.test(ua) ? 'Windows'
-    : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'unknown OS'
-  const app = inAppName()
-  const browser =
-    /SamsungBrowser\/(\d+)/.exec(ua)?.[0] ?? /EdgA?\/(\d+)/.exec(ua)?.[0] ?? /CriOS\/(\d+)/.exec(ua)?.[0]
-    ?? /FxiOS\/(\d+)/.exec(ua)?.[0] ?? /Firefox\/(\d+)/.exec(ua)?.[0] ?? /Chrome\/(\d+)/.exec(ua)?.[0]
-    ?? (/Version\/(\d+[.\d]*).*Safari/.exec(ua) ? `Safari/${/Version\/(\d+)/.exec(ua)?.[1]}` : 'unknown browser')
-  return `${os}, ${browser.replace('/', ' ')}${app ? `, in ${app}` : ''}`
-}
-
-function inAppName(): string | undefined {
-  const ua = navigator.userAgent
-  const apps: [RegExp, string][] = [
-    [/FBAN|FBAV|FB_IAB/, 'Facebook/Messenger'], [/Instagram/, 'Instagram'], [/WhatsApp/, 'WhatsApp'],
-    [/Line\//, 'LINE'], [/MicroMessenger/, 'WeChat'], [/Snapchat/, 'Snapchat'], [/musical_ly|TikTok/, 'TikTok'],
-    [/Twitter/, 'X/Twitter'], [/Discord/, 'Discord'], [/Telegram/, 'Telegram'], [/GSA\//, 'Google app'],
-    [/; wv\)/, 'an Android WebView'],
-  ]
-  return apps.find(([re]) => re.test(ua))?.[1]
-}
-
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-  } catch {
-    const ta = document.createElement('textarea')
-    ta.value = text
-    document.body.append(ta)
-    ta.select()
-    document.execCommand('copy')
-    ta.remove()
-  }
-}
-
-async function share(url: string, btn: HTMLButtonElement) {
-  if (navigator.share) {
-    try {
-      await navigator.share({ url })
-      return
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return
-    }
-  }
-  await copy(url)
-  flash(btn, 'Copied')
-}
-
-function flash(btn: HTMLButtonElement, text: string) {
-  const old = btn.textContent
-  btn.textContent = text
-  setTimeout(() => (btn.textContent = old), 1500)
-}
-
-// ---------------------------------------------------------------------------
-// Settings
-
-const DEFAULT_STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478']
-
-function settings() {
-  const stun = $<HTMLTextAreaElement>('stun').value.split(/\s+/).filter(Boolean)
-  return {
-    full: $<HTMLInputElement>('fullCodes').checked,
-    timeoutMs: Math.max(5, Number($<HTMLInputElement>('timeout').value) || 30) * 1000,
-    stun,
-  }
-}
-
-function loadSettings() {
-  const saved = JSON.parse(localStorage.getItem('rumikube:settings') ?? '{}')
-  $<HTMLTextAreaElement>('stun').value = (saved.stun ?? DEFAULT_STUN).join('\n')
-  $<HTMLInputElement>('fullCodes').checked = !!saved.full
-  $<HTMLInputElement>('timeout').value = String(saved.timeoutS ?? 30)
-  for (const id of ['stun', 'fullCodes', 'timeout']) {
-    $(id).addEventListener('change', () => {
-      const s = settings()
-      localStorage.setItem('rumikube:settings', JSON.stringify({ stun: s.stun, full: s.full, timeoutS: s.timeoutMs / 1000 }))
-    })
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Codes and links
 
-function makeCode(kind: 'request' | 'reply', sessionId: number, sdp: string): { code: string; mode: string } {
-  const created = Math.floor(Date.now() / 1000)
+async function makeCode(kind: Kind, sessionId: number, sdp: string): Promise<{ code: string; mode: string }> {
+  const h = { kind, sessionId, created: Math.floor(Date.now() / 1000), sdp }
   if (!settings().full) {
     try {
-      return { code: encodeHandshake(kind, sessionId, created, sdp, true), mode: 'compact' }
+      return { code: await encode(h, true), mode: 'compact' }
     } catch (e) {
       log(`Compact code failed (${(e as Error).message}); using a full code`)
     }
   }
-  return { code: encodeHandshake(kind, sessionId, created, sdp, false), mode: 'full' }
+  return { code: await encode(h, false), mode: 'full' }
 }
 
 function linkFor(code: string) {
   return `${location.origin}${location.pathname}#c=${code}`
-}
-
-// ---------------------------------------------------------------------------
-// Results
-
-interface Result {
-  at: string
-  role: 'requester' | 'replier'
-  outcome: 'connected' | 'failed' | 'timed out'
-  thisDevice: string
-  otherDevice?: string
-  /** Requester: how long the request waited before the reply arrived. Replier: request age when opened. */
-  requestAgeMs?: number
-  /** Replier: how long its reply waited before the connection opened or failed. */
-  replyWaitMs?: number
-  /** Requester: from applying the reply to the channel opening. */
-  connectMs?: number
-  path?: PairInfo
-  pingMs?: number
-  codeChars: number
-  codeMode: string
-  candidates: string
-  iceStates: string
-}
-
-function summarize(r: Result): string {
-  const lines = [
-    `Rumikube handshake test, ${r.at}`,
-    `Outcome: ${r.outcome.toUpperCase()}`,
-    `Role: ${r.role}`,
-    `This device: ${r.thisDevice}`,
-    r.otherDevice && `Other device: ${r.otherDevice}`,
-    r.requestAgeMs !== undefined && `Request age when ${r.role === 'requester' ? 'reply arrived' : 'opened'}: ${fmtDur(r.requestAgeMs)}`,
-    r.replyWaitMs !== undefined && `Reply wait until ${r.outcome === 'connected' ? 'connected' : 'gave up'}: ${fmtDur(r.replyWaitMs)}`,
-    r.connectMs !== undefined && `Time to connect after reply: ${fmtDur(r.connectMs)}`,
-    r.path && `Path: ${r.path.local} → ${r.path.remote}`,
-    r.pingMs !== undefined && `Ping: ${fmtDur(r.pingMs)}`,
-    `Code: ${r.codeChars} chars (${r.codeMode})`,
-    `My candidates: ${r.candidates}`,
-    `ICE states: ${r.iceStates}`,
-  ]
-  return lines.filter(Boolean).join('\n')
-}
-
-function saveResult(r: Result) {
-  const all: Result[] = JSON.parse(localStorage.getItem('rumikube:results') ?? '[]')
-  all.unshift(r)
-  localStorage.setItem('rumikube:results', JSON.stringify(all.slice(0, 50)))
-  renderHistory()
-}
-
-function renderHistory() {
-  const all: Result[] = JSON.parse(localStorage.getItem('rumikube:results') ?? '[]')
-  $('history').innerHTML = all.length
-    ? all
-        .map((r) => {
-          const wait = r.role === 'requester' ? r.requestAgeMs : r.replyWaitMs
-          return `<div class="hist"><span class="${r.outcome === 'connected' ? 'ok' : 'bad'}">${r.outcome}</span>
-            · ${esc(r.role)} · waited ${fmtDur(wait ?? NaN)} · ${esc(new Date(r.at).toLocaleString())}
-            ${r.path ? `· ${esc(r.path.local)}→${esc(r.path.remote)}` : ''}</div>`
-        })
-        .join('')
-    : '<p class="hint">None yet.</p>'
-}
-
-function resultCard(r: Result) {
-  const good = r.outcome === 'connected'
-  const row = (k: string, v?: string) => (v ? `<tr><td>${k}</td><td>${esc(v)}</td></tr>` : '')
-  return `
-    <h2 class="${good ? 'ok' : 'bad'}">${good ? '✅ Connected' : r.outcome === 'failed' ? '❌ Connection failed' : '❌ Timed out'}</h2>
-    <table>
-      ${row('Request waited', r.requestAgeMs !== undefined ? fmtDur(r.requestAgeMs) : undefined)}
-      ${row('Reply waited', r.replyWaitMs !== undefined ? fmtDur(r.replyWaitMs) : undefined)}
-      ${row('Connect time', r.connectMs !== undefined ? fmtDur(r.connectMs) : undefined)}
-      ${row('Path', r.path ? `${r.path.local} → ${r.path.remote}` : undefined)}
-      ${row('Ping', r.pingMs !== undefined ? fmtDur(r.pingMs) : undefined)}
-      ${row('This device', r.thisDevice)}
-      ${row('Other device', r.otherDevice)}
-      ${row('Code', `${r.codeChars} chars, ${r.codeMode}`)}
-    </table>
-    <button class="big" id="copyResult">Copy results</button>
-    <button class="secondary" id="again">Start a new test</button>`
-}
-
-function showResult(target: HTMLElement, r: Result) {
-  target.innerHTML = resultCard(r)
-  target.querySelector<HTMLButtonElement>('#copyResult')!.onclick = (e) =>
-    copy(summarize(r)).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
-  target.querySelector<HTMLButtonElement>('#again')!.onclick = () => home()
 }
 
 // ---------------------------------------------------------------------------
@@ -318,7 +122,7 @@ function home() {
         <li>Open the reply link here (or paste it below). The page reports whether it connected and how long it took.</li>
       </ol>
       <p class="hint">To test delays, wait 10 s, 1 min, 5 min… before sending the reply. Keep this tab open meanwhile.</p>
-      <button class="big" id="start">Make a request link</button>
+      <button type="button" class="big" id="start">Make a request link</button>
     </div>`
   $('start').onclick = () => startRequest()
 }
@@ -333,14 +137,24 @@ async function startRequest() {
   const gatherMs = await gathered(pc, 5000)
   const sdp = pc.localDescription!.sdp
   const sessionId = crypto.getRandomValues(new Uint32Array(1))[0]
-  const { code, mode } = makeCode('request', sessionId, sdp)
+  const { code, mode } = await makeCode('request', sessionId, sdp)
   const s: Session = {
-    role: 'requester', sessionId, pc, madeAt: Date.now(), code, codeMode: mode,
-    candidates: candidateSummary(sdp), iceStates: [], applied: false, done: false,
+    role: 'requester',
+    sessionId,
+    pc,
+    madeAt: Date.now(),
+    code,
+    codeMode: mode,
+    candidates: candidateSummary(sdp),
+    iceStates: [],
+    applied: false,
+    done: false,
   }
   session = s
   trackIce(s)
-  log(`Request ${sessionId.toString(16)} ready in ${fmtDur(gatherMs)}; ${code.length} chars (${mode}); candidates: ${s.candidates}`)
+  log(
+    `Request ${sessionId.toString(16)} ready in ${fmtDur(gatherMs)}; ${code.length} chars (${mode}); candidates: ${s.candidates}`,
+  )
   wireChannel(dc, s, () => onRequesterOpen(s, dc))
 
   const link = linkFor(code)
@@ -349,8 +163,8 @@ async function startRequest() {
       <h2>1. Send this request</h2>
       <p class="hint">Keep this tab open. ${code.length}-character code.</p>
       <div class="link">${esc(link)}</div>
-      <button class="big" id="share">Share request link</button>
-      <button class="secondary" id="copyLink">Copy link</button>
+      <button type="button" class="big" id="share">Share request link</button>
+      <button type="button" class="secondary" id="copyLink">Copy link</button>
     </div>
     <div class="card" id="waitCard">
       <h2>2. Waiting for a reply</h2>
@@ -359,7 +173,8 @@ async function startRequest() {
       <p class="hint">Candidates: ${esc(s.candidates)}</p>
     </div>`
   $<HTMLButtonElement>('share').onclick = (e) => share(link, e.target as HTMLButtonElement)
-  $<HTMLButtonElement>('copyLink').onclick = (e) => copy(link).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
+  $<HTMLButtonElement>('copyLink').onclick = (e) =>
+    copy(link).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
 }
 
 async function applyReply(s: Session, sdp: string) {
@@ -431,7 +246,7 @@ function finishRequester(
   }
   log(`Result:\n${summarize(r)}`)
   saveResult(r)
-  showResult($('waitCard'), r)
+  showResult($('waitCard'), r, home)
   return r
 }
 
@@ -442,8 +257,16 @@ async function startReply(d: { sessionId: number; created: number; sdp: string }
   view.innerHTML = `<div class="card"><p class="status">Got a request. Making a reply…</p></div>`
   const pc = newPeer(settings().stun, log, 'Replier')
   const s: Session = {
-    role: 'replier', sessionId: d.sessionId, pc, madeAt: 0, code: '', codeMode: '',
-    candidates: '', iceStates: [], applied: true, done: false,
+    role: 'replier',
+    sessionId: d.sessionId,
+    pc,
+    madeAt: 0,
+    code: '',
+    codeMode: '',
+    candidates: '',
+    iceStates: [],
+    applied: true,
+    done: false,
   }
   session = s
   pc.ondatachannel = (ev) => wireChannel(ev.channel, s, () => onReplierOpen(s))
@@ -457,7 +280,7 @@ async function startReply(d: { sessionId: number; created: number; sdp: string }
   await pc.setLocalDescription(await pc.createAnswer())
   const gatherMs = await gathered(pc, 5000)
   const sdp = pc.localDescription!.sdp
-  const { code, mode } = makeCode('reply', d.sessionId, sdp)
+  const { code, mode } = await makeCode('reply', d.sessionId, sdp)
   Object.assign(s, { madeAt: Date.now(), code, codeMode: mode, candidates: candidateSummary(sdp) })
   trackIce(s)
   s.result = { requestAgeMs }
@@ -475,9 +298,9 @@ async function startReply(d: { sessionId: number; created: number; sdp: string }
       <h2>Send this reply back</h2>
       <p class="hint">The request was made about ${fmtDur(Math.max(0, requestAgeMs))} ago (by the two devices' clocks).</p>
       <div class="link">${esc(link)}</div>
-      <button class="big" id="share">Share reply link</button>
-      <button class="secondary" id="copyLink">Copy link</button>
-      <button class="outline" id="copyCode">Copy code only</button>
+      <button type="button" class="big" id="share">Share reply link</button>
+      <button type="button" class="secondary" id="copyLink">Copy link</button>
+      <button type="button" class="outline" id="copyCode">Copy code only</button>
     </div>
     <div class="card" id="waitCard">
       <h2>Waiting for them to open it</h2>
@@ -485,13 +308,16 @@ async function startReply(d: { sessionId: number; created: number; sdp: string }
       <p class="hint">Keep this tab open. It connects when the other side opens your reply.</p>
     </div>`
   $<HTMLButtonElement>('share').onclick = (e) => share(link, e.target as HTMLButtonElement)
-  $<HTMLButtonElement>('copyLink').onclick = (e) => copy(link).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
-  $<HTMLButtonElement>('copyCode').onclick = (e) => copy(code).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
+  $<HTMLButtonElement>('copyLink').onclick = (e) =>
+    copy(link).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
+  $<HTMLButtonElement>('copyCode').onclick = (e) =>
+    copy(code).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
 }
 
 function onReplierOpen(s: Session) {
   s.result = { ...s.result, replyWaitMs: Date.now() - s.madeAt }
-  $('waitCard').innerHTML = `<h2 class="ok">Connected after ${fmtDur(s.result.replyWaitMs!)}</h2><p class="hint">Measuring…</p>`
+  $('waitCard').innerHTML =
+    `<h2 class="ok">Connected after ${fmtDur(s.result.replyWaitMs!)}</h2><p class="hint">Measuring…</p>`
   // The requester sends the full result; if it never does, record our own view.
   setTimeout(() => !s.done && finishReplier(s, undefined, 'connected'), 8000)
 }
@@ -518,7 +344,7 @@ async function finishReplier(s: Session, theirs: Result | undefined, outcome?: R
   }
   log(`Result:\n${summarize(r)}`)
   saveResult(r)
-  showResult($('waitCard'), r)
+  showResult($('waitCard'), r, home)
 }
 
 // ---------------------------------------------------------------------------
@@ -527,10 +353,10 @@ async function finishReplier(s: Session, theirs: Result | undefined, outcome?: R
 const bc = 'BroadcastChannel' in window ? new BroadcastChannel('rumikube-handshake') : undefined
 const PENDING_KEY = 'rumikube:pending-reply'
 
-function offerReplyToSession(code: string, from: string): boolean {
-  let d
+async function offerReplyToSession(code: string, from: string): Promise<boolean> {
+  let d: Awaited<ReturnType<typeof decode>>
   try {
-    d = decodeHandshake(code)
+    d = await decode(code)
   } catch {
     return false
   }
@@ -543,14 +369,17 @@ function offerReplyToSession(code: string, from: string): boolean {
 
 bc?.addEventListener('message', (ev) => {
   const m = ev.data
-  if (m?.t === 'reply' && offerReplyToSession(m.code, 'another tab')) bc.postMessage({ t: 'ack', sid: m.sid })
+  if (m?.t === 'reply') {
+    void offerReplyToSession(m.code, 'another tab').then((ok) => ok && bc.postMessage({ t: 'ack', sid: m.sid }))
+  }
 })
 
 function checkPending(from: string) {
   const raw = localStorage.getItem(PENDING_KEY)
   if (!raw) return
   const p = JSON.parse(raw)
-  if (Date.now() - p.at < 60 * 60 * 1000 && offerReplyToSession(p.code, from)) bc?.postMessage({ t: 'ack', sid: p.sid })
+  if (Date.now() - p.at > 60 * 60 * 1000) return
+  void offerReplyToSession(p.code, from).then((ok) => ok && bc?.postMessage({ t: 'ack', sid: p.sid }))
 }
 window.addEventListener('storage', (e) => e.key === PENDING_KEY && checkPending('storage'))
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && checkPending('focus'))
@@ -575,17 +404,19 @@ async function deliverReply(code: string, sid: number) {
          <p>If the request tab is in this browser but asleep, switch to it now: it picks the reply up when it wakes.</p>
          <p>If this is a chat app's built-in browser, or another browser, copy the code and paste it into the request tab.</p>
          <div class="link">${esc(code)}</div>
-         <button class="big" id="copyCode">Copy code</button></div>`
-  if (!acked) $<HTMLButtonElement>('copyCode').onclick = (e) => copy(code).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
+         <button type="button" class="big" id="copyCode">Copy code</button></div>`
+  if (!acked)
+    $<HTMLButtonElement>('copyCode').onclick = (e) =>
+      copy(code).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
 }
 
 // ---------------------------------------------------------------------------
 // Routing a code from the URL or the paste box
 
-function handleCode(code: string, from: 'url' | 'paste') {
-  let d
+async function handleCode(code: string, from: 'url' | 'paste') {
+  let d: Awaited<ReturnType<typeof decode>>
   try {
-    d = decodeHandshake(code)
+    d = await decode(code)
   } catch (e) {
     log(`Bad code from ${from}: ${(e as Error).message}`)
     alertCard(`That doesn't look like a handshake link: ${(e as Error).message}`)
@@ -594,7 +425,7 @@ function handleCode(code: string, from: 'url' | 'paste') {
   log(`Opened a ${d.kind} (${d.full ? 'full' : 'compact'}, session ${d.sessionId.toString(16)}) from ${from}`)
   if (d.kind === 'request') {
     if (session?.role === 'requester' && session.sessionId === d.sessionId) {
-      alertCard('That is this tab\'s own request. Open it on the other device.')
+      alertCard("That is this tab's own request. Open it on the other device.")
       return
     }
     void startReply({ sessionId: d.sessionId, created: d.created, sdp: d.sdp })
@@ -619,7 +450,7 @@ function readHash() {
   const m = /[#&]c=([A-Za-z0-9_-]+)/.exec(location.hash)
   if (!m) return
   history.replaceState(null, '', location.pathname + location.search)
-  handleCode(m[1], 'url')
+  void handleCode(m[1], 'url')
 }
 
 // ---------------------------------------------------------------------------
@@ -635,10 +466,9 @@ async function main() {
     view.innerHTML = `<div class="card"><h2 class="bad">This browser has no WebRTC</h2></div>`
     return
   }
-  await init()
   $('pasteBtn').onclick = () => {
     const v = $<HTMLTextAreaElement>('paste').value.trim()
-    if (v) handleCode(v, 'paste')
+    if (v) void handleCode(v, 'paste')
     $<HTMLTextAreaElement>('paste').value = ''
   }
   $('copyHistory').onclick = (e) => {

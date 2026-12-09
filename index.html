@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Rumikube · handshake test</title>
-    <link rel="stylesheet" href="./src/style.css" />
+    <link rel="stylesheet" href="./src/handshake-test/style.css" />
   </head>
   <body>
     <main id="app">
@@ -23,7 +23,7 @@
         <h2>Paste a link or code</h2>
         <p class="hint">For when a chat app opens links in its own browser. Paste a request or a reply here.</p>
         <textarea id="paste" rows="3" placeholder="https://…#c=… or just the code"></textarea>
-        <button id="pasteBtn" class="secondary">Use it</button>
+        <button type="button" id="pasteBtn" class="secondary">Use it</button>
       </section>
       <details class="card">
         <summary>Log</summary>
@@ -32,8 +32,8 @@
       <details class="card">
         <summary>Past results on this device</summary>
         <div id="history"></div>
-        <button id="copyHistory" class="secondary">Copy all</button>
-        <button id="clearHistory" class="outline">Clear</button>
+        <button type="button" id="copyHistory" class="secondary">Copy all</button>
+        <button type="button" id="clearHistory" class="outline">Clear</button>
       </details>
       <details class="card">
         <summary>Settings</summary>
@@ -43,6 +43,6 @@
       </details>
       <footer>Build <span id="build"></span></footer>
     </main>
-    <script type="module" src="./src/main.ts"></script>
+    <script type="module" src="./src/handshake-test/main.ts"></script>
   </body>
 </html>

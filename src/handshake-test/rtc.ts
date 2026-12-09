@@ -59,7 +59,9 @@ export async function selectedPair(pc: RTCPeerConnection): Promise<PairInfo | un
   if (!pair) return undefined
   const describe = (id: string) => {
     const c: any = stats.get(id)
-    return c ? `${c.candidateType}/${c.protocol}${c.networkType && c.networkType !== 'unknown' ? ` (${c.networkType})` : ''}` : '?'
+    return c
+      ? `${c.candidateType}/${c.protocol}${c.networkType && c.networkType !== 'unknown' ? ` (${c.networkType})` : ''}`
+      : '?'
   }
   return {
     local: describe(pair.localCandidateId),

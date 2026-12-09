@@ -20,12 +20,12 @@ Things worth trying: Wi‑Fi to mobile data, two different mobile carriers, a ph
 
 ## How it's built
 
-| Part | Where | Language |
-|---|---|---|
-| Link codec: packs the ~1 KB SDP offer or answer into a ~110–200 character code, and back | `crates/handshake` | Rust, compiled to WebAssembly with `wasm-bindgen` |
-| Page: WebRTC, passing the reply between tabs (BroadcastChannel, with localStorage as a backup), timing, results | `web/` | TypeScript, Vite, no framework |
+All TypeScript, built with Vite, no framework yet.
 
-Pure logic goes in Rust and runs as WebAssembly; the engine and move log will go there too. Browser APIs (WebRTC, tabs, the DOM) stay in a thin TypeScript layer, since calling them from Rust adds a lot of glue for no gain.
+| Part | Where |
+|---|---|
+| Link codec: packs the ~1 KB SDP offer or answer into a ~110–200 character code, and back. Pure, runs in Node, unit-tested | `src/net/codec.ts` |
+| Page: WebRTC, passing the reply between tabs (BroadcastChannel, with localStorage as a backup), timing, results | `src/handshake-test/` |
 
 The compact code keeps only what a data channel needs: ICE username and password, the DTLS fingerprint and role, the media id and the UDP candidates. If a browser's SDP doesn't fit that shape, the page falls back to a deflated copy of the whole SDP (also selectable in Settings, for debugging).
 
@@ -37,13 +37,12 @@ Code layout:
 
 ## Developing
 
-Needs Rust (with `rustup target add wasm32-unknown-unknown`), Node 22 and pnpm.
+Needs Node 22 and pnpm. See [AGENTS.md](AGENTS.md) for layout and conventions.
 
 ```sh
 pnpm install
-pnpm dev        # builds the wasm, then serves on http://localhost:5173 (and your LAN IP)
-cargo test      # codec tests
-pnpm build      # wasm + typecheck + static site in dist/
+pnpm dev        # http://localhost:5173 (and your LAN IP)
+pnpm check      # lint, typecheck, tests, build: the same as CI
 ```
 
-Pushes to `main` run the tests and deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`). In the repo's Settings → Pages, set the source to **GitHub Actions**.
+Pushes to `main` run `pnpm check` and deploy `dist/` to GitHub Pages (`.github/workflows/pages.yml`). In the repo's Settings → Pages, set the source to **GitHub Actions**.
