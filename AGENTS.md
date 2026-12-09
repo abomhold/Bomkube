@@ -50,6 +50,7 @@ src/ui/                 the game UI (React + Tailwind)
   theme.css             design tokens; the one file to restyle colours and tile shape
 src/kit/                the kit page: every component in every state, fake data
 src/app/                play.html entry and hash routes
+e2e/                    Playwright tests for acceptance criteria that need a browser
 docs/                   design docs and mockup
 .github/workflows/      CI: `pnpm check`, then deploy dist/ to GitHub Pages from main
 ```

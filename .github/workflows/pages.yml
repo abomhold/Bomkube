@@ -27,6 +27,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check   # lint, typecheck, tests, build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e     # browser tests for the spec's acceptance criteria (e2e/)
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
