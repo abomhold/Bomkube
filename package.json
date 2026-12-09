@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit -p .",
     "lint": "biome check .",
     "fix": "biome check --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "trace": "node tools/trace/cli.ts",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm trace && pnpm build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

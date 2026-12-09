@@ -11,6 +11,7 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/net.md`: signed move log, fork choice, votes, transports (option B, no relay, is the working assumption).
 - `docs/ui.md`: screens, layout, joining flow, visual tokens.
 - `docs/stack.md`: libraries and why.
+- `docs/workflow.md`: how a change goes from spec to PR, and the gates.
 
 Current state: step 1 of the build order, the WebRTC handshake test page. No engine or log yet.
 
@@ -23,6 +24,7 @@ pnpm test         # Vitest, ~1 s, Node environment
 pnpm test:watch
 pnpm typecheck
 pnpm fix          # Biome: format and auto-fix lint
+pnpm trace        # acceptance criteria in docs/ vs tests (see docs/workflow.md)
 pnpm dev          # http://localhost:5173 and your LAN IP (for testing on a phone)
 ```
 
@@ -53,6 +55,10 @@ Planned (from `docs/stack.md`): `src/engine/` (pure rules, imports nothing from 
 - **Follow the docs.** If code needs to differ from `docs/`, change the doc in the same commit and say why in the message.
 - **Dependencies:** check the current version on npm before adding one, pin exact versions, and prefer browser built-ins (WebCrypto, CompressionStream, BroadcastChannel).
 - **Style:** Biome decides (2 spaces, single quotes, no semicolons, 120 columns). Run `pnpm fix`.
+
+## Workflow
+
+Spec first, then tests, then code, in one PR: see `docs/workflow.md` for the stages, acceptance criteria IDs (`AC-ENG-7`), gates and gate log. `pnpm trace` checks that criteria and tests agree. In Claude Code, `/feature <change>` runs the stages with the agents in `.claude/agents/` (spec-writer, test-writer, implementer, spec-reviewer); hooks in `.claude/settings.json` format edits and run `pnpm check` before a turn ends.
 
 ## Testing the handshake page on real devices
 
