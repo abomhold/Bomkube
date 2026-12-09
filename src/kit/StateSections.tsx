@@ -3,6 +3,7 @@ import { Button } from '../ui/components/Button'
 import { ChatPanel } from '../ui/components/ChatPanel'
 import { Header } from '../ui/components/Header'
 import { HistoryPanel } from '../ui/components/HistoryPanel'
+import { MobileTabs } from '../ui/components/MobileTabs'
 import { PlayersList } from '../ui/components/PlayersList'
 import { Table } from '../ui/components/Table'
 import { TILE_SIZES } from '../ui/model/layout'
@@ -110,6 +111,21 @@ export function StateSections() {
             <div className="flex h-64">
               <Table sets={smallTable} size={TILE_SIZES[0]!} waiting="Waiting for Sam (2 h)" readOnly />
             </div>
+          </Example>
+        </div>
+      </Section>
+
+      <Section
+        id="tabs"
+        title="Phone tabs"
+        note="At phone width the game and the chat are separate tabs, pinned to the bottom of the screen."
+      >
+        <div className="grid max-w-md gap-4">
+          <Example label="On the game, 2 unread messages">
+            <MobileTabs tab="game" unread={2} fixed={false} />
+          </Example>
+          <Example label="On the chat">
+            <MobileTabs tab="chat" unread={0} fixed={false} />
           </Example>
         </div>
       </Section>

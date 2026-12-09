@@ -31,7 +31,7 @@ Rooms have no readable name: they are identified by the secret in their link. Th
 
 ## Game screen layout
 
-Two columns. The sidebar stacks below the game at phone width.
+Two columns. At phone width the sidebar stacks below the game, and chat moves to its own tab: a bottom bar switches between Game and Chat, with an unread count on Chat.
 
 ```
 +--------------------------------------------------+-----------------+

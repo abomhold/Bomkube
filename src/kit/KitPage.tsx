@@ -13,6 +13,7 @@ const NAV = [
   ['players', 'Players'],
   ['banners', 'Banners'],
   ['table', 'Table states'],
+  ['tabs', 'Phone tabs'],
   ['sidebar', 'Chat & history'],
   ['joining', 'Joining'],
   ['games', 'Whole screens'],

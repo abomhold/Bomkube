@@ -1,16 +1,20 @@
 import { DndContext, DragOverlay } from '@dnd-kit/core'
+import clsx from 'clsx'
+import { useState } from 'react'
 import type { StoreApi } from 'zustand'
 import { useStore } from 'zustand'
 import { ActionBar } from '../components/ActionBar'
 import { ChatPanel } from '../components/ChatPanel'
 import { Header } from '../components/Header'
 import { HistoryPanel } from '../components/HistoryPanel'
+import { type MobileTab, MobileTabs } from '../components/MobileTabs'
 import { PlayersList } from '../components/PlayersList'
 import { Rack } from '../components/Rack'
 import { SidePanel } from '../components/SidePanel'
 import { Table } from '../components/Table'
 import { Tile } from '../components/Tile'
 import { useNow } from '../hooks'
+import { unreadCount } from '../model/chat'
 import { derive } from '../model/derive'
 import { openingLine, turnPill, waitingLine } from '../model/labels'
 import { compactPlayers, tileSizeFor } from '../model/layout'
@@ -26,6 +30,9 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
   const s = useStore(store)
   const now = useNow()
   const { dragging, ...dnd } = useTileDrag(s)
+  // Phone width only: the game and the chat are separate tabs.
+  const [tab, setTab] = useState<MobileTab>('game')
+  const [seen, setSeen] = useState(0)
   const { snap, arr, rules } = s
   const d = derive(snap, arr, rules)
   const face = (id: number) => tileFace(snap.deck, id)
@@ -43,12 +50,14 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
   const tilesOnTable = (viewing?.table ?? arr.table).reduce((n, x) => n + x.length, 0)
 
   const nobodyOnline = snap.sync.peers.every((p) => p.state === 'lost')
+  const chatSeen = tab === 'chat' ? snap.chat.length : seen
+  if (chatSeen !== seen) setSeen(chatSeen)
   const left = snap.turn.deadline === null ? null : snap.turn.deadline - now
 
   return (
     <DndContext {...dnd}>
-      <div className="min-h-dvh lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_340px]">
-        <main className="flex min-h-0 flex-col gap-4 p-3 sm:p-5 lg:p-6">
+      <div className="min-h-dvh pb-16 lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-0">
+        <main className={clsx('min-h-0 flex-col gap-4 p-3 sm:p-5 lg:flex lg:p-6', tab === 'game' ? 'flex' : 'hidden')}>
           <Header
             room={roomTag(snap.roomSecret)}
             sync={snap.sync}
@@ -111,14 +120,31 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
             onDone={s.done}
           />
         </main>
-        <aside className="flex min-h-0 flex-col gap-6 border-line bg-sidebar p-4 sm:p-5 lg:border-l">
+        {tab === 'chat' && (
+          <section aria-label="Chat" className="flex h-[calc(100dvh-4rem)] flex-col bg-sidebar p-4 lg:hidden">
+            <ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />
+          </section>
+        )}
+        <aside
+          className={clsx(
+            'min-h-0 flex-col gap-6 border-line bg-sidebar p-4 sm:p-5 lg:flex lg:border-l',
+            tab === 'game' ? 'flex' : 'hidden',
+          )}
+        >
           <PlayersList rows={playerRows(snap, now)} compact={compactPlayers(snap.players.length)} />
-          <SidePanel
-            chat={<ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />}
-            history={<HistoryPanel lines={historyLines(snap, nameOf)} viewing={s.viewing} onView={s.view} />}
-          />
+          <div className="hidden min-h-0 flex-1 flex-col lg:flex">
+            <SidePanel
+              chat={<ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />}
+              history={<HistoryPanel lines={historyLines(snap, nameOf)} viewing={s.viewing} onView={s.view} />}
+            />
+          </div>
+          <section aria-label="History" className="lg:hidden">
+            <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">History</h2>
+            <HistoryPanel lines={historyLines(snap, nameOf)} viewing={s.viewing} onView={s.view} />
+          </section>
         </aside>
       </div>
+      <MobileTabs tab={tab} unread={unreadCount(snap.chat, snap.you, seen)} onTab={setTab} />
       <DragOverlay>{dragging !== null && <Tile face={face(dragging)} selected />}</DragOverlay>
     </DndContext>
   )
