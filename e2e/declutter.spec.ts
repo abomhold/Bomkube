@@ -71,12 +71,13 @@ for (const size of SIZES) {
     })
 
     test('8. player rows only say what is unusual', async ({ page }) => {
-      const players = page.getByRole('region', { name: 'Players' })
-      const row = (name: string) => players.getByRole('listitem').filter({ hasText: name })
-      await expect(players).not.toContainText('Waiting')
-      await expect(row('Sam')).toContainText('Not opened yet')
-      await expect(row('Maya')).toContainText('Up next')
-      await expect(row('You')).toContainText('Thinking')
+      const board = page.getByRole('table', { name: 'Scoreboard' })
+      const row = (name: string) => board.getByRole('row').filter({ hasText: name })
+      await expect(board.getByRole('img', { name: 'Waiting' })).toHaveCount(0)
+      await expect(row('Jordan').getByRole('img')).toHaveCount(0)
+      await expect(row('Sam').getByRole('img', { name: 'Not opened yet' })).toBeVisible()
+      await expect(row('Maya').getByRole('img', { name: 'Up next' })).toBeVisible()
+      await expect(row('You').getByRole('img', { name: 'Thinking' })).toBeVisible()
     })
   })
 }

@@ -98,8 +98,8 @@ function mockup(now: number): GameSnapshot {
         [2, { kind: 'opened', tiles: 3, points: 21 }],
         [3, { kind: 'drew' }],
         [0, { kind: 'drew' }],
-        [1, { kind: 'played', tiles: 4 }],
-        [2, { kind: 'played', tiles: 4 }],
+        [1, { kind: 'played', tiles: 4, points: 12 }],
+        [2, { kind: 'played', tiles: 4, points: 18 }],
         [3, { kind: 'drew' }],
       ],
       mockupTable,
@@ -151,7 +151,12 @@ function ten(now: number): GameSnapshot {
     },
     notices: [{ id: 'vote-1', kind: 'skip-vote', seat: 1, yes: 3, needed: 6, of: 9, myVote: null }],
     history: history(
-      ps.slice(2).map((p, i) => [p.seat, i % 3 === 0 ? { kind: 'drew' } : { kind: 'played', tiles: 2 + (i % 3) }]),
+      ps
+        .slice(2)
+        .map((p, i) => [
+          p.seat,
+          i % 3 === 0 ? { kind: 'drew' } : { kind: 'played', tiles: 2 + (i % 3), points: 9 + i },
+        ]),
       bigTable,
     ),
     chat: chat(now, [

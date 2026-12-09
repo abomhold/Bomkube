@@ -74,7 +74,7 @@ describe('labels', () => {
     const e: HistoryEntry = {
       turnNo: 3,
       seat: 0,
-      action: { kind: 'played', tiles: 1 },
+      action: { kind: 'played', tiles: 1, points: 5 },
       settled: true,
       conflict: false,
       table: [],

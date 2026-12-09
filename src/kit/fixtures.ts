@@ -1,7 +1,8 @@
 // Fake data for the kit page. Plain values: change them to see a state.
 
-import type { PlayerRowView } from '../ui/components/PlayersList'
+import type { ScoreRowView } from '../ui/components/Scoreboard'
 import type { Deck } from '../ui/contract'
+import type { HistoryRow } from '../ui/model/scoreboard'
 import { type ColourName, jokerId, tileFace, tileId } from '../ui/model/tiles'
 
 export const deck4: Deck = { colours: 4, maxValue: 13, copies: 2, jokers: 2 }
@@ -13,18 +14,102 @@ export const run = (colour: ColourName, from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => face(colour, from + i))
 
 const NAMES = ['You', 'Maya', 'Jordan', 'Sam', 'Priya', 'Leo', 'Ana', 'Kofi', 'Mei', 'Tom']
-const STATUS = ['Thinking', null, null, 'Not opened yet', 'Away', null, 'Last seen 3 h ago']
+const STATUS: ScoreRowView['status'][] = [
+  null,
+  null,
+  null,
+  { icon: 'locked', label: 'Not opened yet' },
+  { icon: 'away', label: 'Away' },
+  null,
+  { icon: 'offline', label: 'Last seen 3 h ago' },
+  { icon: 'left', label: 'Left the game' },
+]
 
-export function rows(count: number, current = 0): PlayerRowView[] {
-  return Array.from({ length: count }, (_, seat) => ({
+export function rows(count: number, current = 0): ScoreRowView[] {
+  const order = Array.from({ length: count }, (_, i) => (current + i) % count)
+  return order.map((seat) => ({
     seat,
     name: NAMES[seat]!,
-    status: seat === current ? 'Thinking' : (STATUS[seat % STATUS.length] ?? null),
-    tiles: [14, 9, 11, 16, 7, 12, 3, 18, 8, 10][seat]!,
-    current: seat === current,
-    next: seat === (current + 1) % count,
     you: seat === 0,
-    presence: seat === 4 ? 'away' : seat === 6 ? 'offline' : 'online',
-    active: true,
+    current: seat === current,
+    active: seat !== 7,
+    status:
+      seat === current
+        ? { icon: 'turn', label: 'Thinking' }
+        : seat === (current + 1) % count
+          ? { icon: 'next', label: 'Up next' }
+          : (STATUS[seat] ?? null),
+    tiles: [14, 9, 11, 16, 7, 12, 3, 18, 8, 10][seat]!,
+    points: [33, 42, 39, 0, 51, 27, 88, 12, 40, 30][seat]!,
   }))
 }
+
+/** History rows: one of each action, a conflict, and the latest not settled yet. */
+export const historyFixture: Array<HistoryRow & { name: string }> = [
+  {
+    turnNo: 10,
+    seat: 2,
+    name: 'Jordan',
+    icon: 'played',
+    label: 'Jordan played 4 tiles',
+    tiles: -4,
+    points: 18,
+    settled: true,
+    conflict: false,
+  },
+  {
+    turnNo: 11,
+    seat: 3,
+    name: 'Sam',
+    icon: 'drew',
+    label: 'Sam drew',
+    tiles: 1,
+    points: null,
+    settled: true,
+    conflict: false,
+  },
+  {
+    turnNo: 12,
+    seat: 1,
+    name: 'Maya',
+    icon: 'skipped',
+    label: 'Maya was skipped',
+    tiles: null,
+    points: null,
+    settled: true,
+    conflict: false,
+  },
+  {
+    turnNo: 13,
+    seat: 2,
+    name: 'Jordan',
+    icon: 'played',
+    label: 'Jordan played 2 tiles',
+    tiles: -2,
+    points: 7,
+    settled: true,
+    conflict: true,
+  },
+  {
+    turnNo: 14,
+    seat: 3,
+    name: 'Sam',
+    icon: 'passed',
+    label: 'Sam passed',
+    tiles: null,
+    points: null,
+    settled: true,
+    conflict: false,
+  },
+  {
+    turnNo: 15,
+    seat: 0,
+    name: 'You',
+    icon: 'opened',
+    label: 'You opened with 3 tiles (33)',
+    tiles: -3,
+    points: 33,
+    settled: false,
+    conflict: false,
+  },
+]

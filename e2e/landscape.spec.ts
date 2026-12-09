@@ -67,8 +67,8 @@ test('4. chat is a separate tab with an unread count', async ({ page }) => {
 
 test('5. the narrow sidebar shows players and history', async ({ page }) => {
   await open(page, LANDSCAPE)
-  await expect(page.getByRole('region', { name: 'Players' })).toBeInViewport()
-  await expect(page.getByRole('region', { name: 'History' })).toBeVisible()
+  await expect(page.getByRole('table', { name: 'Scoreboard' })).toBeInViewport()
+  await expect(page.getByRole('table', { name: 'History' })).toBeVisible()
 })
 
 test('6. tiles are at most 32 x 46 on phones', async ({ page }) => {

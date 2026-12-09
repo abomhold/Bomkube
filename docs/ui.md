@@ -71,7 +71,7 @@ Two columns on wide screens (1024 px and up). Phones and small tablets get their
 5. **Icon buttons for the small actions.** Undo and Reset turn are icon buttons, labelled for screen readers and with a tooltip. Draw & pass and Done keep their words.
 6. **One reason at a time.** The reason Done is off ("Fix the sets marked red") appears only after the player has moved a tile, and never repeats what the rack already says (the opening total).
 7. **No "placed this turn" dots.** The gold dashed outline already marks what's new.
-8. **Player rows say only what's unusual.** A row shows a status line only for the player on turn ("Thinking", "Hasn't seen it yet"), and for players who are away, offline, left, or haven't opened. Plain "Waiting" is not shown. "Up next" stays.
+8. **Player rows say only what's unusual.** A row shows a status only for the player on turn ("Thinking", "Hasn't seen it yet"), the next player, and players who are away, offline, left, or haven't opened. Plain "Waiting" is not shown. Since "Scoreboard and history table", the status is an icon labelled with these words.
 
 Not changed: the per-colour markers under numerals (needed for colour-blind players), the turn pill and its countdown, and the pool count (kept, smaller).
 

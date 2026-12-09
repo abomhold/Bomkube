@@ -63,7 +63,8 @@ export type Notice =
   | { id: string; kind: 'connect-failed'; name: string }
 
 export type HistoryAction =
-  | { kind: 'played'; tiles: number }
+  /** `points`: table total after minus before (docs/ui.md, "Scoreboard and history table"). */
+  | { kind: 'played'; tiles: number; points: number }
   | { kind: 'drew' }
   | { kind: 'passed' }
   | { kind: 'skipped' }

@@ -1,6 +1,6 @@
 import { SendHorizontal } from 'lucide-react'
 import { useState } from 'react'
-import { avatarColour } from './PlayersList'
+import { avatarColour } from './Avatar'
 
 export interface ChatLine {
   id: string

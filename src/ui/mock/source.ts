@@ -4,8 +4,9 @@
 
 import type { GameSnapshot, GameSource, HistoryEntry, Seat, TileId } from '../contract'
 import { nextSeat } from '../model/layout'
+import { movePoints } from '../model/scoreboard'
 import { normalCount } from '../model/tiles'
-import { checkSet } from './rules'
+import { mockRules } from './rules'
 
 export interface MockClock {
   now: () => number
@@ -80,13 +81,10 @@ export function createMockSource(initial: GameSnapshot, clock: MockClock = realC
           p.seat === s.you ? { ...p, opened: true, tileCount: p.tileCount - added.length } : p,
         ),
       }))
-      const oldSets = new Set(prevTable.map((x) => x.join(',')))
-      const points = table
-        .filter((x) => !oldSets.has(x.join(',')))
-        .reduce((n, x) => n + checkSet(snap.deck, x).points, 0)
+      const points = movePoints(snap.deck, mockRules, prevTable, table)
       record(
         snap.you,
-        wasOpened ? { kind: 'played', tiles: added.length } : { kind: 'opened', tiles: added.length, points },
+        wasOpened ? { kind: 'played', tiles: added.length, points } : { kind: 'opened', tiles: added.length, points },
       )
       clock.later(() => {
         update((s) => ({ ...s, sending: false }))

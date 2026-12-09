@@ -2,13 +2,13 @@ import { Banner } from '../ui/components/Banner'
 import { Button } from '../ui/components/Button'
 import { ChatPanel } from '../ui/components/ChatPanel'
 import { Header } from '../ui/components/Header'
-import { HistoryPanel } from '../ui/components/HistoryPanel'
+import { HistoryTable } from '../ui/components/HistoryTable'
 import { MobileTabs } from '../ui/components/MobileTabs'
-import { PlayersList } from '../ui/components/PlayersList'
 import { RotatePrompt } from '../ui/components/RotatePrompt'
+import { Scoreboard } from '../ui/components/Scoreboard'
 import { Table } from '../ui/components/Table'
 import { TILE_SIZES } from '../ui/model/layout'
-import { face, rows, run } from './fixtures'
+import { face, historyFixture, rows, run } from './fixtures'
 import { Example, Section } from './parts'
 
 const room = { code: 'K7QM', hue: 140 }
@@ -50,15 +50,15 @@ export function StateSections() {
 
       <Section
         id="players"
-        title="Players"
-        note="From 7 players rows go compact and the current and next player stay on top."
+        title="Scoreboard"
+        note="A score table: status icon (hover for the words), tiles left, points played. From 7 players rows go compact and the current and next player stay on top."
       >
         <div className="grid gap-6 md:grid-cols-2">
           <Example label="4 players" className="rounded-2xl bg-sidebar p-4">
-            <PlayersList rows={rows(4)} compact={false} />
+            <Scoreboard rows={rows(4)} compact={false} />
           </Example>
           <Example label="10 players, Maya's turn" className="rounded-2xl bg-sidebar p-4">
-            <PlayersList rows={[...rows(10, 1).slice(1), rows(10, 1)[0]!]} compact />
+            <Scoreboard rows={rows(10, 1)} compact />
           </Example>
         </div>
       </Section>
@@ -157,21 +157,7 @@ export function StateSections() {
             label="History, one conflict, latest not settled yet"
             className="flex h-96 flex-col rounded-2xl bg-sidebar p-4"
           >
-            <HistoryPanel
-              viewing={12}
-              lines={[
-                { turnNo: 11, text: 'Jordan played 4 tiles', settled: true },
-                { turnNo: 12, text: 'Sam drew', settled: true },
-                { turnNo: 13, text: 'Maya was skipped', settled: true },
-                {
-                  turnNo: 14,
-                  text: 'Jordan played 2 tiles',
-                  settled: true,
-                  warning: 'Jordan made two different moves for turn 14',
-                },
-                { turnNo: 15, text: 'You opened with 3 tiles (33)', settled: false },
-              ]}
-            />
+            <HistoryTable viewing={12} rows={historyFixture} />
           </Example>
         </div>
       </Section>

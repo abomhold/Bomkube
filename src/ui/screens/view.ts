@@ -1,12 +1,12 @@
 // Snapshot → component props for the game screen. Pure, so it's tested in Node.
 
 import type { ChatLine } from '../components/ChatPanel'
-import type { HistoryLine } from '../components/HistoryPanel'
-import type { PlayerRowView } from '../components/PlayersList'
+import type { ScoreRowView } from '../components/Scoreboard'
 import type { SetTone } from '../components/TileSet'
 import type { Deck, GameSnapshot, Rules, TileId } from '../contract'
-import { historyLine, playerStatus, setLabel } from '../model/labels'
+import { setLabel } from '../model/labels'
 import { nextSeat, orderPlayers } from '../model/layout'
+import { type HistoryRow, historyRow, playerPoints, statusIcon } from '../model/scoreboard'
 import { type TileFace, tileFace } from '../model/tiles'
 
 export function setViews(
@@ -21,28 +21,26 @@ export function setViews(
   })
 }
 
-export function playerRows(snap: GameSnapshot, now: number): PlayerRowView[] {
+export function scoreRows(snap: GameSnapshot, now: number): ScoreRowView[] {
   const next = nextSeat(snap.players, snap.order, snap.turn.seat)
+  const points = playerPoints(snap.history)
   return orderPlayers(snap.players, snap.order, snap.turn.seat).map((p) => ({
     seat: p.seat,
     name: p.name,
-    status: playerStatus(p, snap.turn, now),
-    tiles: p.tileCount,
-    current: p.seat === snap.turn.seat,
-    next: p.seat === next,
     you: p.seat === snap.you,
-    presence: p.presence.kind,
+    current: p.seat === snap.turn.seat,
     active: p.active,
+    status: statusIcon(p, snap.turn, next, now),
+    tiles: p.tileCount,
+    points: points.get(p.seat) ?? 0,
   }))
 }
 
-export function historyLines(snap: GameSnapshot, nameOf: (seat: number) => string): HistoryLine[] {
-  return snap.history.map((e) => ({
-    turnNo: e.turnNo,
-    text: historyLine(e, nameOf(e.seat)),
-    settled: e.settled,
-    warning: e.conflict ? `${nameOf(e.seat)} made two different moves for turn ${e.turnNo}` : undefined,
-  }))
+export function historyRows(
+  snap: GameSnapshot,
+  nameOf: (seat: number) => string,
+): Array<HistoryRow & { name: string }> {
+  return snap.history.map((e) => ({ ...historyRow(e, nameOf(e.seat)), name: nameOf(e.seat) }))
 }
 
 export function chatLines(snap: GameSnapshot, nameOf: (seat: number) => string): ChatLine[] {

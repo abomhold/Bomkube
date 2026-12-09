@@ -6,11 +6,11 @@ import { useStore } from 'zustand'
 import { ActionBar } from '../components/ActionBar'
 import { ChatPanel } from '../components/ChatPanel'
 import { Header } from '../components/Header'
-import { HistoryPanel } from '../components/HistoryPanel'
+import { HistoryTable } from '../components/HistoryTable'
 import { type MobileTab, MobileTabs } from '../components/MobileTabs'
-import { PlayersList } from '../components/PlayersList'
 import { Rack } from '../components/Rack'
 import { RotatePrompt } from '../components/RotatePrompt'
+import { Scoreboard } from '../components/Scoreboard'
 import { SidePanel } from '../components/SidePanel'
 import { Table } from '../components/Table'
 import { Tile } from '../components/Tile'
@@ -24,7 +24,7 @@ import { tileFace } from '../model/tiles'
 import type { GameState } from '../store'
 import { Notices } from './Notices'
 import { useTileDrag } from './useTileDrag'
-import { chatLines, historyLines, playerRows, setViews } from './view'
+import { chatLines, historyRows, scoreRows, setViews } from './view'
 
 /** The game screen (docs/ui.md, "Game screen layout"). Maps store state to component props. */
 export function GameScreen({ store }: { store: StoreApi<GameState> }) {
@@ -145,16 +145,16 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
             tab === 'chat' && 'max-lg:hidden',
           )}
         >
-          <PlayersList rows={playerRows(snap, now)} compact={mode === 'phone' || compactPlayers(snap.players.length)} />
+          <Scoreboard rows={scoreRows(snap, now)} compact={mode === 'phone' || compactPlayers(snap.players.length)} />
           <div className="hidden min-h-0 flex-1 flex-col lg:flex">
             <SidePanel
               chat={<ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />}
-              history={<HistoryPanel lines={historyLines(snap, nameOf)} viewing={s.viewing} onView={s.view} />}
+              history={<HistoryTable rows={historyRows(snap, nameOf)} viewing={s.viewing} onView={s.view} />}
             />
           </div>
           <section aria-label="History" className="lg:hidden">
             <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">History</h2>
-            <HistoryPanel lines={historyLines(snap, nameOf)} viewing={s.viewing} onView={s.view} />
+            <HistoryTable rows={historyRows(snap, nameOf)} viewing={s.viewing} onView={s.view} />
           </section>
         </aside>
       </div>
