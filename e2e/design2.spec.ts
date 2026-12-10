@@ -115,6 +115,31 @@ for (const size of SIZES) {
   })
 }
 
+test.describe('review of design pass 2, phone landscape', () => {
+  test.use({ viewport: { width: 844, height: 390 } })
+  test.beforeEach(async ({ page }) => {
+    await page.goto('play.html#game/mockup')
+  })
+
+  test('1. tapping a number in the row opens it too, not only the name', async ({ page }) => {
+    await board(page).getByRole('row').filter({ hasText: 'Sam' }).getByRole('cell').nth(2).click()
+    await expect(page.getByText('Not opened yet · 16 tiles left · 0 points played')).toBeVisible()
+  })
+
+  test('7. "Tap again to draw" fits inside its button', async ({ page }) => {
+    await page.getByRole('button', { name: 'Draw & pass' }).click()
+    const fits = await page
+      .getByRole('button', { name: 'Confirm draw and pass' })
+      .evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)
+    expect(fits).toBe(true)
+  })
+
+  test('the "New set" target is sized to the phone tiles', async ({ page }) => {
+    const box = (await page.getByRole('button', { name: 'New set' }).boundingBox())!
+    expect(box.height).toBeLessThanOrEqual(46 + 12)
+  })
+})
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce', viewport: { width: 844, height: 390 } })
   test('6. no animations with reduce motion on', async ({ page }) => {

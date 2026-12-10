@@ -84,7 +84,7 @@ Not changed: the per-colour markers under numerals (needed for colour-blind play
 *Scoreboard*
 
 1. **Tap to explain.** Tapping a player's row opens one line under it with the words: their status if they have one, tiles left and points played ("Not opened yet · 16 tiles left · 0 points played"). Tapping again closes it; one row is open at a time. Phones have no hover, so this is how the icons are learned.
-2. **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status.
+2. **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status. When everyone still in the game holds the same number, nobody is ahead and nobody gets a crown.
 
 *Motion*
 
@@ -95,7 +95,7 @@ Not changed: the per-colour markers under numerals (needed for colour-blind play
 
 *Buttons*
 
-7. **Draw & pass needs two taps.** The first tap changes the button to "Tap again to draw" for 3 seconds; the second tap draws and passes. After 3 seconds it goes back. A slip of the thumb can't end a turn.
+7. **Draw & pass needs two taps.** The first tap changes the button to "Tap again to draw" for 3 seconds; the second tap draws and passes. After 3 seconds it goes back. A slip of the thumb can't end a turn. The words fit inside the button at 844 × 390.
 
 *Table*
 

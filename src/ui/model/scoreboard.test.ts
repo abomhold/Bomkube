@@ -110,6 +110,8 @@ describe('design pass 2: scoreboard', () => {
       player(3, { tileCount: 1, active: false }),
     ]
     expect(fewestTiles(ps)).toEqual(new Set([1, 2]))
+    // Level: nobody is ahead (the start of every game).
+    expect(fewestTiles([player(0, { tileCount: 14 }), player(1, { tileCount: 14 })])).toEqual(new Set())
   })
   it('gives the leader a crown only when there is nothing else to say', () => {
     expect(statusIcon(player(2), turn, 1, now, true)).toEqual({ icon: 'leading', label: 'Fewest tiles' })
