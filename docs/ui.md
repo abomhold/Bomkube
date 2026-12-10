@@ -25,9 +25,13 @@ One desktop screen (1440 × 900), 4 players mid-game. It's private until shared 
 3. **Game:** below.
 4. **Result:** scores, rematch (same room, new game), and a link to replay the game.
 
+## Room identity
+
+Rooms have no readable name: they are identified by the secret in their link. The header shows a four-character code derived from the secret (e.g. `K7QM`, no 0/O/1/I/L) and a coloured dot, so players can tell rooms apart and read the code aloud.
+
 ## Game screen layout
 
-Two columns. The sidebar stacks below the game at phone width.
+Two columns on wide screens (1024 px and up). Phones and small tablets get their own landscape layout; see "Phones: landscape only" below.
 
 ```
 +--------------------------------------------------+-----------------+
@@ -47,10 +51,95 @@ Two columns. The sidebar stacks below the game at phone width.
 +--------------------------------------------------+-----------------+
 ```
 
-- **Table:** sets in a flowing, wrapping area, not a fixed cell grid. Each set has a small label with its type and points.
-- **Rack:** the header line shows the tile count and opening progress ("opening needs 30 · this turn 27"). Sort by colour (777) or by run (789).
-- **Actions:** Done is the primary button; Draw & pass is secondary; Undo and Reset turn are outline buttons.
+- **Table:** sets in a flowing, wrapping area, not a fixed cell grid. Only sets being built or invalid have a label.
+- **Rack:** no heading; before opening, a small note shows progress ("Opening 27 / 30"). One sort button switches between number order (777) and colour order (789). See "Less clutter".
+- **Actions:** Done is the primary button; Draw & pass is secondary; Undo and Reset turn are icon buttons.
 - **Turn indicator:** a gold pill in the header with a countdown, and a gold ring on the current player.
+
+## Less clutter
+
+**Requirement.** The screen shows only what a player needs to act on right now. Anything that is always the same, or repeats something shown elsewhere, goes; details stay one tap away. The owner asked for less clutter on 2026-12-09.
+
+**Phone landscape is the test bed.** Design and check at 844 × 390 first, the tightest screen we support, then carry the same rules to wide screens. Every browser test below runs at 844 × 390 and again at 1440 × 900.
+
+**Acceptance criteria.** Unit tests in `src/ui/model/model.test.ts` (labels), browser tests in `e2e/declutter.spec.ts`.
+
+1. **Set labels only when they matter.** A set on the table shows a label only while it is being built this turn ("27", gold) or when it isn't valid ("Not a set", red). Settled sets show no label.
+2. **One status chip in the header.** The room code and the connection state share one chip: a coloured dot and the code. Words appear only when something is wrong ("Syncing…", "Offline…"); "Synced" is never written out. Tapping the chip shows the room code and each connection.
+3. **The header has no wordmark during a game.** The logo is shown on the joining screens and the kit, not in the game header.
+4. **A quieter rack.** No "Your rack · 14 tiles" heading. Before opening, a small progress note ("Opening 27 / 30") sits on the rack; after opening there is no heading line at all. Sorting is one button that switches between number order and colour order.
+5. **Icon buttons for the small actions.** Undo and Reset turn are icon buttons, labelled for screen readers and with a tooltip. Draw & pass and Done keep their words.
+6. **One reason at a time.** The reason Done is off ("Fix the sets marked red") appears only after the player has moved a tile, and never repeats what the rack already says (the opening total).
+7. **No "placed this turn" dots.** The gold dashed outline already marks what's new.
+8. **Player rows say only what's unusual.** A row shows a status only for the player on turn ("Thinking", "Hasn't seen it yet"), the next player, and players who are away, offline, left, or haven't opened. Plain "Waiting" is not shown. Since "Scoreboard and history table", the status is an icon labelled with these words.
+
+Not changed: the per-colour markers under numerals (needed for colour-blind players), the turn pill and its countdown, and the pool count (kept, smaller).
+
+## Design pass 2
+
+**Requirement.** Six changes from the design review of 2026-12-09, which the owner asked for in full. Designed at phone landscape first, as before.
+
+**Acceptance criteria.** Unit tests in `src/ui/model/scoreboard.test.ts` and `src/ui/model/result.test.ts`; browser tests in `e2e/design2.spec.ts` (game-screen criteria at 844 × 390 and 1440 × 900).
+
+*Scoreboard*
+
+1. **Tap to explain.** Tapping a player's row opens one line under it with the words: their status if they have one, tiles left and points played ("Not opened yet · 16 tiles left · 0 points played"). Tapping again closes it; one row is open at a time. Phones have no hover, so this is how the icons are learned.
+2. **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status. When everyone still in the game holds the same number, nobody is ahead and nobody gets a crown.
+
+*Motion*
+
+3. **Tiles land.** A tile that arrives on the table (placed by you, or by another player's move) plays a short landing animation. Tiles already on the table when the screen opens don't.
+4. **A set shows when it becomes valid.** A set being built flashes once when it turns into a valid set.
+5. **The turn passing is visible.** The turn pill animates when the turn moves to another player.
+6. **Reduced motion is respected.** With the system's "reduce motion" setting on, none of these animations play.
+
+*Buttons*
+
+7. **Draw & pass needs two taps.** The first tap changes the button to "Tap again to draw" for 3 seconds; the second tap draws and passes. After 3 seconds it goes back. A slip of the thumb can't end a turn. The words fit inside the button at 844 × 390.
+
+*Table*
+
+8. **Sets sit in the middle of the felt.** While the sets fit, they are centred on the table, both ways, like tiles in the middle of a real table. When they don't fit, they start from the top and the table scrolls.
+
+Not built: dragging whole sets to any spot on the felt. The engine stores the table as a canonical list of sets with no positions (engine.md), so positions would either be private to each player or need a change to the move format. That is a protocol decision for net.md, not a UI one.
+
+*The rest of the game* (ui.md, "Screens")
+
+9. **Home** (`#home`): name field, Create room, and recent rooms (code, players, when). Works in portrait.
+10. **Lobby** (`#lobby`): the room link with Share and Copy, who has joined, settings (deck, opening points, pace) that only the creator's device can change, and Start. After Start it shows who it is waiting on. Works in portrait.
+11. **Result:** when the snapshot has a result, the game screen is replaced by the result: the winner's name, why the game ended, every player's score in rank order (winner first, positive; losers negative), and Rematch and Replay buttons. `#game/over` is a demo. Works in portrait.
+12. **Scores are ranked.** Rows are ordered by score, highest first; ties keep seat order.
+
+## Phones: landscape only
+
+**Requirement.** On screens narrower than 1024 px the game screen is played in landscape only. The table needs the width, and a phone held sideways fits the table, the rack and the buttons on one screen. Chat gets its own tab so it doesn't take room from the game.
+
+The breakpoint is the width of the viewport: below 1024 px is "phone", 1024 px and up is "wide". Phone mode is portrait when the viewport is taller than it is wide.
+
+```
++------+-------------------------------------------+------------+
+| Game | Header (compact)                          | Players    |
+|      +-------------------------------------------+ (compact)  |
+| Chat | Table (scrolls)                           |            |
+|  (2) |                                           | History    |
+|      +----------------------------+--------------+ (scrolls)  |
+|      | Rack (2 rows, scrolls)     | Undo  Reset  |            |
+|      |                            | Draw  Done   |            |
++------+----------------------------+--------------+------------+
+```
+
+**Acceptance criteria.** Each one has a test: unit tests in `src/ui/model/screen.test.ts`, browser tests in `e2e/landscape.spec.ts`.
+
+1. **Portrait phones are asked to rotate.** Below 1024 px wide, in portrait, the game screen shows only "Turn your phone sideways", with nothing of the game visible or tappable behind it.
+2. **Rotating keeps the game.** Turning to portrait and back keeps the player's arrangement (placed tiles, selection) and the open tab.
+3. **Everything fits in landscape.** At 844 × 390 (a common phone held sideways), the header, the table, the rack and all four action buttons (Undo, Reset turn, Draw & pass, Done) are inside the viewport without scrolling the page. The table and the rack scroll inside themselves when full.
+4. **Chat is a separate tab.** A rail on the left switches between Game and Chat. Chat fills the area beside the rail. The Chat tab shows the number of unread messages from other players, and opening it clears the count.
+5. **The sidebar stays.** Beside the game, a narrow sidebar shows the players (compact rows, current player highlighted) and the history.
+6. **Tiles shrink.** Tiles on phones are at most 32 × 46 px (the smallest size step).
+7. **Wide screens are unchanged.** At 1024 px and up there is no rail and no rotate prompt; chat stays in the sidebar beside History.
+8. **Only the game screen is locked.** The joining screens and the kit page work in portrait, because they're read on a phone held normally.
+
+Not in scope yet: locking the orientation through the browser (`screen.orientation.lock` only works in full screen or an installed app, and not on iOS). Revisit with the installable app (`vite-plugin-pwa`, manifest `orientation: landscape`).
 
 ## States that come from the network
 
@@ -62,7 +151,7 @@ These are new since the mockup. Each one maps to something in net.md.
 | Player presence | Players list | Online, away, or "last seen 3 h ago" |
 | Has seen the turn | Current player's row | "Thinking" once they've received the turn; "Hasn't seen it yet" before |
 | My move, sending | Table | Faint overlay until at least one relay accepts it |
-| My move, settled | History | A tick once the next player has built on it |
+| My move, settled | History | A tick once a majority of seats has built on it. The next player building on it isn't enough: net.md ("Simulator findings") shows a split can undo such a move |
 | Skip vote | Banner | "Maya's time is up. Skip her turn?" with the vote count (3 of 6). Auto-votes by default; can be set to ask |
 | My turn was skipped | Banner | "Your turn was skipped while you were away. You drew a tile." |
 | History changed | Banner | "The game caught up with moves you hadn't received", and the table animates to the new state. Rare |
@@ -71,6 +160,7 @@ These are new since the mockup. Each one maps to something in net.md.
 | Joining | Full screen | Progress: connecting to relays, loading the game, verifying |
 
 - **Local validation is instant.** The client runs the engine on the player's arrangement and marks invalid sets as they build, without waiting on the network. Every other peer runs the same check, so a move the client accepts will be accepted everywhere.
+- **Our own move coming back is not a surprise.** The engine stores sets in canonical order, so the table we sent can return rearranged; compare tables ignoring order before showing "the table changed".
 - **Rebasing a turn:** if the table changes under a player who is mid-arrangement (their turn arrived late, or the history changed), keep their rack arrangement, reset the table to the new state, and say so.
 - **Notifications:** a browser notification and a sound when it becomes your turn, if the tab is open or in the background. A closed tab can't be notified; see net.md.
 
@@ -99,9 +189,26 @@ For the no-relay option in net.md, players pass two links by hand. The aim is th
 
 The game is a log, so these cost almost nothing:
 
-- A History tab beside Chat: one line per turn ("Maya played 3 tiles", "Sam drew", "Jordan was skipped").
-- Clicking a line shows the table at that point.
+- A History tab beside Chat (on phones, under the scoreboard): a table with one row per turn. See "Scoreboard and history table".
+- Tapping a row shows the table at that point. That view is read-only: taps and drops do nothing to the live table until "Back to now".
 - Replay from the result screen.
+
+## Scoreboard and history table
+
+**Requirement.** The non-chat part of the sidebar reads as a scoreboard: icons and numbers instead of sentences. The players list becomes a score table, and history becomes a table of turns. Asked for by the owner on 2026-12-09; designed at phone landscape first (the 200 px sidebar), like "Less clutter".
+
+**Points.** A move's points are the table's total after the move minus its total before, counting each set as `checkSet` scores it (a joker counts as the tile it stands for). A player's points are the sum over their moves this game. Draws, passes and skips score 0.
+
+**Acceptance criteria.** Unit tests in `src/ui/model/scoreboard.test.ts`, browser tests in `e2e/scoreboard.spec.ts` (at 844 × 390 and 1440 × 900).
+
+1. **Score table.** The players section is a table with one row per player: avatar and name, a status icon, tiles left in their rack, and points played this game (see "Design pass 2" for how the two numbers are weighted). The tiles and points column headers are icons, labelled for screen readers.
+2. **Status as an icon.** On turn: timer (gold). Up next: arrow. Hasn't opened: lock. Away: moon. Offline: no-signal. Left: door. Each icon has the words as its label and tooltip ("Thinking", "Last seen 3 h ago"…). An ordinary waiting player has no icon.
+3. **Points add up.** Each player's points are the sum of their moves' points from history.
+4. **Order and highlight.** Rows keep the players-list order (turn order; current and next pinned on top from 7 players). The current player's row is highlighted.
+5. **History table.** One row per turn, newest first: turn number, the player's avatar, an action icon, tile change (−3 for 3 tiles played, +1 for a draw), points (+27), and a tick once settled or a warning icon for a conflict. No sentences.
+6. **Action icons.** Played, opened, drew, passed, skipped and left each have their own icon, labelled with the words ("Maya played 4 tiles").
+7. **Tap to look back.** Tapping a history row shows the table after that turn, as before.
+8. **Fits the phone sidebar.** At 844 × 390 neither table wraps a row onto two lines.
 
 ## Scaling to 10 players
 
@@ -134,7 +241,7 @@ The game is a log, so these cost almost nothing:
 | Red | `#b91c1c` |
 | Black | `#1c1917` |
 
-Red and orange are close in lightness and hard to tell apart for colour-blind players. Add a small per-colour marker (dot, bar or corner shape) under the numeral.
+Red and orange are close in lightness and hard to tell apart for colour-blind players. Each colour has a small marker under the numeral, always shown: blue circle, orange triangle, red square, black bar, green diamond, purple plus.
 
 ### Type
 
@@ -153,6 +260,9 @@ Red and orange are close in lightness and hard to tell apart for colour-blind pl
 ## Interaction
 
 - Drag-and-drop, plus tap-to-select then tap-to-place for phones and keyboard users.
+- On touch screens a drag starts with a press-and-hold (about 0.2 s), so a swipe that begins on a tile scrolls the table or rack instead of moving the tile. With a mouse a drag starts after a few pixels.
+- Tapping a tile while another is selected places the selected tile next to it. If that isn't allowed (a tile that started the turn on the table can't go back to the rack), the tapped tile becomes the selection.
+- A selected rack tile stays selected when other players move.
 - Drop a tile on empty table space to start a new set.
 - A joker's place in a run decides what it stands for, so runs keep the order the player gives them; groups auto-sort.
 - Sounds on tile placement, valid and invalid sets, your turn, and a win.
@@ -177,7 +287,6 @@ Don't copy UI, tile art or layout from the official app, rummikub.io or the unli
 
 ## Later
 
-- Phone layout pass: the rack becomes a horizontal strip and the sidebar a bottom sheet.
 - Emotes and reactions over chat.
 - A colour-blind palette toggle.
 - Update the mockup with the network states above.

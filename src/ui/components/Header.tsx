@@ -1,0 +1,55 @@
+import clsx from 'clsx'
+import { Timer } from 'lucide-react'
+import type { Sync } from '../contract'
+import { StatusChip } from './StatusChip'
+
+export interface HeaderProps {
+  room: { code: string; hue: number }
+  sync: Sync
+  pool: number
+  /** "Your turn · 1:42", "Maya's turn". */
+  turn: string
+  /** Changes when the turn passes (the seat on turn): the pill is replaced and animates in. */
+  turnKey?: number | string
+  yourTurn: boolean
+  /** Under 15 s: the pill pulses. */
+  urgent?: boolean
+}
+
+/** Room/connection chip on the left; pool and the turn pill on the right. No wordmark during a game. */
+export function Header({ room, sync, pool, turn, turnKey, yourTurn, urgent }: HeaderProps) {
+  return (
+    <header className="flex items-center gap-x-3 max-lg:gap-x-2">
+      <StatusChip room={room} sync={sync} />
+      <span className="ml-auto text-[13px] whitespace-nowrap text-muted max-lg:text-xs" title="Tiles left to draw">
+        Pool <b className="text-ink">{pool}</b>
+      </span>
+      <span
+        key={turnKey}
+        data-testid="turn-pill"
+        className={clsx(
+          'inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-bold whitespace-nowrap max-lg:px-2.5 max-lg:py-1',
+          yourTurn ? 'bg-gold text-page' : 'border border-gold/60 text-gold',
+          urgent ? 'animate-pulse' : 'animate-turn-in',
+          'motion-reduce:animate-none',
+        )}
+      >
+        <Timer className="size-4" aria-hidden="true" />
+        {turn}
+      </span>
+    </header>
+  )
+}
+
+export function Logo() {
+  return (
+    <span className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+      <span className="flex gap-[3px]" aria-hidden="true">
+        <span className="h-5 w-3.5 rounded-[3px] bg-[#fbf7ee]" />
+        <span className="h-5 w-3.5 rounded-[3px] bg-gold" />
+        <span className="h-5 w-3.5 rounded-[3px] bg-[#fbf7ee]" />
+      </span>
+      Tiles
+    </span>
+  )
+}

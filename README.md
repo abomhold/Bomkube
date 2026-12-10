@@ -7,6 +7,15 @@ This repo currently holds **step 1** of the plan: a test page for the no-relay h
 - **Risk 2:** how long a WebRTC handshake half stays usable while a person passes the reply link through a chat app.
 - **Risk 3:** whether links opened inside chat apps' built-in browsers can still get the reply to the waiting tab, and whether the Paste fallback covers them.
 
+## The game UI (work in progress)
+
+`play.html` is the game screen from the mockup, built in React and Tailwind and driven by fake data until the engine exists. Live at **https://abomhold.github.io/Bomkube/play.html** once merged.
+
+- `play.html#kit`: every component in every state. Made for opening on a phone.
+- `play.html#game/mockup`, `#game/ten`, `#game/mail`, `#game/six`: playable demos. Drag tiles, or tap a tile and then tap where it goes.
+- `play.html#join/ask` (and `waiting`, `let-in`, `connected`, `joining`, `failed`, …): the joining screens.
+- `play.html#home`, `#lobby` (and `#lobby/guest`), `#game/over`: home, the lobby and the result screen, with fake data.
+
 ## Using the test page
 
 Live at **https://abomhold.github.io/Bomkube/** once Pages is on.

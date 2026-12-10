@@ -60,7 +60,7 @@ Encryption of message content isn't needed without a relay: direct connections a
 |---|---|---|
 | Framework | React 19 | The best-supported target for Claude-generated UI and for drag-and-drop libraries |
 | Styling | Tailwind CSS 4, with the ui.md colours as CSS variables | Designs made in a Claude chat translate almost line for line |
-| Dialogs, menus, tabs, toasts | shadcn/ui (Radix underneath) | Accessible building blocks, copied into the repo so they can be restyled freely |
+| Dialogs, menus, tabs, toasts | shadcn/ui (Radix underneath) | Accessible building blocks, copied into the repo so they can be restyled freely. Not added yet: the first UI pass needed only buttons and tabs, written by hand in `src/ui/components`. Add shadcn when the first dialog or menu is needed |
 | Drag and drop | `@dnd-kit/core` 6 and `@dnd-kit/sortable` | Mouse, touch and keyboard. Stable, though unchanged since late 2024 |
 | App state | Zustand 5 | One small store: the state derived from the log, plus the player's uncommitted arrangement |
 | Icons | `lucide-react` | Matches shadcn/ui |
@@ -105,8 +105,9 @@ One package, with boundaries enforced by a lint rule:
 src/
   engine/   pure rules; imports nothing from net or ui
   net/      log, validation, fork choice, transports; imports engine only
-  ui/       React components; talks to net through one store
+  ui/       React components; talks to net through one store and the interfaces in ui/contract.ts
   kit/      a page showing every component with fake data
+  app/      the play.html entry and its hash routes
 docs/       engine.md, net.md, ui.md, stack.md
 ```
 
@@ -117,5 +118,5 @@ docs/       engine.md, net.md, ui.md, stack.md
 
 - **He designs in a Claude chat**, from the mockup and ui.md, and hands over screens or component designs.
 - **Those get translated into `src/ui` components.** Because the designs and the app both use React and Tailwind, this is mostly copying markup and wiring props.
-- **The kit page** (`/#kit`) shows every component in every state from the ui.md table: selected tile, invalid set, skipped banner, 10-player list. Each change gets a preview URL he can open on his phone, with no setup on his side.
+- **The kit page** (`play.html#kit`; the site root is still the handshake test page) shows every component in every state from the ui.md table: selected tile, invalid set, skipped banner, 10-player list. Each change gets a preview URL he can open on his phone, with no setup on his side.
 - **Design tokens live in one CSS file.** Changing the felt colour or the tile shape is a one-line edit that he can ask for in plain words.

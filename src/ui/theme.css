@@ -1,0 +1,152 @@
+/*
+ * Design tokens (docs/ui.md, "Visual style"). Change a colour or a size here and it changes
+ * everywhere. Tailwind classes like bg-page, text-muted, border-line and text-gold come from
+ * the @theme block; the felt, wood and tile looks are the classes at the bottom.
+ */
+@import "tailwindcss";
+
+@theme static {
+  --color-page: #0f1a14;
+  --color-sidebar: #142219;
+  --color-line: #22332a;
+  --color-line-strong: #2b3d31;
+  --color-ink: #eef3ec;
+  --color-muted: #a9b8ad;
+  --color-gold: #f2c86b;
+  --color-danger: #f87171;
+
+  /* Tile numerals */
+  --color-tile-blue: #1d4ed8;
+  --color-tile-orange: #b45309;
+  --color-tile-red: #b91c1c;
+  --color-tile-black: #1c1917;
+  --color-tile-green: #15803d;
+  --color-tile-purple: #7e22ce;
+
+  --font-ui: "Manrope Variable", system-ui, sans-serif;
+  --font-tile: "Rubik Variable", system-ui, sans-serif;
+
+  /* Motion (docs/ui.md, "Design pass 2"). Short, and off when the system asks for reduced motion. */
+  --animate-set-ok: set-ok 520ms ease-out;
+  --animate-turn-in: turn-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+
+  @keyframes set-ok {
+    0% {
+      background-color: rgb(242 200 107 / 0.45);
+      box-shadow: 0 0 0 6px rgb(242 200 107 / 0.35);
+    }
+    100% {
+      background-color: transparent;
+      box-shadow: 0 0 0 0 rgb(242 200 107 / 0);
+    }
+  }
+  @keyframes turn-in {
+    0% {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.92);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+:root {
+  /* Felt alternatives: #1d4f7a, #7a2433, #3b3f46 */
+  --felt-from: #1f6b45;
+  --felt-to: #0c2418;
+  --wood-from: #7a5532;
+  --wood-to: #5d3f24;
+  --tile-from: #fbf7ee;
+  --tile-to: #efe7d4;
+  --tile-edge: #cbbf9f;
+  --tile-radius: 8px;
+}
+
+html,
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.felt {
+  background: radial-gradient(ellipse at 50% 30%, var(--felt-from), var(--felt-to));
+}
+
+.wood {
+  background: linear-gradient(180deg, var(--wood-from), var(--wood-to));
+}
+
+.tile {
+  width: var(--tile-w, 46px);
+  height: var(--tile-h, 64px);
+  font-size: var(--tile-font, 27px);
+  border-radius: var(--tile-radius);
+  background: linear-gradient(180deg, var(--tile-from), var(--tile-to));
+  box-shadow:
+    0 3px 0 var(--tile-edge),
+    0 6px 12px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-tile);
+  font-weight: 700;
+  /* Press-and-hold drags a tile: no iOS callout or text selection while holding. */
+  -webkit-touch-callout: none;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+/* The "New set" drop target: a little wider than a tile, as tall as a set. */
+.new-set {
+  width: calc(var(--tile-w, 46px) * 1.6);
+  height: calc(var(--tile-h, 64px) + 12px);
+}
+
+/* A tile that has just arrived on the table drops into place. */
+.tile[data-entering="true"] {
+  animation: tile-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+@keyframes tile-in {
+  0% {
+    opacity: 0.4;
+    transform: translateY(-14px) scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile[data-entering="true"] {
+    animation: none;
+  }
+}
+
+.tile[data-selected="true"] {
+  transform: translateY(-10px);
+  outline: 3px solid var(--color-gold);
+  box-shadow:
+    0 3px 0 var(--tile-edge),
+    0 14px 22px rgba(0, 0, 0, 0.45);
+}
+
+/*
+ * Phones and small tablets are landscape only (the game screen shows a "turn sideways"
+ * prompt in portrait). Their height is tight, so tiles are capped at the smallest step.
+ */
+@media (max-width: 1023px) and (orientation: landscape) {
+  .tile {
+    width: min(var(--tile-w, 46px), 32px);
+    height: min(var(--tile-h, 64px), 46px);
+    font-size: min(var(--tile-font, 27px), 19px);
+  }
+  .tile[data-selected="true"] {
+    transform: translateY(-6px);
+  }
+  .new-set {
+    width: calc(min(var(--tile-w, 46px), 32px) * 1.6);
+    height: calc(min(var(--tile-h, 64px), 46px) + 12px);
+  }
+}

@@ -13,7 +13,7 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/stack.md`: libraries and why.
 - `docs/workflow.md`: how a change goes from spec to PR, and the gates.
 
-Current state: steps 1 (handshake test page), 2 (engine, `src/engine`) and 3 (signed move log and simulator, still against a toy stand-in for the engine).
+Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. The handshake test page is `index.html`.
 
 ## Commands
 
@@ -28,12 +28,14 @@ pnpm trace        # acceptance criteria in docs/ vs tests (see docs/workflow.md)
 pnpm verify       # pnpm check without the build; what the Stop hook runs
 pnpm dev          # http://localhost:5173 and your LAN IP (for testing on a phone)
 SIM_RUNS=300 pnpm vitest run src/net/sim   # more random schedules than the default 12
+pnpm e2e          # Playwright browser tests in e2e/ (builds first). CI runs these after pnpm check
 ```
 
 ## Layout
 
 ```
-index.html              page shell (the handshake test page for now)
+index.html              the handshake test page
+play.html               the game UI: #game/<scenario> demos, #home, #lobby, #join/<screen>, #kit (the designer's kit page)
 src/engine/             pure game rules: no DOM, runs in Node; public API in index.ts, code map in docs/engine.md
 src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   codec.ts              packs a WebRTC SDP offer/answer into a short link code
@@ -47,16 +49,28 @@ src/handshake-test/     the test page; browser-only code lives here
   rtc.ts                thin RTCPeerConnection helpers
   results.ts            result record, summary text, history
   dom.ts, format.ts, device.ts, settings.ts   small helpers
+src/ui/                 the game UI (React + Tailwind)
+  contract.ts           GameSnapshot, GameSource, Rules: everything the UI needs from engine/net. Start here
+  model/                pure, tested: tile decoding, the in-turn arrangement reducer, labels, layout, derive
+  mock/                 fake GameSource, stand-in Rules, demo scenarios. Replace with the engine + log later
+  store.ts              Zustand store: snapshot + arrangement + actions
+  components/           presentational: plain props, no game logic, no store access
+  screens/              GameScreen (maps store → props), ResultScreen, join/ (joining screens), lobby/ (Home, Lobby)
+  theme.css             design tokens; the one file to restyle colours and tile shape
+src/kit/                the kit page: every component in every state, fake data
+src/app/                play.html entry and hash routes
+e2e/                    Playwright tests for acceptance criteria that need a browser
 docs/                   design docs and mockup
 .github/workflows/      CI: `pnpm check`, then deploy dist/ to GitHub Pages from main
 ```
 
-Planned (from `docs/stack.md`): `src/net/` (log, validation, fork choice, transports; imports engine only), `src/ui/` (React components with plain props, no game logic).
+The workflow (spec, then tests, then code) is in `docs/workflow.md`. Screen behaviour that needs a browser gets a Playwright test in `e2e/`.
 
 ## Rules
 
 - **Pure core, thin shell.** Game rules, the log and codecs go in `src/engine` or `src/net` and must not touch the DOM, `window`, `localStorage` or WebRTC, so they run in Node and can be tested deterministically. Browser APIs stay in the page or UI layer.
 - **The engine imports nothing from net or ui.** Changing rules or the state format changes `stateHash`: bump `ENGINE_VERSION` in `src/engine/hash.ts` and update the fixed vectors.
+- **UI components take plain props.** Logic goes in `src/ui/model` (pure, tested); components only render. New component or state? Add it to the kit page too.
 - **Every pure module has a `*.test.ts` beside it.** Tests must be fast and deterministic: no network, no real clocks or randomness (inject them).
 - **Strict TypeScript.** No `any` in `src/engine` or `src/net`. Validate anything that comes from another peer or a link before using it.
 - **Small modules,** one job each. Prefer a new file over growing one past ~300 lines.
