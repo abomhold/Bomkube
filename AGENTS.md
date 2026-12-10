@@ -11,48 +11,78 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/net.md`: signed move log, fork choice, votes, transports (option B, no relay, is the working assumption).
 - `docs/ui.md`: screens, layout, joining flow, visual tokens.
 - `docs/stack.md`: libraries and why.
+- `docs/demo.md`: the local game (the playable demo): setup, bots, pass-and-play, saving.
+- `docs/workflow.md`: how a change goes from spec to PR, and the gates.
 
-Current state: step 1 of the build order, the WebRTC handshake test page. No engine or log yet.
+Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. `play.html` opens a playable local game (engine + UI on one device, bots and pass-and-play; `docs/demo.md`). The log still runs against a toy stand-in for the engine, and nothing but the handshake test page (`index.html`) talks between devices yet.
 
 ## Commands
 
 ```sh
 pnpm install
 pnpm check        # lint + typecheck + tests + build. Run before every commit; CI runs the same.
-pnpm test         # Vitest, ~1 s, Node environment
+pnpm test         # Vitest, ~5 s (mostly the simulator), Node environment
 pnpm test:watch
 pnpm typecheck
 pnpm fix          # Biome: format and auto-fix lint
+pnpm trace        # acceptance criteria in docs/ vs tests (see docs/workflow.md)
+pnpm verify       # pnpm check without the build; what the Stop hook runs
 pnpm dev          # http://localhost:5173 and your LAN IP (for testing on a phone)
+SIM_RUNS=300 pnpm vitest run src/net/sim   # more random schedules than the default 12
+pnpm e2e          # Playwright browser tests in e2e/ (builds first). CI runs these after pnpm check
 ```
 
 ## Layout
 
 ```
-index.html              page shell (the handshake test page for now)
+index.html              the handshake test page
+play.html               the game: a local game by default (#play), plus #game/<scenario> mock demos, #home, #lobby, #join/<screen>, #kit (the designer's kit page)
+src/engine/             pure game rules: no DOM, runs in Node; public API in index.ts, code map in docs/engine.md
 src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   codec.ts              packs a WebRTC SDP offer/answer into a short link code
-  codec.test.ts
+  log/                  signed move log: events, validation, votes, fork choice
+    rules.ts            GameRules: the seam the engine plugs into
+    toy-rules.ts        stand-in game until src/engine exists
+    history.ts          one peer's copy of the game: tree of valid nodes, winning chain
+  sim/                  in-memory N-peer simulator and the net.md safety properties
 src/handshake-test/     the test page; browser-only code lives here
   main.ts               screens and the request / reply flows
   rtc.ts                thin RTCPeerConnection helpers
   results.ts            result record, summary text, history
   dom.ts, format.ts, device.ts, settings.ts   small helpers
+src/local/              the local game, pure: engine behind the UI contract (rules, game, save, source with bots and hand-over)
+src/ui/                 the game UI (React + Tailwind)
+  contract.ts           GameSnapshot, GameSource, Rules: everything the UI needs from engine/net. Start here
+  model/                pure, tested: tile decoding, the in-turn arrangement reducer, labels, layout, derive
+  mock/                 fake GameSource, stand-in Rules, demo scenarios. Replace with the engine + log later
+  store.ts              Zustand store: snapshot + arrangement + actions
+  components/           presentational: plain props, no game logic, no store access
+  screens/              GameScreen (maps store → props), ResultScreen, join/ (joining screens), lobby/ (Home, Lobby), local/ (setup, hand-over)
+  theme.css             design tokens; the one file to restyle colours and tile shape
+src/kit/                the kit page: every component in every state, fake data
+src/app/                play.html entry and hash routes; LocalPlay.tsx joins src/local to storage, timers and randomness
+e2e/                    Playwright tests for acceptance criteria that need a browser
 docs/                   design docs and mockup
 .github/workflows/      CI: `pnpm check`, then deploy dist/ to GitHub Pages from main
 ```
 
-Planned (from `docs/stack.md`): `src/engine/` (pure rules, imports nothing from net or ui), `src/net/` (log, validation, fork choice, transports; imports engine only), `src/ui/` (React components with plain props, no game logic).
+The workflow (spec, then tests, then code) is in `docs/workflow.md`. Screen behaviour that needs a browser gets a Playwright test in `e2e/`.
 
 ## Rules
 
 - **Pure core, thin shell.** Game rules, the log and codecs go in `src/engine` or `src/net` and must not touch the DOM, `window`, `localStorage` or WebRTC, so they run in Node and can be tested deterministically. Browser APIs stay in the page or UI layer.
+- **The engine imports nothing from net or ui.** Changing rules or the state format changes `stateHash`: bump `ENGINE_VERSION` in `src/engine/hash.ts` and update the fixed vectors.
+- **UI components take plain props.** Logic goes in `src/ui/model` (pure, tested); components only render. New component or state? Add it to the kit page too.
 - **Every pure module has a `*.test.ts` beside it.** Tests must be fast and deterministic: no network, no real clocks or randomness (inject them).
 - **Strict TypeScript.** No `any` in `src/engine` or `src/net`. Validate anything that comes from another peer or a link before using it.
 - **Small modules,** one job each. Prefer a new file over growing one past ~300 lines.
 - **Follow the docs.** If code needs to differ from `docs/`, change the doc in the same commit and say why in the message.
 - **Dependencies:** check the current version on npm before adding one, pin exact versions, and prefer browser built-ins (WebCrypto, CompressionStream, BroadcastChannel).
 - **Style:** Biome decides (2 spaces, single quotes, no semicolons, 120 columns). Run `pnpm fix`.
+
+## Workflow
+
+Spec first, then tests, then code, in one PR: see `docs/workflow.md` for the stages, acceptance criteria IDs (`AC-ENG-7`), gates and gate log. `pnpm trace` checks that criteria and tests agree. In Claude Code, `/feature <change>` runs the stages with the agents in `.claude/agents/` (spec-writer, test-writer, implementer, spec-reviewer); hooks in `.claude/settings.json` format edits and run `pnpm verify` (`pnpm check` without the build) before a turn ends.
 
 ## Testing the handshake page on real devices
 
