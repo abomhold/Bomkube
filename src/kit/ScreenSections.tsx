@@ -34,7 +34,7 @@ export function ScreenSections() {
       >
         <div className="flex gap-5 overflow-x-auto pb-4">
           {SCENARIOS.map((s) => (
-            <PhoneFrame key={s.id} hash={`#game/${s.id}`} label={s.title} />
+            <PhoneFrame key={s.id} hash={`#game/${s.id}`} label={s.title} landscape />
           ))}
         </div>
       </Section>

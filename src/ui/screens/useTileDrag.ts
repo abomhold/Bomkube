@@ -1,4 +1,4 @@
-import { type DragEndEvent, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { type DragEndEvent, MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { useState } from 'react'
 import type { TileId } from '../contract'
 import { locate, type Place } from '../model/arrangement'
@@ -9,8 +9,12 @@ const tileOf = (id: string | number) => Number(String(id).slice('tile:'.length))
 /** Drag-and-drop wiring for the game screen: maps a drop target to a Place in the arrangement. */
 export function useTileDrag(state: GameState) {
   const [dragging, setDragging] = useState<TileId | null>(null)
-  // A short distance before a drag starts, so taps still select.
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  // Mouse: a short distance before a drag starts, so clicks still select.
+  // Touch: press and hold to drag, so a swipe that starts on a tile still scrolls the table or rack.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
+  )
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setDragging(null)

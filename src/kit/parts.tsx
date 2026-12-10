@@ -33,19 +33,26 @@ export function Example({ label, children, className }: { label: string; childre
 }
 
 /** A whole screen in a phone-sized frame, plus a link to open it full size. */
-export function PhoneFrame({ hash, label }: { hash: string; label: string }) {
+export function PhoneFrame({ hash, label, landscape }: { hash: string; label: string; landscape?: boolean }) {
   return (
-    <figure className="w-[300px] shrink-0">
+    <figure className={landscape ? 'w-[430px] shrink-0' : 'w-[300px] shrink-0'}>
       <figcaption className="mb-2 flex justify-between text-xs font-bold uppercase tracking-wider text-muted">
         {label}
         <a href={hash} target="_blank" rel="noreferrer" className="text-gold normal-case">
           Open ↗
         </a>
       </figcaption>
-      <div className="h-[600px] w-[300px] overflow-hidden rounded-[28px] border-4 border-line-strong bg-page">
-        {/* 375 px wide inside, scaled to fit the 300 px frame */}
-        <iframe title={label} src={hash} loading="lazy" className="h-[750px] w-[375px] origin-top-left scale-[0.8]" />
-      </div>
+      {landscape ? (
+        <div className="h-[203px] w-[430px] overflow-hidden rounded-[20px] border-4 border-line-strong bg-page">
+          {/* The game is landscape only on phones: 844 x 390 inside, scaled to half */}
+          <iframe title={label} src={hash} loading="lazy" className="h-[390px] w-[844px] origin-top-left scale-[0.5]" />
+        </div>
+      ) : (
+        <div className="h-[600px] w-[300px] overflow-hidden rounded-[28px] border-4 border-line-strong bg-page">
+          {/* 375 px wide inside, scaled to fit the 300 px frame */}
+          <iframe title={label} src={hash} loading="lazy" className="h-[750px] w-[375px] origin-top-left scale-[0.8]" />
+        </div>
+      )}
     </figure>
   )
 }

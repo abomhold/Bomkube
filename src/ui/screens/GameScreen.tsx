@@ -54,6 +54,7 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
   const nobodyOnline = snap.sync.peers.every((p) => p.state === 'lost')
   const chatSeen = tab === 'chat' ? snap.chat.length : seen
   if (chatSeen !== seen) setSeen(chatSeen)
+  const history = <HistoryTable rows={historyRows(snap, nameOf)} viewing={s.viewing} onView={s.view} />
   const left = snap.turn.deadline === null ? null : snap.turn.deadline - now
 
   return (
@@ -68,7 +69,7 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
         <div className="h-full lg:hidden">
           <MobileTabs tab={tab} unread={unreadCount(snap.chat, snap.you, seen)} onTab={setTab} />
         </div>
-        {tab === 'chat' && (
+        {mode !== 'wide' && tab === 'chat' && (
           <section aria-label="Chat" className="col-span-2 flex min-h-0 flex-col bg-sidebar p-3 lg:hidden">
             <ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />
           </section>
@@ -146,16 +147,17 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
           )}
         >
           <Scoreboard rows={scoreRows(snap, now)} compact={mode === 'phone' || compactPlayers(snap.players.length)} />
-          <div className="hidden min-h-0 flex-1 flex-col lg:flex">
-            <SidePanel
-              chat={<ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />}
-              history={<HistoryTable rows={historyRows(snap, nameOf)} viewing={s.viewing} onView={s.view} />}
-            />
-          </div>
-          <section aria-label="History" className="lg:hidden">
-            <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">History</h2>
-            <HistoryTable rows={historyRows(snap, nameOf)} viewing={s.viewing} onView={s.view} />
-          </section>
+          {/* One copy of each panel: wide screens tab between chat and history; phones show history here. */}
+          {mode === 'wide' ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <SidePanel chat={<ChatPanel messages={chatLines(snap, nameOf)} onSend={s.chat} />} history={history} />
+            </div>
+          ) : (
+            <section aria-label="History">
+              <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">History</h2>
+              {history}
+            </section>
+          )}
         </aside>
       </div>
       {mode === 'rotate' && <RotatePrompt />}

@@ -6,11 +6,13 @@ import type { GameSnapshot, GameSource, Rules, TileId } from './contract'
 import {
   type Arrangement,
   applyDraft,
+  isDirty,
   locate,
   moveTile,
   type Place,
   rebase,
   reset,
+  sameSets,
   select,
   setRackOrder,
   startArrangement,
@@ -57,7 +59,8 @@ export function createGameStore(source: GameSource, rules: Rules, opts: StoreOpt
   if (opts.selected !== undefined) arr0 = select(arr0, opts.selected)
 
   const store = createStore<GameState>()((set, get) => {
-    const canEdit = () => derive(get().snap, get().arr, rules).yourTurn
+    // The table can be edited on your turn, and not while looking at an earlier turn.
+    const canEdit = () => get().viewing === null && derive(get().snap, get().arr, rules).yourTurn
     const update = (fn: (a: Arrangement) => Arrangement) => set({ arr: fn(get().arr) })
     const placeSelected = (place: Place) => {
       const { arr } = get()
@@ -79,8 +82,11 @@ export function createGameStore(source: GameSource, rules: Rules, opts: StoreOpt
         if (arr.selected === null || arr.selected === id || !target) return update((a) => select(a, id))
         const offset = side === 'after' ? 1 : 0
         if (target.in === 'set') placeSelected({ to: 'set', set: target.set, index: target.index + offset })
-        else if (locate(arr, arr.selected)?.in === 'set') placeSelected({ to: 'rack', index: target.index + offset })
-        else update((a) => select(a, id))
+        else if (locate(arr, arr.selected)?.in === 'set') {
+          placeSelected({ to: 'rack', index: target.index + offset })
+          // Refused (a tile that was already on the table can't come back): select what was tapped instead.
+          if (get().arr === arr) update((a) => select(a, id))
+        } else update((a) => select(a, id))
       },
       tapSet(i) {
         const t = get().arr.table[i]
@@ -123,12 +129,12 @@ export function createGameStore(source: GameSource, rules: Rules, opts: StoreOpt
   source.subscribe(() => {
     const snap = source.getSnapshot()
     const { arr } = store.getState()
-    const same = (x: TileId[][], y: TileId[][]) => JSON.stringify(x) === JSON.stringify(y)
-    const baseChanged = !same(snap.table, arr.base.table) || snap.rack.join() !== arr.base.rack.join()
+    const baseChanged =
+      JSON.stringify(snap.table) !== JSON.stringify(arr.base.table) || snap.rack.join() !== arr.base.rack.join()
     if (!baseChanged) return store.setState({ snap })
-    // Our own move landing is not a surprise; anything else that moves the table under us is.
-    const ownMove = same(snap.table, arr.table)
-    const surprised = !ownMove && !same(arr.table, arr.base.table)
+    // Our own move landing is not a surprise (the source may reorder its sets); anything else
+    // that moves the table under an arrangement in progress is.
+    const surprised = !sameSets(snap.table, arr.table) && isDirty(arr)
     store.setState({ snap, arr: rebase(arr, snap.table, snap.rack), rebased: store.getState().rebased || surprised })
   })
 

@@ -108,8 +108,14 @@ export function setRackOrder(a: Arrangement, order: TileId[]): Arrangement {
  */
 export function rebase(a: Arrangement, table: TileId[][], rack: TileId[]): Arrangement {
   const placed = placedThisTurn(a)
-  const preferred = [...a.rack, ...[...placed]]
-  return { ...startArrangement(table, keepOrder(preferred, rack)), base: { table: table.map((s) => [...s]), rack } }
+  const preferred = [...a.rack, ...placed]
+  // A selected rack tile stays selected: other players' moves shouldn't interrupt what you're doing.
+  const selected = a.selected !== null && rack.includes(a.selected) && a.rack.includes(a.selected) ? a.selected : null
+  return {
+    ...startArrangement(table, keepOrder(preferred, rack)),
+    base: { table: table.map((s) => [...s]), rack },
+    selected,
+  }
 }
 
 /** Tiles the player has moved from their rack onto the table this turn. */
@@ -160,4 +166,17 @@ export function applyDraft(a: Arrangement, draft: TileId[][]): Arrangement {
     for (const id of rest) out = moveTile(out, id, { to: 'set', set: at, index: out.table[at]!.length }, true)
   }
   return out
+}
+
+/**
+ * True if two tables hold the same sets, ignoring the order of sets and of tiles within a set.
+ * The engine stores sets in canonical order, so a move we sent comes back rearranged.
+ */
+export function sameSets(x: TileId[][], y: TileId[][]): boolean {
+  const key = (t: TileId[][]) =>
+    t
+      .map((s) => [...s].sort((a, b) => a - b).join(','))
+      .sort()
+      .join('|')
+  return x.length === y.length && key(x) === key(y)
 }

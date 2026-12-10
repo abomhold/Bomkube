@@ -125,6 +125,7 @@ These are new since the mockup. Each one maps to something in net.md.
 | Joining | Full screen | Progress: connecting to relays, loading the game, verifying |
 
 - **Local validation is instant.** The client runs the engine on the player's arrangement and marks invalid sets as they build, without waiting on the network. Every other peer runs the same check, so a move the client accepts will be accepted everywhere.
+- **Our own move coming back is not a surprise.** The engine stores sets in canonical order, so the table we sent can return rearranged; compare tables ignoring order before showing "the table changed".
 - **Rebasing a turn:** if the table changes under a player who is mid-arrangement (their turn arrived late, or the history changed), keep their rack arrangement, reset the table to the new state, and say so.
 - **Notifications:** a browser notification and a sound when it becomes your turn, if the tab is open or in the background. A closed tab can't be notified; see net.md.
 
@@ -154,7 +155,7 @@ For the no-relay option in net.md, players pass two links by hand. The aim is th
 The game is a log, so these cost almost nothing:
 
 - A History tab beside Chat (on phones, under the scoreboard): a table with one row per turn. See "Scoreboard and history table".
-- Tapping a row shows the table at that point.
+- Tapping a row shows the table at that point. That view is read-only: taps and drops do nothing to the live table until "Back to now".
 - Replay from the result screen.
 
 ## Scoreboard and history table
@@ -224,6 +225,9 @@ Red and orange are close in lightness and hard to tell apart for colour-blind pl
 ## Interaction
 
 - Drag-and-drop, plus tap-to-select then tap-to-place for phones and keyboard users.
+- On touch screens a drag starts with a press-and-hold (about 0.2 s), so a swipe that begins on a tile scrolls the table or rack instead of moving the tile. With a mouse a drag starts after a few pixels.
+- Tapping a tile while another is selected places the selected tile next to it. If that isn't allowed (a tile that started the turn on the table can't go back to the rack), the tapped tile becomes the selection.
+- A selected rack tile stays selected when other players move.
 - Drop a tile on empty table space to start a new set.
 - A joker's place in a run decides what it stands for, so runs keep the order the player gives them; groups auto-sort.
 - Sounds on tile placement, valid and invalid sets, your turn, and a win.

@@ -1,5 +1,5 @@
 import { SendHorizontal } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { avatarColour } from './Avatar'
 
 export interface ChatLine {
@@ -17,6 +17,12 @@ export interface ChatPanelProps {
 
 export function ChatPanel({ messages, quick = ['Nice!', 'Hurry up', 'GG'], onSend }: ChatPanelProps) {
   const [draft, setDraft] = useState('')
+  const list = useRef<HTMLUListElement>(null)
+  const count = messages.length
+  // Keep the newest message in view.
+  useEffect(() => {
+    if (count > 0) list.current?.scrollTo({ top: list.current.scrollHeight })
+  }, [count])
   const send = (text: string) => {
     if (!text.trim()) return
     onSend?.(text)
@@ -24,7 +30,7 @@ export function ChatPanel({ messages, quick = ['Nice!', 'Hurry up', 'GG'], onSen
   }
   return (
     <>
-      <ul className="min-h-[120px] flex-1 space-y-3 overflow-y-auto">
+      <ul ref={list} className="min-h-[120px] flex-1 space-y-3 overflow-y-auto">
         {messages.map((m) => (
           <li key={m.id}>
             <p className="text-xs font-bold" style={{ color: avatarColour(m.seat) }}>

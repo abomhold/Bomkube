@@ -19,7 +19,7 @@ export function Tile({ face, selected, faded, style, ...rest }: TileProps) {
       aria-label={label}
       aria-pressed={selected}
       data-selected={selected ? 'true' : undefined}
-      className="tile relative flex shrink-0 cursor-pointer touch-none select-none flex-col items-center justify-center leading-none"
+      className="tile relative flex shrink-0 cursor-pointer touch-manipulation select-none flex-col items-center justify-center leading-none"
       style={{ opacity: faded ? 0.4 : 1, ...style } as CSSProperties}
       {...rest}
     >

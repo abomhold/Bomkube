@@ -66,6 +66,8 @@ body {
     0 6px 12px rgba(0, 0, 0, 0.35);
   font-family: var(--font-tile);
   font-weight: 700;
+  /* Press-and-hold drags a tile: no iOS callout or text selection while holding. */
+  -webkit-touch-callout: none;
   transition:
     transform 120ms ease,
     box-shadow 120ms ease;
