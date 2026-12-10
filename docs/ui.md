@@ -116,7 +116,7 @@ These are new since the mockup. Each one maps to something in net.md.
 | Player presence | Players list | Online, away, or "last seen 3 h ago" |
 | Has seen the turn | Current player's row | "Thinking" once they've received the turn; "Hasn't seen it yet" before |
 | My move, sending | Table | Faint overlay until at least one relay accepts it |
-| My move, settled | History | A tick once the next player has built on it |
+| My move, settled | History | A tick once a majority of seats has built on it. The next player building on it isn't enough: net.md ("Simulator findings") shows a split can undo such a move |
 | Skip vote | Banner | "Maya's time is up. Skip her turn?" with the vote count (3 of 6). Auto-votes by default; can be set to ask |
 | My turn was skipped | Banner | "Your turn was skipped while you were away. You drew a tile." |
 | History changed | Banner | "The game caught up with moves you hadn't received", and the table animates to the new state. Rare |

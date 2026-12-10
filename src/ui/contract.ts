@@ -75,7 +75,10 @@ export interface HistoryEntry {
   turnNo: number
   seat: Seat
   action: HistoryAction
-  /** True once the next player has built on it (net.md). */
+  /**
+   * True once a majority of seats has built on it (net.md, "Simulator findings": the next player
+   * building on it isn't enough, a split can still undo it).
+   */
   settled: boolean
   /** Set when the player signed two different moves for this turn. */
   conflict: boolean
