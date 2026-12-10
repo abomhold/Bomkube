@@ -1,0 +1,32 @@
+name: Spec link
+
+# docs/workflow.md "Gates": a PR that changes src/ must link the spec it implements.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  spec-link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the PR description links docs/
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          files=$(gh api "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename')
+          if ! grep -q '^src/' <<<"$files"; then
+            echo "No src/ changes; nothing to check."
+            exit 0
+          fi
+          if grep -Eq 'docs/[A-Za-z0-9_./-]+\.md' <<<"$BODY"; then
+            echo "Spec linked."
+          else
+            echo "::error::This PR changes src/ but its description links no docs/*.md spec section. See docs/workflow.md."
+            exit 1
+          fi
