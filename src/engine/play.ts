@@ -1,7 +1,7 @@
 // Validating a `play` move. See docs/engine.md ("Validating a play").
 
 import { checkStrictJoker } from './jokers'
-import { canonicalTable, setKey } from './table'
+import { canonicalTable, tilesKey } from './table'
 import { isTile } from './tiles'
 import { type Config, fail, type Outcome, ok, type TileId } from './types'
 
@@ -67,18 +67,19 @@ export function validatePlay(input: PlayInput, proposed: unknown): Outcome<PlayO
   if ('invalid' in canon) return fail('invalid-set', `set ${canon.invalid} is not a valid group or run`)
 
   // 3. Opening meld: old sets untouched, new sets worth enough.
-  // Tile IDs are unique, so a set's key appears at most once on a table.
+  // Sets are compared as sets of IDs (unique on a table), so a joker set re-sent with its jokers
+  // in another position still counts as the same, untouched set.
   // openingPoints 0 turns the opening rule off: every player may rearrange the table from their first play.
   if (!opened && c.openingPoints > 0) {
-    const newKeys = new Set(canon.table.map(setKey))
-    const oldKeys = new Set(oldTable.map(setKey))
+    const newKeys = new Set(canon.table.map(tilesKey))
+    const oldKeys = new Set(oldTable.map(tilesKey))
     for (const key of oldKeys) {
       if (!newKeys.has(key))
         return fail('opening-touches-table', 'the opening meld cannot change sets already on the table')
     }
     let points = 0
     canon.table.forEach((set, i) => {
-      if (!oldKeys.has(setKey(set))) points += canon.points[i]!
+      if (!oldKeys.has(tilesKey(set))) points += canon.points[i]!
     })
     if (points < c.openingPoints) {
       return fail('opening-too-low', `opening meld is worth ${points}, needs ${c.openingPoints}`)

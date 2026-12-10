@@ -16,6 +16,13 @@ export function compareSets(a: readonly TileId[], b: readonly TileId[]): number 
 /** A string that is equal for two sets exactly when they hold the same tiles in the same order. */
 export const setKey = (set: readonly TileId[]): string => set.join(',')
 
+/** A string that is equal for two sets exactly when they hold the same tiles, in any order. */
+export const tilesKey = (set: readonly TileId[]): string =>
+  set
+    .slice()
+    .sort((a, b) => a - b)
+    .join(',')
+
 export interface CanonicalTable {
   table: TileId[][]
   /** Points of each set in `table`, same order. */
