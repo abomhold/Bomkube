@@ -56,7 +56,7 @@ Text in existing docs without IDs is still the spec; add IDs to a section the ne
 | Spec review | `spec-reviewer` agent | Reports critical gaps (advisory: an agent, not a script) |
 | Owner review | GitHub | The owner says no |
 
-Two Claude Code hooks in `.claude/settings.json` make the local loop deterministic: every edited TypeScript file is formatted with Biome, and an agent can't finish a turn with changed code while `pnpm check` fails (it gets the failure back, once per turn).
+Two Claude Code hooks in `.claude/settings.json` make the local loop deterministic: every edited TypeScript file is formatted with Biome, and an agent can't finish a turn with changed code while `pnpm verify` (lint, types, tests, trace; no build) fails. It gets the failure back, once per turn. The build is left to `pnpm check` and CI so the hook stays fast as the app grows.
 
 ## Gate log
 

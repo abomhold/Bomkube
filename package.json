@@ -13,7 +13,8 @@
     "lint": "biome check .",
     "fix": "biome check --write .",
     "trace": "node tools/trace/cli.ts",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm trace && pnpm build"
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm trace",
+    "check": "pnpm verify && pnpm build"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

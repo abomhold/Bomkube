@@ -25,6 +25,7 @@ pnpm test:watch
 pnpm typecheck
 pnpm fix          # Biome: format and auto-fix lint
 pnpm trace        # acceptance criteria in docs/ vs tests (see docs/workflow.md)
+pnpm verify       # pnpm check without the build; what the Stop hook runs
 pnpm dev          # http://localhost:5173 and your LAN IP (for testing on a phone)
 ```
 
@@ -58,7 +59,7 @@ Planned (from `docs/stack.md`): `src/engine/` (pure rules, imports nothing from 
 
 ## Workflow
 
-Spec first, then tests, then code, in one PR: see `docs/workflow.md` for the stages, acceptance criteria IDs (`AC-ENG-7`), gates and gate log. `pnpm trace` checks that criteria and tests agree. In Claude Code, `/feature <change>` runs the stages with the agents in `.claude/agents/` (spec-writer, test-writer, implementer, spec-reviewer); hooks in `.claude/settings.json` format edits and run `pnpm check` before a turn ends.
+Spec first, then tests, then code, in one PR: see `docs/workflow.md` for the stages, acceptance criteria IDs (`AC-ENG-7`), gates and gate log. `pnpm trace` checks that criteria and tests agree. In Claude Code, `/feature <change>` runs the stages with the agents in `.claude/agents/` (spec-writer, test-writer, implementer, spec-reviewer); hooks in `.claude/settings.json` format edits and run `pnpm verify` (`pnpm check` without the build) before a turn ends.
 
 ## Testing the handshake page on real devices
 
