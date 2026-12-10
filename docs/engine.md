@@ -141,7 +141,7 @@ Accepted only if all of these hold:
    - `added = newTable - oldTable` is non-empty and a subset of the player's rack.
 2. **Every set is valid** (next section).
 3. **Opening meld**, if the player hasn't opened and `openingPoints > 0`:
-   - Every old set is still present unchanged. The official rule forbids using table tiles in the opening.
+   - Every old set is still present with the same tiles. Sets are compared as sets of tile IDs, not by order, so re-sending a joker set with its jokers in another position (which reads as a different run) still counts as untouched. The official rule forbids using table tiles in the opening.
    - The new sets total at least `openingPoints`. A joker counts as the tile it stands for.
    - Then `opened = true`.
 4. **Win:** if the derived rack is empty, the game ends.
