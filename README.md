@@ -9,10 +9,11 @@ This repo currently holds **step 1** of the plan: a test page for the no-relay h
 
 ## The game UI (work in progress)
 
-`play.html` is the game screen from the mockup, built in React and Tailwind and driven by fake data until the engine exists. Live at **https://abomhold.github.io/Bomkube/play.html** once merged.
+`play.html` is the game. It opens a **local game** on the real engine: you against bots, or several people passing one device round (`docs/demo.md`). Playing between devices is not wired in yet. Live at **https://abomhold.github.io/Bomkube/play.html** once merged.
 
+- `play.html` (or `#play`): set up and play a local game. It is saved on the device after every move.
 - `play.html#kit`: every component in every state. Made for opening on a phone.
-- `play.html#game/mockup`, `#game/ten`, `#game/mail`, `#game/six`: playable demos. Drag tiles, or tap a tile and then tap where it goes.
+- `play.html#game/mockup`, `#game/ten`, `#game/mail`, `#game/six`: mock scenarios with fake data (network states the local game can't show). Drag tiles, or tap a tile and then tap where it goes.
 - `play.html#join/ask` (and `waiting`, `let-in`, `connected`, `joining`, `failed`, …): the joining screens.
 - `play.html#home`, `#lobby` (and `#lobby/guest`), `#game/over`: home, the lobby and the result screen, with fake data.
 

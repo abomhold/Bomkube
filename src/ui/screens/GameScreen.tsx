@@ -17,7 +17,7 @@ import { Tile } from '../components/Tile'
 import { useNow, useScreenMode } from '../hooks'
 import { unreadCount } from '../model/chat'
 import { derive } from '../model/derive'
-import { doneHint, openingLine, turnPill, waitingLine } from '../model/labels'
+import { doneHint, nobodyOnline, openingLine, turnPill, waitingLine } from '../model/labels'
 import { compactPlayers, tileSizeFor } from '../model/layout'
 import { rankScores, reasonText } from '../model/result'
 import { roomTag } from '../model/room'
@@ -29,7 +29,17 @@ import { useTileDrag } from './useTileDrag'
 import { chatLines, historyRows, scoreRows, setViews } from './view'
 
 /** The game screen (docs/ui.md, "Game screen layout"). Maps store state to component props. */
-export function GameScreen({ store }: { store: StoreApi<GameState> }) {
+export function GameScreen({
+  store,
+  onLeave,
+  onRematch,
+}: {
+  store: StoreApi<GameState>
+  /** Shows a Leave button in the header. */
+  onLeave?: () => void
+  /** Makes Rematch on the result work. */
+  onRematch?: () => void
+}) {
   const s = useStore(store)
   const now = useNow()
   const { dragging, ...dnd } = useTileDrag(s)
@@ -53,6 +63,8 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
         reason={reasonText(snap.result.reason, winner)}
         rows={rankScores(snap.result, nameOf)}
         you={snap.you}
+        onRematch={onRematch}
+        onLeave={onLeave}
       />
     )
   }
@@ -67,7 +79,6 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
     : setViews(snap.deck, rules, d.sets)
   const tilesOnTable = (viewing?.table ?? arr.table).reduce((n, x) => n + x.length, 0)
 
-  const nobodyOnline = snap.sync.peers.every((p) => p.state === 'lost')
   const chatSeen = tab === 'chat' ? snap.chat.length : seen
   if (chatSeen !== seen) setSeen(chatSeen)
   const history = <HistoryTable rows={historyRows(snap, nameOf)} viewing={s.viewing} onView={s.view} />
@@ -101,6 +112,7 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
             turn={turnPill(snap.turn, snap.you, turnName, snap.pace, now)}
             yourTurn={snap.turn.seat === snap.you}
             urgent={left !== null && left < 15_000 && left > 0}
+            onLeave={onLeave}
           />
           <Notices
             notices={snap.notices}
@@ -149,7 +161,7 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
               canDraw={d.yourTurn}
               canDone={d.play.ok}
               hint={doneHint(d.play, d.dirty)}
-              doneLabel={nobodyOnline ? 'Send your move' : 'Done'}
+              doneLabel={nobodyOnline(snap.sync) ? 'Send your move' : 'Done'}
               onUndo={s.undo}
               onReset={s.reset}
               onDraw={s.drawAndPass}

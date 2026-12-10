@@ -33,6 +33,7 @@ export function ScreenSections() {
         note="Home, the lobby (as the room's creator and as someone who joined) and the result. Fake data; Start and the settings work."
       >
         <div className="flex gap-5 overflow-x-auto pb-4">
+          <PhoneFrame hash="#play" label="Local game setup (real)" />
           <PhoneFrame hash="#home" label="Home" />
           <PhoneFrame hash="#lobby" label="Lobby (creator)" />
           <PhoneFrame hash="#lobby/guest" label="Lobby (joined)" />

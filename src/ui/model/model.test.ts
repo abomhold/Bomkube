@@ -5,6 +5,7 @@ import {
   clock,
   doneHint,
   historyLine,
+  nobodyOnline,
   noticeText,
   openingLine,
   playerStatus,
@@ -144,5 +145,21 @@ describe('roomTag', () => {
     expect(a).toEqual(roomTag('s3cr3t-link-key'))
     expect(a.code).toMatch(/^[2-9A-HJKMNP-Z]{4}$/)
     expect(roomTag('other').code).not.toBe(a.code)
+  })
+})
+
+describe('nobodyOnline', () => {
+  it('AC-DEMO-13: true only when there is at least one peer and all of them are lost', () => {
+    expect(nobodyOnline({ state: 'synced', peers: [] })).toBe(false)
+    expect(nobodyOnline({ state: 'offline', peers: [{ name: 'Maya', state: 'lost' }] })).toBe(true)
+    expect(
+      nobodyOnline({
+        state: 'synced',
+        peers: [
+          { name: 'Maya', state: 'lost' },
+          { name: 'Sam', state: 'connected' },
+        ],
+      }),
+    ).toBe(false)
   })
 })

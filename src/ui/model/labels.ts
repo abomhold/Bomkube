@@ -29,6 +29,11 @@ export function syncLabel(sync: Sync): { text: string; tone: 'ok' | 'busy' | 'ba
   }
 }
 
+/** Every peer we know of is unreachable. False with no peers at all (a local game): there is nobody to lose. */
+export function nobodyOnline(sync: Sync): boolean {
+  return sync.peers.length > 0 && sync.peers.every((p) => p.state === 'lost')
+}
+
 export function peerLabel(state: Sync['peers'][number]['state']): string {
   return { connected: 'Connected', connecting: 'Connecting…', lost: 'Lost' }[state]
 }

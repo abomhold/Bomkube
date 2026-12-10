@@ -44,7 +44,7 @@ Opened at `play.html` (no fragment) or `play.html#play`.
 
 ### Ending
 
-- The result screen comes from the engine's result. Rematch deals a new game with the same seats and rules and a new seed.
+- The result screen comes from the engine's result. Rematch deals a new game with the same seats and rules and a new seed. "New game" goes back to setup (it takes the place of Replay, which a local game doesn't have).
 
 ### The game screen in a local game
 

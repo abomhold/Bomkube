@@ -11,9 +11,10 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/net.md`: signed move log, fork choice, votes, transports (option B, no relay, is the working assumption).
 - `docs/ui.md`: screens, layout, joining flow, visual tokens.
 - `docs/stack.md`: libraries and why.
+- `docs/demo.md`: the local game (the playable demo): setup, bots, pass-and-play, saving.
 - `docs/workflow.md`: how a change goes from spec to PR, and the gates.
 
-Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. The handshake test page is `index.html`.
+Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. `play.html` opens a playable local game (engine + UI on one device, bots and pass-and-play; `docs/demo.md`). The log still runs against a toy stand-in for the engine, and nothing but the handshake test page (`index.html`) talks between devices yet.
 
 ## Commands
 
@@ -35,7 +36,7 @@ pnpm e2e          # Playwright browser tests in e2e/ (builds first). CI runs the
 
 ```
 index.html              the handshake test page
-play.html               the game UI: #game/<scenario> demos, #home, #lobby, #join/<screen>, #kit (the designer's kit page)
+play.html               the game: a local game by default (#play), plus #game/<scenario> mock demos, #home, #lobby, #join/<screen>, #kit (the designer's kit page)
 src/engine/             pure game rules: no DOM, runs in Node; public API in index.ts, code map in docs/engine.md
 src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   codec.ts              packs a WebRTC SDP offer/answer into a short link code
@@ -49,16 +50,17 @@ src/handshake-test/     the test page; browser-only code lives here
   rtc.ts                thin RTCPeerConnection helpers
   results.ts            result record, summary text, history
   dom.ts, format.ts, device.ts, settings.ts   small helpers
+src/local/              the local game, pure: engine behind the UI contract (rules, game, save, source with bots and hand-over)
 src/ui/                 the game UI (React + Tailwind)
   contract.ts           GameSnapshot, GameSource, Rules: everything the UI needs from engine/net. Start here
   model/                pure, tested: tile decoding, the in-turn arrangement reducer, labels, layout, derive
   mock/                 fake GameSource, stand-in Rules, demo scenarios. Replace with the engine + log later
   store.ts              Zustand store: snapshot + arrangement + actions
   components/           presentational: plain props, no game logic, no store access
-  screens/              GameScreen (maps store → props), ResultScreen, join/ (joining screens), lobby/ (Home, Lobby)
+  screens/              GameScreen (maps store → props), ResultScreen, join/ (joining screens), lobby/ (Home, Lobby), local/ (setup, hand-over)
   theme.css             design tokens; the one file to restyle colours and tile shape
 src/kit/                the kit page: every component in every state, fake data
-src/app/                play.html entry and hash routes
+src/app/                play.html entry and hash routes; LocalPlay.tsx joins src/local to storage, timers and randomness
 e2e/                    Playwright tests for acceptance criteria that need a browser
 docs/                   design docs and mockup
 .github/workflows/      CI: `pnpm check`, then deploy dist/ to GitHub Pages from main

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { seatOnTurn } from '../engine'
 import { type LocalGame, newGame } from './game'
-import { BOT_DELAY, createLocalSource } from './source'
 import { defaultSetup, type LocalSetup } from './setup'
+import { BOT_DELAY, createLocalSource } from './source'
 import { fakeClock, seed } from './testing'
 
 const game = (setup: LocalSetup, n = 1): LocalGame => {

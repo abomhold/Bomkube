@@ -18,6 +18,8 @@ export function ResultScreen(p: {
   you: number
   onRematch?: () => void
   onReplay?: () => void
+  /** Local games: a way back to setup, in place of Replay. */
+  onLeave?: () => void
 }) {
   return (
     <JoinLayout room={p.room}>
@@ -53,9 +55,15 @@ export function ResultScreen(p: {
         <Button variant="primary" onClick={p.onRematch}>
           <RotateCcw className="size-4" aria-hidden="true" /> Rematch
         </Button>
-        <Button variant="outline" onClick={p.onReplay}>
-          <History className="size-4" aria-hidden="true" /> Replay
-        </Button>
+        {p.onLeave ? (
+          <Button variant="outline" onClick={p.onLeave}>
+            New game
+          </Button>
+        ) : (
+          <Button variant="outline" onClick={p.onReplay}>
+            <History className="size-4" aria-hidden="true" /> Replay
+          </Button>
+        )}
       </div>
     </JoinLayout>
   )

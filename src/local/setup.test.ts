@@ -7,19 +7,58 @@ const seats = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `P${i}
 describe('checkSetup', () => {
   it('AC-DEMO-1: accepts 2 to 10 seats and trims names', () => {
     for (const n of [2, 4, 10]) expect(checkSetup({ seats: seats(n), openingPoints: 30 }).ok).toBe(true)
-    const r = checkSetup({ seats: [{ name: '  Alex ', bot: false }, { name: 'Maya', bot: true }], openingPoints: 0 })
+    const r = checkSetup({
+      seats: [
+        { name: '  Alex ', bot: false },
+        { name: 'Maya', bot: true },
+      ],
+      openingPoints: 0,
+    })
     expect(r).toEqual({
       ok: true,
-      setup: { seats: [{ name: 'Alex', bot: false }, { name: 'Maya', bot: true }], openingPoints: 0 },
+      setup: {
+        seats: [
+          { name: 'Alex', bot: false },
+          { name: 'Maya', bot: true },
+        ],
+        openingPoints: 0,
+      },
     })
   })
 
   it.each([
     ['one seat', { seats: seats(1), openingPoints: 30 }],
     ['eleven seats', { seats: seats(11), openingPoints: 30 }],
-    ['a bot in seat 0', { seats: [{ name: 'A', bot: true }, { name: 'B', bot: false }], openingPoints: 30 }],
-    ['an empty name', { seats: [{ name: 'A', bot: false }, { name: '   ', bot: true }], openingPoints: 30 }],
-    ['a long name', { seats: [{ name: 'A', bot: false }, { name: 'x'.repeat(21), bot: true }], openingPoints: 30 }],
+    [
+      'a bot in seat 0',
+      {
+        seats: [
+          { name: 'A', bot: true },
+          { name: 'B', bot: false },
+        ],
+        openingPoints: 30,
+      },
+    ],
+    [
+      'an empty name',
+      {
+        seats: [
+          { name: 'A', bot: false },
+          { name: '   ', bot: true },
+        ],
+        openingPoints: 30,
+      },
+    ],
+    [
+      'a long name',
+      {
+        seats: [
+          { name: 'A', bot: false },
+          { name: 'x'.repeat(21), bot: true },
+        ],
+        openingPoints: 30,
+      },
+    ],
     ['odd opening points', { seats: seats(2), openingPoints: 31 }],
     ['a seat without a bot flag', { seats: [{ name: 'A', bot: false }, { name: 'B' }], openingPoints: 30 }],
     ['not an object', null],

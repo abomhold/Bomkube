@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Timer } from 'lucide-react'
+import { LogOut, Timer } from 'lucide-react'
 import type { Sync } from '../contract'
 import { StatusChip } from './StatusChip'
 
@@ -14,10 +14,12 @@ export interface HeaderProps {
   yourTurn: boolean
   /** Under 15 s: the pill pulses. */
   urgent?: boolean
+  /** Shows a Leave button (local games: back to setup). */
+  onLeave?: () => void
 }
 
 /** Room/connection chip on the left; pool and the turn pill on the right. No wordmark during a game. */
-export function Header({ room, sync, pool, turn, turnKey, yourTurn, urgent }: HeaderProps) {
+export function Header({ room, sync, pool, turn, turnKey, yourTurn, urgent, onLeave }: HeaderProps) {
   return (
     <header className="flex items-center gap-x-3 max-lg:gap-x-2">
       <StatusChip room={room} sync={sync} />
@@ -37,6 +39,17 @@ export function Header({ room, sync, pool, turn, turnKey, yourTurn, urgent }: He
         <Timer className="size-4" aria-hidden="true" />
         {turn}
       </span>
+      {onLeave && (
+        <button
+          type="button"
+          onClick={onLeave}
+          aria-label="Leave game"
+          title="Leave game"
+          className="grid size-8 place-items-center rounded-full text-muted hover:bg-line hover:text-ink"
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+        </button>
+      )}
     </header>
   )
 }

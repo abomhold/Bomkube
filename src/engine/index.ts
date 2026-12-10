@@ -2,6 +2,7 @@
 // Import from 'src/engine' rather than from the modules directly.
 
 export { activeCount, apply, poolSize, seatOnTurn } from './apply'
+export { botMove, findRackSets } from './bot'
 export { checkConfig, defaultConfig, MAX_PLAYERS, MIN_PLAYERS, normalCount, tileCount } from './config'
 export { ENGINE_VERSION, serialise, stateHash } from './hash'
 export { checkStrictJoker, jokerFaces } from './jokers'

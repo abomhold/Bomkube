@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { botMove, poolSize, seatOnTurn } from '../engine'
-import { type LocalGame, newGame, people, playMove, snapshot } from './game'
+import { type LocalGame, newGame, people, playMove, rematch, snapshot } from './game'
 import { defaultSetup, type LocalSetup } from './setup'
 import { seed } from './testing'
 
@@ -29,6 +29,21 @@ describe('newGame', () => {
   it('AC-DEMO-2: the same setup and seed give the same first snapshot', () => {
     expect(snapshot(start(), 0, extra)).toEqual(snapshot(start(), 0, extra))
     expect(snapshot(start(undefined, 2), 0, extra).rack).not.toEqual(snapshot(start(), 0, extra).rack)
+  })
+})
+
+describe('rematch', () => {
+  it('AC-DEMO-11: keeps the seats and rules and takes a new seed', () => {
+    const setup: LocalSetup = { ...defaultSetup('Alex', 4), openingPoints: 50 }
+    const game = run(start(setup), (g) => g.moves.length >= 6)
+    const again = rematch(game, seed(9))
+    expect(again.ok).toBe(true)
+    if (!again.ok) return
+    expect(again.game.setup).toEqual(setup)
+    expect(again.game.seed).toEqual(seed(9))
+    expect(again.game.moves).toEqual([])
+    expect(again.game.state.config.openingPoints).toBe(50)
+    expect(again.game.state.racks).not.toEqual(start(setup).state.racks)
   })
 })
 

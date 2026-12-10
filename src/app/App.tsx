@@ -3,6 +3,7 @@ import { KitPage } from '../kit/KitPage'
 import { DemoGame } from './DemoGame'
 import { DemoJoin } from './DemoJoin'
 import { DemoHome, DemoLobby } from './DemoLobby'
+import { LocalPlay } from './LocalPlay'
 import { parseRoute } from './routes'
 
 export function App() {
@@ -12,6 +13,7 @@ export function App() {
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
+  if (route.page === 'play') return <LocalPlay inGame={route.game} />
   if (route.page === 'kit') return <KitPage />
   if (route.page === 'home') return <DemoHome />
   if (route.page === 'lobby') return <DemoLobby key={String(route.guest)} guest={route.guest} />

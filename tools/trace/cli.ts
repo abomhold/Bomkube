@@ -19,6 +19,7 @@ function walk(dir: string, keep: (name: string) => boolean): SourceFile[] {
 
 const docs = walk(join(root, 'docs'), (n) => n.endsWith('.md'))
 const tests = ['src', 'tools'].flatMap((d) => walk(join(root, d), (n) => n.endsWith('.test.ts')))
-const report = trace(docs, tests)
+const browserTests = walk(join(root, 'e2e'), (n) => n.endsWith('.spec.ts'))
+const report = trace(docs, [...tests, ...browserTests])
 console.log(formatReport(report))
 process.exitCode = report.errors.length > 0 ? 1 : 0
