@@ -75,6 +75,41 @@ Two columns on wide screens (1024 px and up). Phones and small tablets get their
 
 Not changed: the per-colour markers under numerals (needed for colour-blind players), the turn pill and its countdown, and the pool count (kept, smaller).
 
+## Design pass 2
+
+**Requirement.** Six changes from the design review of 2026-12-09, which the owner asked for in full. Designed at phone landscape first, as before.
+
+**Acceptance criteria.** Unit tests in `src/ui/model/scoreboard.test.ts` and `src/ui/model/result.test.ts`; browser tests in `e2e/design2.spec.ts` (game-screen criteria at 844 × 390 and 1440 × 900).
+
+*Scoreboard*
+
+1. **Tap to explain.** Tapping a player's row opens one line under it with the words: their status if they have one, tiles left and points played ("Not opened yet · 16 tiles left · 0 points played"). Tapping again closes it; one row is open at a time. Phones have no hover, so this is how the icons are learned.
+2. **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status.
+
+*Motion*
+
+3. **Tiles land.** A tile that arrives on the table (placed by you, or by another player's move) plays a short landing animation. Tiles already on the table when the screen opens don't.
+4. **A set shows when it becomes valid.** A set being built flashes once when it turns into a valid set.
+5. **The turn passing is visible.** The turn pill animates when the turn moves to another player.
+6. **Reduced motion is respected.** With the system's "reduce motion" setting on, none of these animations play.
+
+*Buttons*
+
+7. **Draw & pass needs two taps.** The first tap changes the button to "Tap again to draw" for 3 seconds; the second tap draws and passes. After 3 seconds it goes back. A slip of the thumb can't end a turn.
+
+*Table*
+
+8. **Sets sit in the middle of the felt.** While the sets fit, they are centred on the table, both ways, like tiles in the middle of a real table. When they don't fit, they start from the top and the table scrolls.
+
+Not built: dragging whole sets to any spot on the felt. The engine stores the table as a canonical list of sets with no positions (engine.md), so positions would either be private to each player or need a change to the move format. That is a protocol decision for net.md, not a UI one.
+
+*The rest of the game* (ui.md, "Screens")
+
+9. **Home** (`#home`): name field, Create room, and recent rooms (code, players, when). Works in portrait.
+10. **Lobby** (`#lobby`): the room link with Share and Copy, who has joined, settings (deck, opening points, pace) that only the creator's device can change, and Start. After Start it shows who it is waiting on. Works in portrait.
+11. **Result:** when the snapshot has a result, the game screen is replaced by the result: the winner's name, why the game ended, every player's score in rank order (winner first, positive; losers negative), and Rematch and Replay buttons. `#game/over` is a demo. Works in portrait.
+12. **Scores are ranked.** Rows are ordered by score, highest first; ties keep seat order.
+
 ## Phones: landscape only
 
 **Requirement.** On screens narrower than 1024 px the game screen is played in landscape only. The table needs the width, and a phone held sideways fits the table, the rack and the buttons on one screen. Chat gets its own tab so it doesn't take room from the game.
@@ -166,7 +201,7 @@ The game is a log, so these cost almost nothing:
 
 **Acceptance criteria.** Unit tests in `src/ui/model/scoreboard.test.ts`, browser tests in `e2e/scoreboard.spec.ts` (at 844 × 390 and 1440 × 900).
 
-1. **Score table.** The players section is a table with one row per player: avatar and name, a status icon, tiles left in their rack, and points played this game. The tiles and points column headers are icons, labelled for screen readers.
+1. **Score table.** The players section is a table with one row per player: avatar and name, a status icon, tiles left in their rack, and points played this game (see "Design pass 2" for how the two numbers are weighted). The tiles and points column headers are icons, labelled for screen readers.
 2. **Status as an icon.** On turn: timer (gold). Up next: arrow. Hasn't opened: lock. Away: moon. Offline: no-signal. Left: door. Each icon has the words as its label and tooltip ("Thinking", "Last seen 3 h ago"…). An ordinary waiting player has no icon.
 3. **Points add up.** Each player's points are the sum of their moves' points from history.
 4. **Order and highlight.** Rows keep the players-list order (turn order; current and next pinned on top from 7 players). The current player's row is highlighted.
