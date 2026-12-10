@@ -1,9 +1,9 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { signMove } from './author'
+import { signGenesis, signMove, signVote } from './author'
 import { nostrCrypto, type SignedEvent } from './event'
-import { History, voteNodeId } from './history'
-import { moveOn, secretFor, type Table, table, voteOn } from './testkit'
+import { History, MAX_WAITING_PER_SIGNER, voteNodeId } from './history'
+import { moveOn, SEED, secretFor, type Table, table, voteOn } from './testkit'
 import { toyRules } from './toy-rules'
 
 const turnAt = (n: { state: Parameters<typeof toyRules.seatOnTurn>[0] }) => toyRules.seatOnTurn(n.state) as number
@@ -226,6 +226,74 @@ describe('History: votes', () => {
     for (const v of votes) expect(b.add(v).status).toBe('pending')
     b.add(m)
     expect(b.tip().id).toBe(voteNodeId(m!.id, 'skip', target))
+  })
+})
+
+describe('History: untrusted senders and bad genesis', () => {
+  it('keeps a waiting event only from a seated key, and forwards nothing else', () => {
+    const t = table(3)
+    const h = t.history()
+    const outsider = t.crypto.signer(secretFor(77))
+    const unknown = 'f'.repeat(64)
+    expect(h.add(signVote(outsider, h.game, unknown, 'skip', 0, 1))).toMatchObject({ reason: 'signer has no seat' })
+    expect(h.add(voteOn(t, unknown, 1, 'skip', 0)).status).toBe('pending')
+    expect(h.allEvents()).toHaveLength(2)
+  })
+
+  it('holds at most MAX_WAITING_PER_SIGNER waiting events per signer', () => {
+    const t = table(3)
+    const h = t.history()
+    for (let i = 0; i < MAX_WAITING_PER_SIGNER; i++)
+      expect(h.add(voteOn(t, i.toString(16).padStart(64, '0'), 1, 'skip', 0)).status).toBe('pending')
+    expect(h.add(voteOn(t, 'e'.repeat(64), 1, 'skip', 0))).toMatchObject({ reason: 'too many waiting events' })
+    expect(h.allEvents()).toHaveLength(MAX_WAITING_PER_SIGNER + 1)
+  })
+
+  it('a key bound by a rekey may have events waiting too', () => {
+    const t = table(4)
+    const h = t.history()
+    const seat = turnAt(h.root)
+    const fresh = t.crypto.signer(secretFor(99))
+    for (const v of [0, 1, 2, 3].filter((s) => s !== seat)) h.add(voteOn(t, h.root.id, v, 'rekey', seat, fresh.pubkey))
+    expect(h.add(signVote(fresh, h.game, 'f'.repeat(64), 'skip', 0, 1)).status).toBe('pending')
+  })
+
+  it('rejects everything waiting on a parent that turns out invalid', () => {
+    const t = table(3)
+    const a = t.history()
+    const [m1] = play(t, a, 1)
+    const wrong = moveOn(t, a.tip(), { type: 'draw' }, (turnAt(a.tip()) + 1) % 3)
+    const child = signMove(toyRules, t.signers[0]!, a.game, { ...a.tip(), id: wrong.id, depth: 2 }, { type: 'draw' }, 3)
+    if ('error' in child) throw new Error(child.error)
+    const b = t.history()
+    expect(b.add(child).status).toBe('pending')
+    expect(b.add(wrong).status).toBe('pending')
+    b.add(m1)
+    expect(b.hasEvent(child.id)).toBe(false)
+    expect(b.add(child)).toMatchObject({ reason: 'already rejected' })
+  })
+
+  it('refuses a genesis the rules cannot start', () => {
+    const t = table(3, { target: 0 })
+    expect(() => t.history()).toThrow('invalid game config')
+    const bad = signGenesis(
+      t.signers[0]!,
+      { target: 5 },
+      t.signers.map((s) => s.pubkey),
+      'z'.repeat(64),
+      1,
+    )
+    expect(() => new History(toyRules, t.crypto, bad)).toThrow('not a genesis event')
+    const noDeal = signGenesis(
+      t.signers[0]!,
+      { target: 5, maxSeats: 2 },
+      t.signers.map((s) => s.pubkey),
+      SEED,
+      1,
+    )
+    expect(() => new History(toyRules, t.crypto, noDeal)).toThrow('invalid game config')
+    const cannotDeal = { ...toyRules, init: () => ({ ok: false as const, error: 'no deal' }) }
+    expect(() => new History(cannotDeal, t.crypto, table(3).genesis)).toThrow('cannot start: no deal')
   })
 })
 

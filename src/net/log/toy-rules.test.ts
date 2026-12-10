@@ -9,9 +9,11 @@ const ok = (r: ReturnType<typeof R.apply>): ToyState => {
 
 describe('toyRules', () => {
   it('parses configs and player moves, rejecting network-only moves', () => {
-    expect(R.parseConfig({ target: 10 })).toEqual({ target: 10 })
-    expect(R.parseConfig({ target: 0 })).toBeNull()
-    expect(R.parseConfig('x')).toBeNull()
+    expect(R.parseConfig({ target: 10 }, 3)).toEqual({ target: 10 })
+    expect(R.parseConfig({ target: 0 }, 3)).toBeNull()
+    expect(R.parseConfig('x', 3)).toBeNull()
+    expect(R.parseConfig({ target: 10, maxSeats: 2 }, 3)).toBeNull()
+    expect(R.parseConfig({ target: 10, maxSeats: 3 }, 3)).toEqual({ target: 10, maxSeats: 3 })
     expect(R.parseMove({ type: 'play', n: 9 })).toEqual({ type: 'play', n: 9 })
     expect(R.parseMove({ type: 'play', n: 0 })).toBeNull()
     expect(R.parseMove({ type: 'draw', x: 1 })).toBeNull()
@@ -20,7 +22,8 @@ describe('toyRules', () => {
   })
 
   it('rotates turns, skips dropped seats and ends at the target', () => {
-    let s = R.init({ target: 10 }, 3, seed)
+    let s = ok(R.init({ target: 10 }, 3, seed))
+    expect(R.init({ target: 10 }, 3, 'zz')).toMatchObject({ ok: false })
     expect(R.seatOnTurn(s)).toBe(0)
     s = ok(R.apply(s, { type: 'play', n: 5 }))
     expect(R.seatOnTurn(s)).toBe(1)
@@ -36,14 +39,14 @@ describe('toyRules', () => {
   })
 
   it('ends when one active seat remains', () => {
-    const s = ok(R.drop(R.init({ target: 10 }, 2, seed), 0))
+    const s = ok(R.drop(ok(R.init({ target: 10 }, 2, seed)), 0))
     expect(s.winner).toBe(1)
     expect(R.drop(s, 1).ok).toBe(false)
   })
 
   it('hashes deterministically and distinguishes states', () => {
-    const a = R.init({ target: 10 }, 3, seed)
-    expect(R.stateHash(a)).toBe(R.stateHash(R.init({ target: 10 }, 3, seed)))
+    const a = ok(R.init({ target: 10 }, 3, seed))
+    expect(R.stateHash(a)).toBe(R.stateHash(ok(R.init({ target: 10 }, 3, seed))))
     expect(R.stateHash(a)).not.toBe(R.stateHash(ok(R.apply(a, { type: 'draw' }))))
   })
 })
