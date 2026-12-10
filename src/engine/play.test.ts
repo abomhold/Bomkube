@@ -116,6 +116,17 @@ describe('opening meld', () => {
     expect(touch.ok).toBe(true)
   })
 
+  it('counts an old joker set as untouched whatever order it is re-sent in', () => {
+    const table = [[J0, J1, t(R, 7)]]
+    for (const resent of [
+      [t(R, 7), J0, J1],
+      [J0, t(R, 7), J1],
+      [J1, J0, t(R, 7)],
+    ]) {
+      expect(opening(run(B, 10, 12), [resent, run(B, 10, 12)], table)).not.toBeTypeOf('string')
+    }
+  })
+
   it('leaves existing sets alone and counts only the new ones', () => {
     const table = [run(B, 3, 6)]
     expect(opening(run(R, 10, 12), [run(B, 3, 6), run(R, 10, 12)], table)).not.toBeTypeOf('string')
