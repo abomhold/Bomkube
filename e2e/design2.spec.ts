@@ -1,0 +1,167 @@
+// docs/ui.md, "Design pass 2".
+import { expect, type Page, test } from '@playwright/test'
+
+const SIZES = [
+  { name: 'phone landscape', width: 844, height: 390 },
+  { name: 'wide', width: 1440, height: 900 },
+]
+const board = (page: Page) => page.getByRole('table', { name: 'Scoreboard' })
+const table = (page: Page) => page.getByRole('region', { name: 'Table' })
+const animation = (page: Page, name: string) =>
+  table(page)
+    .getByRole('button', { name, exact: true })
+    .evaluate((el) => getComputedStyle(el).animationName)
+
+for (const size of SIZES) {
+  test.describe(size.name, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.setViewportSize(size)
+      await page.goto('play.html#game/mockup')
+    })
+
+    test('1. tapping a row explains it in words', async ({ page }) => {
+      const words = 'Not opened yet · 16 tiles left · 0 points played'
+      await expect(page.getByText(words)).toHaveCount(0)
+      await board(page).getByRole('button', { name: 'Sam' }).click()
+      await expect(page.getByText(words)).toBeVisible()
+      await board(page).getByRole('button', { name: 'Jordan' }).click()
+      await expect(page.getByText(words)).toHaveCount(0)
+      await expect(page.getByText('11 tiles left · 39 points played')).toBeVisible()
+      await board(page).getByRole('button', { name: 'Jordan' }).click()
+      await expect(page.getByText('11 tiles left · 39 points played')).toHaveCount(0)
+    })
+
+    test('2. tiles left outweighs points; fewest tiles gets a crown', async ({ page }) => {
+      const maya = board(page).getByRole('row').filter({ hasText: 'Maya' })
+      const sizes = await maya
+        .getByRole('cell')
+        .evaluateAll((cells) => cells.map((c) => Number.parseFloat(getComputedStyle(c).fontSize)))
+      expect(sizes.at(-2)!).toBeGreaterThan(sizes.at(-1)!)
+      // Maya has the fewest (9) but is up next, so the arrow wins; in "ten", Ana (2 tiles) is just waiting.
+      await page.goto('play.html#game/ten')
+      const ana = board(page).getByRole('row').filter({ hasText: 'Ana' })
+      await expect(ana.getByRole('img', { name: 'Fewest tiles' })).toBeVisible()
+    })
+
+    test('3. a placed tile lands; tiles already there do not', async ({ page }) => {
+      expect(await animation(page, 'red 9')).toBe('none')
+      await page.getByRole('button', { name: 'New set' }).click() // places the selected orange 8
+      expect(await animation(page, 'orange 8')).toBe('tile-in')
+    })
+
+    test('4. a set flashes when it becomes valid', async ({ page }) => {
+      const flash = () =>
+        page.getByRole('group', { name: /^Set 6/ }).evaluate((el) => getComputedStyle(el).animationName)
+      await page.getByRole('button', { name: 'orange 8', exact: true }).click() // deselect
+      await page.getByRole('button', { name: 'blue 11', exact: true }).click()
+      await table(page)
+        .getByRole('button', { name: 'blue 8', exact: true })
+        .click({ position: { x: 3, y: 10 } })
+      await expect(page.getByRole('group', { name: 'Set 6: Not a set' })).toBeVisible()
+      expect(await flash()).toBe('none')
+      await page.getByRole('button', { name: 'Undo' }).click()
+      await page.getByRole('button', { name: 'blue 11', exact: true }).click()
+      await table(page)
+        .getByRole('button', { name: 'blue 10', exact: true })
+        .click({ position: { x: 28, y: 10 } })
+      await expect(page.getByRole('group', { name: 'Set 6: 38' })).toBeVisible()
+      expect(await flash()).toBe('set-ok')
+    })
+
+    test('5. the turn pill animates when the turn passes', async ({ page }) => {
+      const pill = page.getByTestId('turn-pill')
+      await pill.evaluate((el) => el.setAttribute('data-seen', '1'))
+      const draw = page.getByRole('button', { name: 'Draw & pass' })
+      await draw.click()
+      await page.getByRole('button', { name: 'Confirm draw and pass' }).click()
+      await expect(pill).toContainText("Maya's turn")
+      // A fresh element: the old one (marked above) was replaced, so its entry animation plays.
+      await expect(pill).not.toHaveAttribute('data-seen', '1')
+      expect(await pill.evaluate((el) => getComputedStyle(el).animationName)).toBe('turn-in')
+    })
+
+    test('7. draw & pass needs two taps', async ({ page }) => {
+      await page.clock.install()
+      await page.goto('play.html#game/mockup')
+      const pill = page.getByTestId('turn-pill')
+      await page.getByRole('button', { name: 'Draw & pass' }).click()
+      await expect(page.getByRole('button', { name: 'Confirm draw and pass' })).toHaveText('Tap again to draw')
+      await expect(pill).toContainText('Your turn')
+      await page.clock.fastForward(3500)
+      await expect(page.getByRole('button', { name: 'Draw & pass' })).toBeVisible()
+      await expect(pill).toContainText('Your turn')
+      await page.getByRole('button', { name: 'Draw & pass' }).click()
+      await page.getByRole('button', { name: 'Confirm draw and pass' }).click()
+      await expect(pill).toContainText("Maya's turn")
+    })
+
+    test('8. sets sit in the middle of the felt', async ({ page }) => {
+      const felt = (await table(page).boundingBox())!
+      const boxes = await table(page)
+        .getByRole('group')
+        .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))
+      const left = Math.min(...boxes.map((b) => b.left)) - felt.x
+      const right = felt.x + felt.width - Math.max(...boxes.map((b) => b.right))
+      expect(Math.abs(left - right)).toBeLessThan(40)
+      // A full table starts from the top and scrolls.
+      await page.goto('play.html#game/ten')
+      const first = (await table(page).getByRole('group').first().boundingBox())!
+      const felt2 = (await table(page).boundingBox())!
+      expect(first.y - felt2.y).toBeLessThan(40)
+    })
+  })
+}
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce', viewport: { width: 844, height: 390 } })
+  test('6. no animations with reduce motion on', async ({ page }) => {
+    await page.goto('play.html#game/mockup')
+    await page.getByRole('button', { name: 'New set' }).click()
+    expect(await animation(page, 'orange 8')).toBe('none')
+    expect(await page.getByTestId('turn-pill').evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+  })
+})
+
+test.describe('the rest of the game, in portrait', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('9. home', async ({ page }) => {
+    await page.goto('play.html#home')
+    await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Create room' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Recent rooms' }).getByRole('listitem')).not.toHaveCount(0)
+    await expect(page.getByTestId('rotate-prompt')).toHaveCount(0)
+  })
+
+  test('10. lobby', async ({ page }) => {
+    await page.goto('play.html#lobby')
+    await expect(page.getByRole('button', { name: 'Share link' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Copy' })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Players' }).getByRole('listitem')).toHaveCount(4)
+    for (const name of ['Deck', 'Opening points', 'Pace'])
+      await expect(page.getByRole('combobox', { name })).toBeEnabled()
+    await page.getByRole('button', { name: 'Start game' }).click()
+    await expect(page.getByText(/Waiting for/)).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Pace' })).toBeDisabled()
+  })
+
+  test('10b. lobby settings are read-only for people who joined', async ({ page }) => {
+    await page.goto('play.html#lobby/guest')
+    await expect(page.getByRole('combobox', { name: 'Pace' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Start game' })).toHaveCount(0)
+  })
+
+  test('11 and 12. result replaces the game, ranked', async ({ page }) => {
+    await page.goto('play.html#game/over')
+    await expect(page.getByRole('heading', { name: 'Maya wins' })).toBeVisible()
+    await expect(page.getByText('Maya played their last tile')).toBeVisible()
+    const rows = page.getByRole('table', { name: 'Scores' }).getByRole('row')
+    await expect(rows.nth(0)).toContainText('Maya')
+    await expect(rows.nth(0)).toContainText('+57')
+    await expect(rows.nth(3)).toContainText('−40')
+    await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible()
+    await expect(page.getByTestId('rotate-prompt')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Table' })).toHaveCount(0)
+  })
+})

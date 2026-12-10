@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { HistoryEntry, PlayerInfo, Turn } from '../contract'
 import { mockRules } from '../mock/rules'
 import { findScenario } from '../mock/scenarios'
-import { historyRow, movePoints, playerPoints, statusIcon } from './scoreboard'
+import { explainLine, fewestTiles, historyRow, movePoints, playerPoints, statusIcon } from './scoreboard'
 import { tileId } from './tiles'
 
 const now = 1_000_000_000
@@ -98,5 +98,26 @@ describe('historyRow (criteria 5 and 6)', () => {
           .icon,
     )
     expect(new Set(icons).size).toBe(kinds.length)
+  })
+})
+
+describe('design pass 2: scoreboard', () => {
+  it('finds the active players with the fewest tiles (criterion 2)', () => {
+    const ps = [
+      player(0, { tileCount: 9 }),
+      player(1, { tileCount: 3 }),
+      player(2, { tileCount: 3 }),
+      player(3, { tileCount: 1, active: false }),
+    ]
+    expect(fewestTiles(ps)).toEqual(new Set([1, 2]))
+  })
+  it('gives the leader a crown only when there is nothing else to say', () => {
+    expect(statusIcon(player(2), turn, 1, now, true)).toEqual({ icon: 'leading', label: 'Fewest tiles' })
+    expect(statusIcon(player(0), turn, 1, now, true)).toEqual({ icon: 'turn', label: 'Thinking' })
+    expect(statusIcon(player(2), turn, 1, now, false)).toBeNull()
+  })
+  it('explains a row in words (criterion 1)', () => {
+    expect(explainLine('Not opened yet', 16, 0)).toBe('Not opened yet · 16 tiles left · 0 points played')
+    expect(explainLine(null, 1, 42)).toBe('1 tile left · 42 points played')
   })
 })
