@@ -25,6 +25,10 @@ One desktop screen (1440 × 900), 4 players mid-game. It's private until shared 
 3. **Game:** below.
 4. **Result:** scores, rematch (same room, new game), and a link to replay the game.
 
+## Local game
+
+A game on one device against bots or by passing the device round, on the real engine: see [`demo.md`](demo.md). It is what `play.html` opens by default; the mock scenarios stay at `#game/<scenario>`.
+
 ## Room identity
 
 Rooms have no readable name: they are identified by the secret in their link. The header shows a four-character code derived from the secret (e.g. `K7QM`, no 0/O/1/I/L) and a coloured dot, so players can tell rooms apart and read the code aloud.

@@ -36,7 +36,7 @@ A spec states what must be true as numbered criteria, so tests can point at them
 - **Planned criteria.** A criterion not built yet adds `(planned)` right after the ID: `- **AC-NET-3** (planned) …`.
 - **Coverage.** A test covers a criterion by containing its ID, usually in the test name: `it('AC-ENG-7: rejects a two-tile run', …)`.
 
-`pnpm trace` (part of `pnpm check`) reads `docs/**/*.md` and every `*.test.ts`, prints coverage and enforces:
+`pnpm trace` (part of `pnpm check`) reads `docs/**/*.md`, every `*.test.ts` and the browser tests in `e2e/*.spec.ts`, prints coverage and enforces:
 
 - **AC-WF-1** Every criterion ID is defined at most once across `docs/`.
 - **AC-WF-2** Every criterion ID that a test mentions is defined in `docs/`.
