@@ -67,4 +67,46 @@ describe('game store', () => {
     const rack = s().arr.rack
     expect(rack.at(-1)).toBe(105) // joker last
   })
+
+  // Review fixes (docs/ui.md: "History and replay", "Rebasing a turn", "Interaction").
+  it('looking at an earlier turn is read-only: taps and drops do not touch the live table', () => {
+    const { s } = setup()
+    const before = s().arr.table
+    s().view(5)
+    s().tapTable() // orange 8 is selected
+    s().tap(before[0]![0]!, 'after')
+    s().place(10, { to: 'new' })
+    expect(s().arr.table).toEqual(before)
+    s().view(null)
+    s().tapTable()
+    expect(s().arr.table).toHaveLength(before.length + 1)
+  })
+
+  it('tapping a rack tile while a table tile that cannot come back is selected selects the rack tile', () => {
+    const { s } = setup()
+    const committed = s().arr.table[0]![0]! // red 9, on the table since before this turn
+    s().tap(s().arr.selected!) // clear orange 8
+    s().tap(committed)
+    expect(s().arr.selected).toBe(committed)
+    const rackTile = s().arr.rack[0]!
+    s().tap(rackTile)
+    expect(s().arr.selected).toBe(rackTile)
+  })
+
+  it('does not call our own move a surprise when the source reorders the table (canonical sets)', () => {
+    const sc = findScenario('mockup')
+    const inner = createMockSource(sc.snapshot(0), clock)
+    // Like the engine: stores sets in its own order, and tiles within a group in its own order.
+    const source = {
+      ...inner,
+      play: (t: number[][]) => inner.play([...t].reverse().map((x) => [...x].sort((a, b) => a - b))),
+    }
+    const store = createGameStore(source, mockRules, { draft: sc.draft })
+    store.getState().place(10, { to: 'set', set: 5, index: 0 }) // blue 11 in front: 11 8 9 10 is invalid…
+    store.getState().undo()
+    store.getState().place(10, { to: 'set', set: 5, index: 3 })
+    store.getState().done()
+    expect(source.getSnapshot().sending).toBe(true)
+    expect(store.getState().rebased).toBe(false)
+  })
 })

@@ -100,4 +100,11 @@ describe('rebase', () => {
     expect(b.rack).toEqual([12, 11, 10, 13])
     expect(b.past).toEqual([])
   })
+
+  it('keeps a selected rack tile when someone else moves', () => {
+    const a = select(start(), 11)
+    expect(rebase(a, [[1, 2, 3, 4]], [10, 11, 12]).selected).toBe(11)
+    // …but not if the tile is no longer in the rack.
+    expect(rebase(a, [[1, 2, 3, 11]], [10, 12]).selected).toBeNull()
+  })
 })
