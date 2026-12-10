@@ -256,12 +256,35 @@ Two valid messages can point at the same `prev`. That's a fork. Every peer resol
 Why this is safe:
 
 - **Nobody can extend a chain alone.** Each turn needs the signature of the one seat on turn (or a majority vote). A chain grows only if successive players choose to build on it, and honest clients always build on the winning chain they know.
-- **A move is settled once the next player has built on it.** A player who later publishes a different move for the same turn (a take-back) loses on length. Their two signed messages are also proof of what they did, which the UI can show.
+- **A move is settled once the next player has built on it**, as far as the mover is concerned: a player who later publishes a different move for the same turn (a take-back) loses on length. Their two signed messages are also proof of what they did, which the UI can show. This doesn't protect the move from a majority that never saw it (see "Simulator findings" below).
 - **A real move by the majority side is never undone.** Suppose the players split into groups and one group has a majority. Say the next k seats on turn are all outside it. Those players can add at most k moves before they need a majority-side seat, and they can't pass votes. The majority must skip those k seats before it can add a real move, so once its chain contains one it is at least k + 1 long and wins. The majority's chain can lose only while it is all skips, which is the right outcome: those players did play.
 - **No majority anywhere** (an even split, or everyone isolated): no votes pass, each group stalls at the first seat it's missing, and the game pauses until they reconnect.
-- **What can be undone:** a move by a player who was skipped by a majority before the move reached anyone. They see "your turn was skipped" and lose that move.
+- **What can be undone:** a move by a player who was skipped by a majority before the move reached the voters and the next player. They see "your turn was skipped" and lose that move. During a split this includes every move made on the minority side, even ones the next player built on.
 
 Forks also come from honest accidents (a player whose browser lost its state and moved again). The same rule covers them. To make them rare, a client writes its move to local storage before publishing, and re-publishes that move after a reload instead of making a new one.
+
+### Implementation notes
+
+The log lives in `src/net/log`, and the simulator in `src/net/sim`. Choices the text above left open:
+
+- **The engine seam** is `GameRules` in `src/net/log/rules.ts`: `parseConfig`, `parseMove`, `init`, `seatOnTurn`, `isActive`, `apply`, `skip`, `drop`, `stateHash`. The real engine plugs in through an adapter; until then a toy game stands in. `parseConfig(raw, seatCount)` gets the seat count because a config is only valid for a given number of hands, and `init` can fail (a config that doesn't deal, a bad seed): a genesis whose `init` fails is rejected as a whole. `parseMove` must refuse `skip` and `drop`, which only vote nodes produce. The seed is passed as 64 hex characters; the adapter turns it into bytes.
+- **Events held for a missing parent.** An event whose `prev` isn't known yet is kept only if its signer holds a seat at genesis or was bound to one by a rekey the peer has seen; at most 4,096 such events per signer are held (a whole game is a few hundred), oldest first; a sync that arrives in a bad order drops the rest and picks them up on the next sync. Anything else is rejected, not stored or forwarded. When a parent turns out invalid, every event waiting on it is rejected too. Together these keep anyone who merely holds the room link from filling every peer's memory and bandwidth.
+- **Event kind** 7411 for every durable game message. Content is JSON: `genesis {v, config, seats, seed}`, `move {game, turnNo, prev, move, stateHash}`, `vote {game, kind, prev, seat, key?}`, checked with zod. `join`, `ready`, `reveal`, `chat` and `presence` aren't built yet.
+- **`turnNo`** is the new node's depth (genesis is 0), so vote nodes count.
+- **Vote node ID** is `SHA-256("vote|" + prev + "|" + kind + "|" + target)`, where the target is the seat, or `seat:newKey` for a rekey.
+- **Who may vote:** an active seat, using the key bound to it at `prev`. A skip must name the seat on turn at `prev`; drop and rekey must name an active seat; a rekey can't bind a key that already holds a seat.
+- **Rejections are remembered only after the signature checks**, so a forged event that reuses a real event's ID can't get the real one ignored.
+- **The simulator** uses a fast fake signature by default (real Schnorr costs about 1 ms per check); one test runs real signatures end to end.
+
+### Simulator findings
+
+Run 2026-12-09 with 10 to 300 random schedules per property, 2–10 players. The four properties under "Testing" hold in the regimes where the text above makes them: the majority side's real moves were never undone, a take-back never won while the network stayed connected, and peers with the same events always picked the same history, including under loss, delays of 3T, splits, wiped peers and take-backs. What the wording promised beyond that:
+
+1. **"Settled once the next player has built on it" is weaker than it reads.** In a split, the minority's moves are undone even when the next player built on them (6 of 4,187 moves across 100 random majority splits). In those runs, no move that a majority of seats had built on was ever undone. The UI should call a move settled only once a majority of seats have played on top of it, not when the next player has.
+2. **A take-back can win when combined with a split.** A player who shows one move to the minority side and another to the majority side gets the majority's version, even after the next player built on the other. The two signatures are still on record as evidence.
+3. **Votes from different sides of a split combine after it heals.** Neither side can pass a vote alone, but their votes on the same node add up once they reconnect. This looks harmless: if the player did move, their move beats the vote node at equal length; if they didn't, the skip was deserved.
+4. **The skip timer needs `G` at least the worst one-way delay.** See "Timers and slow links".
+5. **Rekey is the strongest vote.** At 3 players, two can rebind the third seat to their own key and play it. Consider requiring every other active seat for rekey.
 
 ## Timers and slow links
 
@@ -271,6 +294,7 @@ Nothing in the protocol depends on a round-trip time, and no step needs a reply.
 - **Each voter times player X locally, starting when it learns X has seen the turn** (X's presence shows the new tip). If X never acknowledges, the clock starts after a cap `G`.
 - A voter posts a skip vote when `T` has passed on that clock. X's client warns before the deadline and auto-draws just before it.
 - Slow links don't cost X thinking time: X's clock starts when X has the turn, not when it was sent. No clocks need to be synchronised, because author timestamps are used only for display.
+- The guarantee, checked in the simulator: with one-way delays of at most `d`, where `d ≤ G`, a player who moves within `T − d` of seeing their turn is never skipped. Delays longer than `G` can get a timely player skipped, so `G` must cover the slowest link in the mode.
 
 | Mode | T (turn time) | G (cap for unacknowledged turns) |
 |---|---|---|
