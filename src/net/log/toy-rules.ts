@@ -12,6 +12,8 @@ import type { GameRules, RulesResult, Seat } from './rules'
 
 export interface ToyConfig {
   target: number
+  /** Optional, to exercise "this config can't seat that many": a genesis with more seats is invalid. */
+  maxSeats?: number
 }
 
 export interface ToyState {
@@ -51,10 +53,14 @@ function advance(state: ToyState, scores: readonly number[]): ToyState {
 }
 
 export const toyRules: GameRules<ToyConfig, ToyState, ToyMove> = {
-  parseConfig(raw) {
+  parseConfig(raw, seatCount) {
     if (!isRecord(raw)) return null
     const t = raw.target
-    return Number.isSafeInteger(t) && (t as number) > 0 ? { target: t as number } : null
+    if (!Number.isSafeInteger(t) || (t as number) <= 0) return null
+    if (raw.maxSeats === undefined) return { target: t as number }
+    const m = raw.maxSeats
+    if (!Number.isSafeInteger(m) || (m as number) < seatCount) return null
+    return { target: t as number, maxSeats: m as number }
   },
 
   parseMove(raw) {
@@ -67,16 +73,20 @@ export const toyRules: GameRules<ToyConfig, ToyState, ToyMove> = {
     return null
   },
 
-  init(config, seatCount, seed) {
+  init(config, seatCount, seed): RulesResult<ToyState> {
+    if (!/^[0-9a-f]{64}$/.test(seed)) return { ok: false, error: 'seed must be 64 hex characters' }
     const first = Number.parseInt(seed.slice(0, 8), 16) % seatCount
     return {
-      seats: seatCount,
-      target: config.target,
-      active: new Array<boolean>(seatCount).fill(true),
-      turn: first,
-      turnNo: 0,
-      scores: new Array<number>(seatCount).fill(0),
-      winner: null,
+      ok: true,
+      state: {
+        seats: seatCount,
+        target: config.target,
+        active: new Array<boolean>(seatCount).fill(true),
+        turn: first,
+        turnNo: 0,
+        scores: new Array<number>(seatCount).fill(0),
+        winner: null,
+      },
     }
   },
 

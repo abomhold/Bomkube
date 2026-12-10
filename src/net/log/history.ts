@@ -43,6 +43,10 @@ interface Tally {
 
 type Parsed = { e: SignedEvent; c: MoveContent } | { e: SignedEvent; c: VoteContent }
 
+/** Events a peer holds for one signer while their parent is unknown. Bounds memory and forwarding. */
+export const MAX_WAITING_PER_SIGNER = 4096
+const TRANSIENT = 'too many waiting events'
+
 /** The deterministic ID of the node a passed vote creates: H(prev ‖ kind ‖ target). */
 export function voteNodeId(prev: string, kind: VoteKind, seat: Seat, key?: string): string {
   const target = kind === 'rekey' ? `${seat}:${key}` : `${seat}`
@@ -60,6 +64,9 @@ export class History<C, S, M> {
   private readonly waiting = new Map<string, Parsed[]>()
   private readonly tallies = new Map<string, Tally>()
   private readonly movesBy = new Map<string, string[]>()
+  /** Every key that holds or has held a seat. Only these may have events waiting for a parent. */
+  private readonly seated = new Set<string>()
+  private readonly waitingBy = new Map<string, number>()
   private cachedChain: LogNode<S>[] | null = null
 
   constructor(
@@ -71,10 +78,13 @@ export class History<C, S, M> {
     if (!e || e.kind !== GAME_KIND || !crypto.verify(e)) throw new Error('invalid genesis event')
     const c = parseContent(e.content)
     if (c?.t !== 'genesis') throw new Error('not a genesis event')
-    const config = rules.parseConfig(c.config)
+    const config = rules.parseConfig(c.config, c.seats.length)
     if (config === null) throw new Error('invalid game config')
     this.game = e.id
-    const state = rules.init(config, c.seats.length, c.seed)
+    const started = rules.init(config, c.seats.length, c.seed)
+    if (!started.ok) throw new Error(`the rules cannot start: ${started.error}`)
+    const state = started.state
+    for (const k of c.seats) this.seated.add(k)
     this.root = {
       id: e.id,
       parent: null,
@@ -101,7 +111,7 @@ export class History<C, S, M> {
     if (e.kind !== GAME_KIND) return reject('not a game event')
     if (!this.crypto.verify(e)) return reject('bad id or signature')
     const r = this.check(e)
-    if (r.status === 'rejected') this.rejected.add(e.id)
+    if (r.status === 'rejected' && r.reason !== TRANSIENT) this.rejected.add(e.id)
     return r
   }
 
@@ -113,6 +123,11 @@ export class History<C, S, M> {
     const p: Parsed = c.t === 'move' ? { e, c } : { e, c }
     const parent = this.nodes.get(c.prev)
     if (!parent) {
+      if (this.rejected.has(c.prev)) return reject('parent rejected')
+      if (!this.seated.has(e.pubkey)) return reject('signer has no seat')
+      const n = this.waitingBy.get(e.pubkey) ?? 0
+      if (n >= MAX_WAITING_PER_SIGNER) return reject(TRANSIENT)
+      this.waitingBy.set(e.pubkey, n + 1)
       this.events.set(e.id, e)
       const list = this.waiting.get(c.prev)
       if (list) list.push(p)
@@ -186,6 +201,7 @@ export class History<C, S, M> {
     let keys = parent.keys
     if (t.kind === 'rekey') {
       keys = parent.keys.map((k, s) => (s === t.seat ? (t.key as string) : k))
+      this.seated.add(t.key as string)
     } else {
       const r = t.kind === 'skip' ? this.rules.skip(state) : this.rules.drop(state, t.seat)
       if (!r.ok) return null
@@ -215,14 +231,29 @@ export class History<C, S, M> {
       if (!list) continue
       this.waiting.delete(node.id)
       for (const p of list) {
+        this.release(p)
         const r = p.c.t === 'move' ? this.processMove(p.e, p.c, node) : this.processVote(p.e, p.c, node)
         if ('status' in r) {
-          if (r.status === 'rejected') {
-            this.events.delete(p.e.id)
-            this.rejected.add(p.e.id)
-          }
+          if (r.status === 'rejected') this.rejectWaiting(p.e.id)
         } else queue.push(r)
       }
+    }
+  }
+
+  private release(p: Parsed): void {
+    this.waitingBy.set(p.e.pubkey, (this.waitingBy.get(p.e.pubkey) ?? 1) - 1)
+  }
+
+  /** Rejects an event that was waiting, and everything waiting on it in turn. */
+  private rejectWaiting(id: string): void {
+    this.events.delete(id)
+    this.rejected.add(id)
+    const list = this.waiting.get(id)
+    if (!list) return
+    this.waiting.delete(id)
+    for (const p of list) {
+      this.release(p)
+      this.rejectWaiting(p.e.id)
     }
   }
 

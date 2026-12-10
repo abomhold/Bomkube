@@ -14,15 +14,18 @@ export type Seat = number
 export type RulesResult<S> = { ok: true; state: S } | { ok: false; error: string }
 
 export interface GameRules<Config, State, Move> {
-  /** Validates an untrusted config from a genesis event. Null if invalid. */
-  parseConfig(raw: unknown): Config | null
+  /** Validates an untrusted config from a genesis event for `seatCount` hands. Null if invalid. */
+  parseConfig(raw: unknown, seatCount: number): Config | null
   /**
    * Validates an untrusted player move from a move event. Null if invalid.
-   * Must reject moves only the network layer may issue (skip, drop).
+   * Must reject moves only vote nodes may produce (skip, drop).
    */
   parseMove(raw: unknown): Move | null
-  /** engine.init(config, seatCount, seed). The seed is a 64-char hex string. */
-  init(config: Config, seatCount: number, seed: string): State
+  /**
+   * engine.init(config, seatCount, seed). The seed is 64 hex characters (the adapter turns it
+   * into bytes). An error rejects the genesis event as a whole.
+   */
+  init(config: Config, seatCount: number, seed: string): RulesResult<State>
   /** The seat that must sign the next move, or null once the game is over. */
   seatOnTurn(state: State): Seat | null
   /** False once a seat has been dropped. */
