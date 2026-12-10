@@ -1,4 +1,5 @@
 import { RotateCcw, Undo2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Button } from './Button'
 
 export interface ActionBarProps {
@@ -16,8 +17,21 @@ export interface ActionBarProps {
   onDone?: () => void
 }
 
-/** Undo and Reset turn as icon buttons; Draw & pass and Done keep their words ("Less clutter", 5). */
+/** How long "Tap again to draw" stays up before the button goes back. */
+export const DRAW_CONFIRM_MS = 3000
+
+/**
+ * Undo and Reset turn as icon buttons; Draw & pass and Done keep their words ("Less clutter", 5).
+ * Draw & pass ends the turn and can't be taken back, so it needs a second tap ("Design pass 2", 7).
+ */
 export function ActionBar(p: ActionBarProps) {
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    if (!armed) return
+    const t = setTimeout(() => setArmed(false), DRAW_CONFIRM_MS)
+    return () => clearTimeout(t)
+  }, [armed])
+  if (armed && !p.canDraw) setArmed(false)
   return (
     <div className="flex items-center justify-end gap-2.5 max-lg:w-[176px] max-lg:shrink-0 max-lg:flex-col max-lg:items-stretch max-lg:justify-end max-lg:gap-1.5">
       {p.hint && (
@@ -30,9 +44,23 @@ export function ActionBar(p: ActionBarProps) {
         <IconButton label="Reset turn" disabled={!p.canReset} onClick={p.onReset}>
           <RotateCcw className="size-5" aria-hidden="true" />
         </IconButton>
-        <Button variant="secondary" disabled={!p.canDraw} onClick={p.onDraw}>
-          Draw &amp; pass
-        </Button>
+        {armed ? (
+          <Button
+            variant="secondary"
+            aria-label="Confirm draw and pass"
+            className="ring-2 ring-gold"
+            onClick={() => {
+              setArmed(false)
+              p.onDraw?.()
+            }}
+          >
+            Tap again to draw
+          </Button>
+        ) : (
+          <Button variant="secondary" disabled={!p.canDraw} onClick={() => setArmed(true)}>
+            Draw &amp; pass
+          </Button>
+        )}
         <Button variant="primary" disabled={!p.canDone} onClick={p.onDone} className="lg:min-w-[92px]">
           {p.doneLabel ?? 'Done'}
         </Button>

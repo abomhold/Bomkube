@@ -110,6 +110,7 @@ function mockup(now: number): GameSnapshot {
       [3, 'drawing again... 16 tiles lol'],
       [1, 'GG incoming'],
     ]),
+    result: null,
   }
 }
 
@@ -209,6 +210,17 @@ function sixColour(now: number): GameSnapshot {
   }
 }
 
+// The game is over: Maya went out.
+function over(now: number): GameSnapshot {
+  const m = mockup(now)
+  return {
+    ...m,
+    players: players(4, [12, 0, 16, 5]),
+    turn: { seat: 1, deadline: null, startedAt: now - MIN, seen: true },
+    result: { reason: 'out', winner: 1, scores: [-12, 57, -40, -5] },
+  }
+}
+
 export const SCENARIOS: Scenario[] = [
   {
     id: 'mockup',
@@ -220,6 +232,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'ten', title: '10 players, skip vote', snapshot: ten },
   { id: 'mail', title: 'By mail, offline, waiting for Sam', snapshot: mail },
   { id: 'six', title: 'Six colours, history changed', snapshot: sixColour },
+  { id: 'over', title: 'Game over, Maya wins', snapshot: over },
 ]
 
 export function findScenario(id: string | undefined): Scenario {

@@ -1,12 +1,14 @@
 import { useDroppable } from '@dnd-kit/core'
 import clsx from 'clsx'
 import type { CSSProperties, ReactNode } from 'react'
+import { useState } from 'react'
+import { arrivals } from '../model/arrivals'
 import type { TileSize } from '../model/layout'
 import type { Side } from './DragTile'
 import { TileSet, type TileSetProps } from './TileSet'
 
 export interface TableProps {
-  sets: Omit<TileSetProps, 'index' | 'onTile' | 'onSet' | 'selected' | 'readOnly'>[]
+  sets: Omit<TileSetProps, 'index' | 'onTile' | 'onSet' | 'selected' | 'readOnly' | 'fresh'>[]
   size: TileSize
   selected?: number | null
   readOnly?: boolean
@@ -21,10 +23,19 @@ export interface TableProps {
   onEmpty?: () => void
 }
 
-/** The felt. Sets flow left to right and wrap; tap or drop on empty felt to start a new set. */
+/**
+ * The felt. Sets sit in the middle while they fit, then flow from the top and scroll ("Design pass 2", 8).
+ * Tap or drop on empty felt to start a new set.
+ */
 export function Table(props: TableProps) {
   const { sets, size, selected, readOnly, sending, waiting, overlay, onTile, onSet, onEmpty } = props
   const { setNodeRef, isOver } = useDroppable({ id: 'table', disabled: readOnly })
+  // Which tiles arrived with the latest change to the table: they play the landing animation.
+  const ids = sets.flatMap((s) => s.tiles.map((t) => t.id))
+  const [seen, setSeen] = useState(() => ({ ids, fresh: new Set<number>() as ReadonlySet<number> }))
+  const next = arrivals(seen.ids, ids)
+  if (next) setSeen({ ids, fresh: next })
+  const fresh = next ?? seen.fresh
   const vars = { '--tile-w': `${size.w}px`, '--tile-h': `${size.h}px`, '--tile-font': `${size.font}px` }
   return (
     <section
@@ -38,35 +49,36 @@ export function Table(props: TableProps) {
     >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: tap on empty felt is a shortcut; the "New set" button below is the accessible way */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above */}
-      <div
-        className="flex min-h-full flex-wrap content-start items-start gap-x-6 gap-y-4 max-lg:gap-x-3 max-lg:gap-y-2"
-        onClick={onEmpty}
-      >
-        {sets.map((s, i) => (
-          <TileSet
-            // biome-ignore lint/suspicious/noArrayIndexKey: sets have no identity beyond their position
-            key={i}
-            index={i}
-            {...s}
-            selected={selected}
-            readOnly={readOnly}
-            onTile={onTile}
-            onSet={onSet}
-          />
-        ))}
-        {!readOnly && selected != null && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onEmpty?.()
-            }}
-            className="flex items-center justify-center rounded-xl border-2 border-dashed border-white/25 text-sm font-bold text-white/60"
-            style={{ width: size.w * 1.6, height: size.h + 12 }}
-          >
-            New set
-          </button>
-        )}
+      <div className="flex min-h-full" onClick={onEmpty}>
+        {/* Auto margins centre the sets while they fit and never push them out of reach when they don't. */}
+        <div className="m-auto flex flex-wrap content-start items-start justify-center gap-x-6 gap-y-4 max-lg:gap-x-3 max-lg:gap-y-2">
+          {sets.map((s, i) => (
+            <TileSet
+              // biome-ignore lint/suspicious/noArrayIndexKey: sets have no identity beyond their position
+              key={i}
+              index={i}
+              {...s}
+              selected={selected}
+              fresh={fresh}
+              readOnly={readOnly}
+              onTile={onTile}
+              onSet={onSet}
+            />
+          ))}
+          {!readOnly && selected != null && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onEmpty?.()
+              }}
+              className="flex items-center justify-center rounded-xl border-2 border-dashed border-white/25 text-sm font-bold text-white/60"
+              style={{ width: size.w * 1.6, height: size.h + 12 }}
+            >
+              New set
+            </button>
+          )}
+        </div>
       </div>
       {sending && (
         <div className="pointer-events-none absolute inset-0 flex items-start justify-center bg-black/25 pt-4">

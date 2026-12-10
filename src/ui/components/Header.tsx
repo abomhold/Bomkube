@@ -9,13 +9,15 @@ export interface HeaderProps {
   pool: number
   /** "Your turn · 1:42", "Maya's turn". */
   turn: string
+  /** Changes when the turn passes (the seat on turn): the pill is replaced and animates in. */
+  turnKey?: number | string
   yourTurn: boolean
   /** Under 15 s: the pill pulses. */
   urgent?: boolean
 }
 
 /** Room/connection chip on the left; pool and the turn pill on the right. No wordmark during a game. */
-export function Header({ room, sync, pool, turn, yourTurn, urgent }: HeaderProps) {
+export function Header({ room, sync, pool, turn, turnKey, yourTurn, urgent }: HeaderProps) {
   return (
     <header className="flex items-center gap-x-3 max-lg:gap-x-2">
       <StatusChip room={room} sync={sync} />
@@ -23,10 +25,13 @@ export function Header({ room, sync, pool, turn, yourTurn, urgent }: HeaderProps
         Pool <b className="text-ink">{pool}</b>
       </span>
       <span
+        key={turnKey}
+        data-testid="turn-pill"
         className={clsx(
           'inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-bold whitespace-nowrap max-lg:px-2.5 max-lg:py-1',
           yourTurn ? 'bg-gold text-page' : 'border border-gold/60 text-gold',
-          urgent && 'animate-pulse',
+          urgent ? 'animate-pulse' : 'animate-turn-in',
+          'motion-reduce:animate-none',
         )}
       >
         <Timer className="size-4" aria-hidden="true" />

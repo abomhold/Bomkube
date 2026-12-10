@@ -3,6 +3,7 @@
 import type { ScoreRowView } from '../ui/components/Scoreboard'
 import type { Deck } from '../ui/contract'
 import type { HistoryRow } from '../ui/model/scoreboard'
+import { explainLine } from '../ui/model/scoreboard'
 import { type ColourName, jokerId, tileFace, tileId } from '../ui/model/tiles'
 
 export const deck4: Deck = { colours: 4, maxValue: 13, copies: 2, jokers: 2 }
@@ -27,21 +28,30 @@ const STATUS: ScoreRowView['status'][] = [
 
 export function rows(count: number, current = 0): ScoreRowView[] {
   const order = Array.from({ length: count }, (_, i) => (current + i) % count)
-  return order.map((seat) => ({
-    seat,
-    name: NAMES[seat]!,
-    you: seat === 0,
-    current: seat === current,
-    active: seat !== 7,
-    status:
+  const TILES = [14, 9, 11, 16, 7, 12, 3, 18, 8, 10]
+  const POINTS = [33, 42, 39, 0, 51, 27, 88, 12, 40, 30]
+  const fewest = Math.min(...order.filter((seat) => seat !== 7).map((seat) => TILES[seat]!))
+  return order.map((seat) => {
+    const tiles = TILES[seat]!
+    const points = POINTS[seat]!
+    const status: ScoreRowView['status'] =
       seat === current
         ? { icon: 'turn', label: 'Thinking' }
         : seat === (current + 1) % count
           ? { icon: 'next', label: 'Up next' }
-          : (STATUS[seat] ?? null),
-    tiles: [14, 9, 11, 16, 7, 12, 3, 18, 8, 10][seat]!,
-    points: [33, 42, 39, 0, 51, 27, 88, 12, 40, 30][seat]!,
-  }))
+          : (STATUS[seat] ?? (tiles === fewest ? { icon: 'leading', label: 'Fewest tiles' } : null))
+    return {
+      seat,
+      name: NAMES[seat]!,
+      you: seat === 0,
+      current: seat === current,
+      active: seat !== 7,
+      status,
+      tiles,
+      points,
+      explain: explainLine(status?.label ?? null, tiles, points),
+    }
+  })
 }
 
 /** History rows: one of each action, a conflict, and the latest not settled yet. */

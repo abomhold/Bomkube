@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import {
   ArrowRight,
   Ban,
+  Crown,
   DoorOpen,
   Download,
   FastForward,
@@ -23,6 +24,7 @@ const STATUS: Record<StatusIconKind, { Icon: LucideIcon; className: string }> = 
   away: { Icon: Moon, className: 'text-gold/80' },
   offline: { Icon: WifiOff, className: 'text-danger' },
   left: { Icon: DoorOpen, className: 'text-muted' },
+  leading: { Icon: Crown, className: 'text-gold' },
 }
 
 const ACTION: Record<ActionIconKind, { Icon: LucideIcon; className: string }> = {

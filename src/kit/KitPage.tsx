@@ -16,6 +16,7 @@ const NAV = [
   ['tabs', 'Phones'],
   ['sidebar', 'Chat & history'],
   ['joining', 'Joining'],
+  ['rooms', 'Home, lobby, result'],
   ['games', 'Whole screens'],
 ] as const
 

@@ -7,11 +7,13 @@ export interface TileProps extends HTMLAttributes<HTMLButtonElement> {
   selected?: boolean
   /** Faded, e.g. while being dragged or while a move is sending. */
   faded?: boolean
+  /** Just arrived on the table: plays the landing animation once. */
+  entering?: boolean
   ref?: Ref<HTMLButtonElement>
 }
 
 /** One tile. Size comes from the --tile-w / --tile-h / --tile-font CSS variables on a parent. */
-export function Tile({ face, selected, faded, style, ...rest }: TileProps) {
+export function Tile({ face, selected, faded, entering, style, ...rest }: TileProps) {
   const label = face.joker ? 'Joker' : `${face.colour} ${face.value}`
   return (
     <button
@@ -19,6 +21,7 @@ export function Tile({ face, selected, faded, style, ...rest }: TileProps) {
       aria-label={label}
       aria-pressed={selected}
       data-selected={selected ? 'true' : undefined}
+      data-entering={entering ? 'true' : undefined}
       className="tile relative flex shrink-0 cursor-pointer touch-manipulation select-none flex-col items-center justify-center leading-none"
       style={{ opacity: faded ? 0.4 : 1, ...style } as CSSProperties}
       {...rest}

@@ -93,6 +93,14 @@ export interface ChatMessage {
   at: number
 }
 
+/** How a finished game ended (engine.md, "Winning and scoring"). */
+export interface GameResult {
+  reason: 'out' | 'stalemate' | 'last-standing'
+  winner: Seat
+  /** Final score by seat: the winner's is positive, the others' negative or zero. */
+  scores: number[]
+}
+
 export interface GameSnapshot {
   deck: Deck
   /** The room's link secret. The UI shows a short fingerprint of it, never a readable name. */
@@ -115,6 +123,8 @@ export interface GameSnapshot {
   notices: Notice[]
   history: HistoryEntry[]
   chat: ChatMessage[]
+  /** Set once the game is over: the game screen is replaced by the result. */
+  result: GameResult | null
 }
 
 export type SetKind = 'run' | 'group' | 'invalid'

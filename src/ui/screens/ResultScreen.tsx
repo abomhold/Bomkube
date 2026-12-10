@@ -1,0 +1,62 @@
+// The result: who won, why, and everyone's score in rank order (docs/ui.md, "Design pass 2", 11 and 12).
+// Presentational: model/result.ts makes the rows and the sentence.
+
+import clsx from 'clsx'
+import { Crown, History, RotateCcw } from 'lucide-react'
+import { Avatar } from '../components/Avatar'
+import { Button } from '../components/Button'
+import type { ScoreLine } from '../model/result'
+import { JoinLayout } from './join/JoinLayout'
+
+export function ResultScreen(p: {
+  room: string
+  /** "Maya wins", "You win". */
+  title: string
+  /** "Maya played their last tile". */
+  reason: string
+  rows: ScoreLine[]
+  you: number
+  onRematch?: () => void
+  onReplay?: () => void
+}) {
+  return (
+    <JoinLayout room={p.room}>
+      <div className="space-y-2">
+        <Crown className="mx-auto size-10 text-gold" aria-hidden="true" />
+        <h1 className="text-[32px] leading-tight font-extrabold">{p.title}</h1>
+        <p className="text-[15px] text-muted">{p.reason}</p>
+      </div>
+      <table aria-label="Scores" className="w-full border-separate border-spacing-y-1.5 text-left">
+        <tbody>
+          {p.rows.map((r, i) => (
+            <tr key={r.seat} className={clsx(r.winner ? 'bg-gold/10' : 'bg-sidebar')}>
+              <td className="w-8 rounded-l-xl py-2.5 pl-3 text-sm font-bold tabular-nums text-muted">{i + 1}</td>
+              <td className="py-2.5">
+                <span className="flex items-center gap-2 font-bold">
+                  <Avatar seat={r.seat} name={r.name} />
+                  {r.seat === p.you && r.name !== 'You' ? `${r.name} (you)` : r.name}
+                </span>
+              </td>
+              <td
+                className={clsx(
+                  'rounded-r-xl py-2.5 pr-3 text-right text-lg font-extrabold tabular-nums',
+                  r.winner ? 'text-gold' : 'text-ink',
+                )}
+              >
+                {r.text}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="primary" onClick={p.onRematch}>
+          <RotateCcw className="size-4" aria-hidden="true" /> Rematch
+        </Button>
+        <Button variant="outline" onClick={p.onReplay}>
+          <History className="size-4" aria-hidden="true" /> Replay
+        </Button>
+      </div>
+    </JoinLayout>
+  )
+}

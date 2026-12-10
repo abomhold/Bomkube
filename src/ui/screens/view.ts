@@ -6,7 +6,7 @@ import type { SetTone } from '../components/TileSet'
 import type { Deck, GameSnapshot, Rules, TileId } from '../contract'
 import { setLabel } from '../model/labels'
 import { nextSeat, orderPlayers } from '../model/layout'
-import { type HistoryRow, historyRow, playerPoints, statusIcon } from '../model/scoreboard'
+import { explainLine, fewestTiles, type HistoryRow, historyRow, playerPoints, statusIcon } from '../model/scoreboard'
 import { type TileFace, tileFace } from '../model/tiles'
 
 export function setViews(
@@ -24,16 +24,22 @@ export function setViews(
 export function scoreRows(snap: GameSnapshot, now: number): ScoreRowView[] {
   const next = nextSeat(snap.players, snap.order, snap.turn.seat)
   const points = playerPoints(snap.history)
-  return orderPlayers(snap.players, snap.order, snap.turn.seat).map((p) => ({
-    seat: p.seat,
-    name: p.name,
-    you: p.seat === snap.you,
-    current: p.seat === snap.turn.seat,
-    active: p.active,
-    status: statusIcon(p, snap.turn, next, now),
-    tiles: p.tileCount,
-    points: points.get(p.seat) ?? 0,
-  }))
+  const leaders = fewestTiles(snap.players)
+  return orderPlayers(snap.players, snap.order, snap.turn.seat).map((p) => {
+    const status = statusIcon(p, snap.turn, next, now, leaders.has(p.seat))
+    const pts = points.get(p.seat) ?? 0
+    return {
+      seat: p.seat,
+      name: p.name,
+      you: p.seat === snap.you,
+      current: p.seat === snap.turn.seat,
+      active: p.active,
+      status,
+      tiles: p.tileCount,
+      points: pts,
+      explain: explainLine(status?.label ?? null, p.tileCount, pts),
+    }
+  })
 }
 
 export function historyRows(

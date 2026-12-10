@@ -42,7 +42,7 @@ export function createMockSource(initial: GameSnapshot, clock: MockClock = realC
       return { ...s, turn: { seat, deadline, startedAt: now, seen: true } }
     })
     // In the demo the others draw after a moment; by mail they keep you waiting.
-    if (snap.turn.seat !== snap.you && snap.pace !== 'mail') clock.later(botTurn, 1500)
+    if (snap.turn.seat !== snap.you && snap.pace !== 'mail' && !snap.result) clock.later(botTurn, 1500)
   }
 
   const botTurn = () => {

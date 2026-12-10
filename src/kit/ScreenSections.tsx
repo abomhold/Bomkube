@@ -28,12 +28,24 @@ export function ScreenSections() {
         </div>
       </Section>
       <Section
+        id="rooms"
+        title="Before and after the game"
+        note="Home, the lobby (as the room's creator and as someone who joined) and the result. Fake data; Start and the settings work."
+      >
+        <div className="flex gap-5 overflow-x-auto pb-4">
+          <PhoneFrame hash="#home" label="Home" />
+          <PhoneFrame hash="#lobby" label="Lobby (creator)" />
+          <PhoneFrame hash="#lobby/guest" label="Lobby (joined)" />
+          <PhoneFrame hash="#game/over" label="Result" />
+        </div>
+      </Section>
+      <Section
         id="games"
         title="Whole screens"
         note="Playable demos with fake players who draw when it's their turn. Open one full size to try drag-and-drop or tap a tile, then tap where it goes."
       >
         <div className="flex gap-5 overflow-x-auto pb-4">
-          {SCENARIOS.map((s) => (
+          {SCENARIOS.filter((s) => s.id !== 'over').map((s) => (
             <PhoneFrame key={s.id} hash={`#game/${s.id}`} label={s.title} landscape />
           ))}
         </div>

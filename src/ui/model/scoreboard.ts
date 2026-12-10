@@ -19,14 +19,34 @@ export function playerPoints(history: HistoryEntry[]): Map<Seat, number> {
   return out
 }
 
-export type StatusIconKind = 'turn' | 'next' | 'locked' | 'away' | 'offline' | 'left'
+export type StatusIconKind = 'turn' | 'next' | 'locked' | 'away' | 'offline' | 'left' | 'leading'
 
-/** The status icon for a scoreboard row, or null for an ordinary waiting player. */
+/** Seats of the players still in the game who hold the fewest tiles (more than one on a tie). */
+export function fewestTiles(players: PlayerInfo[]): Set<Seat> {
+  const active = players.filter((p) => p.active)
+  const min = Math.min(...active.map((p) => p.tileCount))
+  return new Set(active.filter((p) => p.tileCount === min).map((p) => p.seat))
+}
+
+/** A row spelled out, shown when the row is tapped: "Not opened yet · 16 tiles left · 0 points played". */
+export function explainLine(status: string | null, tiles: number, points: number): string {
+  const parts = [
+    `${tiles} ${tiles === 1 ? 'tile' : 'tiles'} left`,
+    `${points} ${points === 1 ? 'point' : 'points'} played`,
+  ]
+  return (status ? [status, ...parts] : parts).join(' · ')
+}
+
+/**
+ * The status icon for a scoreboard row, or null for an ordinary waiting player. `leading` (fewest tiles) shows a
+ * crown, but only when there is nothing more urgent to say about the player.
+ */
 export function statusIcon(
   p: PlayerInfo,
   turn: Turn,
   next: Seat,
   now: number,
+  leading = false,
 ): { icon: StatusIconKind; label: string } | null {
   const words = playerStatus(p, turn, now)
   if (!p.active) return { icon: 'left', label: words ?? 'Left the game' }
@@ -35,6 +55,7 @@ export function statusIcon(
   if (p.presence.kind === 'away') return { icon: 'away', label: 'Away' }
   if (p.seat === next) return { icon: 'next', label: 'Up next' }
   if (!p.opened) return { icon: 'locked', label: 'Not opened yet' }
+  if (leading) return { icon: 'leading', label: 'Fewest tiles' }
   return null
 }
 

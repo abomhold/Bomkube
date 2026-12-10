@@ -96,6 +96,9 @@ for (const size of SIZES) {
     })
 
     test('8. sets sit in the middle of the felt', async ({ page }) => {
+      // Deselect first: with a tile selected, the "New set" target joins the row and is not a set.
+      await page.getByRole('button', { name: 'orange 8', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'New set' })).toHaveCount(0)
       const felt = (await table(page).boundingBox())!
       const boxes = await table(page)
         .getByRole('group')

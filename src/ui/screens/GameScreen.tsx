@@ -19,10 +19,12 @@ import { unreadCount } from '../model/chat'
 import { derive } from '../model/derive'
 import { doneHint, openingLine, turnPill, waitingLine } from '../model/labels'
 import { compactPlayers, tileSizeFor } from '../model/layout'
+import { rankScores, reasonText } from '../model/result'
 import { roomTag } from '../model/room'
 import { tileFace } from '../model/tiles'
 import type { GameState } from '../store'
 import { Notices } from './Notices'
+import { ResultScreen } from './ResultScreen'
 import { useTileDrag } from './useTileDrag'
 import { chatLines, historyRows, scoreRows, setViews } from './view'
 
@@ -40,6 +42,20 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
   const face = (id: number) => tileFace(snap.deck, id)
   const nameOf = (seat: number) => snap.players.find((p) => p.seat === seat)?.name ?? `Seat ${seat + 1}`
   const turnName = nameOf(snap.turn.seat)
+
+  // The game is over: the result replaces the game, in any orientation ("Design pass 2", 11).
+  if (snap.result) {
+    const winner = nameOf(snap.result.winner)
+    return (
+      <ResultScreen
+        room={roomTag(snap.roomSecret).code}
+        title={snap.result.winner === snap.you ? 'You win' : `${winner} wins`}
+        reason={reasonText(snap.result.reason, winner)}
+        rows={rankScores(snap.result, nameOf)}
+        you={snap.you}
+      />
+    )
+  }
 
   const viewing = s.viewing === null ? null : (snap.history.find((e) => e.turnNo === s.viewing) ?? null)
   const sets = viewing
@@ -81,6 +97,7 @@ export function GameScreen({ store }: { store: StoreApi<GameState> }) {
             room={roomTag(snap.roomSecret)}
             sync={snap.sync}
             pool={snap.poolCount}
+            turnKey={snap.turn.seat}
             turn={turnPill(snap.turn, snap.you, turnName, snap.pace, now)}
             yourTurn={snap.turn.seat === snap.you}
             urgent={left !== null && left < 15_000 && left > 0}

@@ -1,5 +1,6 @@
 import { useDroppable } from '@dnd-kit/core'
 import clsx from 'clsx'
+import { useState } from 'react'
 import type { TileFace } from '../model/tiles'
 import { DragTile, type Side } from './DragTile'
 
@@ -12,13 +13,19 @@ export interface TileSetProps {
   label: string | null
   tone: SetTone
   selected?: number | null
+  /** Tiles that have just arrived on the table. */
+  fresh?: ReadonlySet<number>
   readOnly?: boolean
   onTile?: (id: number, side: Side) => void
   onSet?: (index: number) => void
 }
 
 /** A set on the table. Dashed gold with its points while being built; red with "Not a set" when invalid. */
-export function TileSet({ index, tiles, label, tone, selected, readOnly, onTile, onSet }: TileSetProps) {
+export function TileSet({ index, tiles, label, tone, selected, fresh, readOnly, onTile, onSet }: TileSetProps) {
+  // Flash once when the set turns into a valid set being built, not when it is first shown that way.
+  const [wasOther, setWasOther] = useState(tone !== 'building')
+  if (!wasOther && tone !== 'building') setWasOther(true)
+  const flash = wasOther && tone === 'building'
   const { setNodeRef, isOver } = useDroppable({ id: `set:${index}`, disabled: readOnly })
   return (
     <div className="flex flex-col gap-1.5">
@@ -38,10 +45,18 @@ export function TileSet({ index, tiles, label, tone, selected, readOnly, onTile,
           tone === 'building' && 'border-dashed border-gold',
           tone === 'invalid' && 'border-dashed border-danger bg-danger/10',
           isOver && 'bg-gold/15',
+          flash && 'animate-set-ok motion-reduce:animate-none',
         )}
       >
         {tiles.map((t) => (
-          <DragTile key={t.id} face={t} selected={selected === t.id} disabled={readOnly} onTap={onTile} />
+          <DragTile
+            key={t.id}
+            face={t}
+            selected={selected === t.id}
+            entering={fresh?.has(t.id)}
+            disabled={readOnly}
+            onTap={onTile}
+          />
         ))}
       </div>
       {label && (
