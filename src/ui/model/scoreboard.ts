@@ -21,11 +21,15 @@ export function playerPoints(history: HistoryEntry[]): Map<Seat, number> {
 
 export type StatusIconKind = 'turn' | 'next' | 'locked' | 'away' | 'offline' | 'left' | 'leading'
 
-/** Seats of the players still in the game who hold the fewest tiles (more than one on a tie). */
+/**
+ * Seats of the players still in the game who hold the fewest tiles (more than one on a tie).
+ * Empty when everyone is level: nobody is ahead.
+ */
 export function fewestTiles(players: PlayerInfo[]): Set<Seat> {
   const active = players.filter((p) => p.active)
   const min = Math.min(...active.map((p) => p.tileCount))
-  return new Set(active.filter((p) => p.tileCount === min).map((p) => p.seat))
+  const fewest = active.filter((p) => p.tileCount === min)
+  return new Set(fewest.length === active.length ? [] : fewest.map((p) => p.seat))
 }
 
 /** A row spelled out, shown when the row is tapped: "Not opened yet · 16 tiles left · 0 points played". */

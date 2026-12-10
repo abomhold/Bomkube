@@ -72,8 +72,7 @@ export function Table(props: TableProps) {
                 e.stopPropagation()
                 onEmpty?.()
               }}
-              className="flex items-center justify-center rounded-xl border-2 border-dashed border-white/25 text-sm font-bold text-white/60"
-              style={{ width: size.w * 1.6, height: size.h + 12 }}
+              className="new-set flex items-center justify-center rounded-xl border-2 border-dashed border-white/25 text-sm font-bold text-white/60 max-lg:text-xs"
             >
               New set
             </button>

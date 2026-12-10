@@ -14,6 +14,7 @@ This repo currently holds **step 1** of the plan: a test page for the no-relay h
 - `play.html#kit`: every component in every state. Made for opening on a phone.
 - `play.html#game/mockup`, `#game/ten`, `#game/mail`, `#game/six`: playable demos. Drag tiles, or tap a tile and then tap where it goes.
 - `play.html#join/ask` (and `waiting`, `let-in`, `connected`, `joining`, `failed`, …): the joining screens.
+- `play.html#home`, `#lobby` (and `#lobby/guest`), `#game/over`: home, the lobby and the result screen, with fake data.
 
 ## Using the test page
 

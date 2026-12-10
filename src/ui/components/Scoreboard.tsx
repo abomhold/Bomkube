@@ -41,9 +41,11 @@ export function Scoreboard({ rows, compact }: { rows: ScoreRowView[]; compact: b
       <tbody>
         {rows.map((r) => (
           <Fragment key={r.seat}>
+            {/* A tap anywhere on the row counts. Keyboards use the name, a button whose click bubbles up to here. */}
             <tr
               aria-current={r.current ? 'true' : undefined}
-              className={clsx('relative', r.current && 'bg-gold/10', !r.active && 'opacity-40')}
+              onClick={() => setOpen(open === r.seat ? null : r.seat)}
+              className={clsx('cursor-pointer', r.current && 'bg-gold/10', !r.active && 'opacity-40')}
             >
               <td
                 className={clsx(
@@ -52,12 +54,10 @@ export function Scoreboard({ rows, compact }: { rows: ScoreRowView[]; compact: b
                   r.current && 'shadow-[inset_2px_0_0_var(--color-gold)]',
                 )}
               >
-                {/* The button's ::after covers the whole row, so a tap anywhere on it counts. */}
                 <button
                   type="button"
                   aria-expanded={open === r.seat}
-                  onClick={() => setOpen(open === r.seat ? null : r.seat)}
-                  className="flex min-w-0 max-w-full items-center gap-2 text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-gold"
+                  className="flex min-w-0 max-w-full items-center gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-gold"
                 >
                   <Avatar seat={r.seat} name={r.name} />
                   <span className="truncate font-bold">{r.name}</span>

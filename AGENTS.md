@@ -31,7 +31,7 @@ pnpm e2e          # Playwright browser tests in e2e/ (builds first). CI runs the
 
 ```
 index.html              the handshake test page
-play.html               the game UI: #game/<scenario> demos, #join/<screen>, #kit (the designer's kit page)
+play.html               the game UI: #game/<scenario> demos, #home, #lobby, #join/<screen>, #kit (the designer's kit page)
 src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   codec.ts              packs a WebRTC SDP offer/answer into a short link code
   codec.test.ts
@@ -46,7 +46,7 @@ src/ui/                 the game UI (React + Tailwind)
   mock/                 fake GameSource, stand-in Rules, demo scenarios. Replace with the engine + log later
   store.ts              Zustand store: snapshot + arrangement + actions
   components/           presentational: plain props, no game logic, no store access
-  screens/              GameScreen (maps store → props), join/ (joining screens)
+  screens/              GameScreen (maps store → props), ResultScreen, join/ (joining screens), lobby/ (Home, Lobby)
   theme.css             design tokens; the one file to restyle colours and tile shape
 src/kit/                the kit page: every component in every state, fake data
 src/app/                play.html entry and hash routes

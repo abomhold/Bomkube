@@ -48,7 +48,7 @@ export function ActionBar(p: ActionBarProps) {
           <Button
             variant="secondary"
             aria-label="Confirm draw and pass"
-            className="ring-2 ring-gold"
+            className="ring-2 ring-gold max-lg:text-xs! max-lg:leading-[1.1] max-lg:whitespace-normal"
             onClick={() => {
               setArmed(false)
               p.onDraw?.()
