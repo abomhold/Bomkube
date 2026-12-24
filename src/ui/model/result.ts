@@ -1,4 +1,4 @@
-// The result screen's numbers and words (docs/ui.md, "Design pass 2", criteria 11 and 12). Pure.
+// The result screen's numbers and words (docs/ui.md, AC-UI-35 and AC-UI-36). Pure.
 
 import type { GameResult, Seat } from '../contract'
 

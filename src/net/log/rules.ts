@@ -2,9 +2,8 @@
 //
 // The log never looks inside a game state. It asks the rules four things:
 // whose turn it is, whether a seat is still in the game, what a move does,
-// and the state's hash. `src/engine` will provide an adapter that implements
-// this interface over `init` / `apply` / `stateHash` from docs/engine.md.
-// Until then, tests and the simulator use `toyRules` (toy-rules.ts).
+// and the state's hash. `engineRules` (engine-rules.ts) answers them with the
+// real engine; the app, the tests and the simulator all use it.
 //
 // Every method must be pure and deterministic: same inputs, same output, on
 // every peer. No clocks, no randomness, no mutation of the input state.
