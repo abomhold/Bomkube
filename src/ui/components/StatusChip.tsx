@@ -9,7 +9,7 @@ export interface StatusChipProps {
 }
 
 /**
- * Room code and connection state in one chip ("Less clutter", 2). The dot is the
+ * Room code and connection state in one chip (AC-UI-18). The dot is the
  * connection colour; words appear only when something is wrong. Tap for details.
  */
 export function StatusChip({ room, sync }: StatusChipProps) {

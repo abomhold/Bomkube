@@ -19,25 +19,25 @@ function playOut(seed: string, players: number, moves: number): GameState {
 }
 
 describe('stateHash', () => {
-  it('is the same for the same seed and moves, every run', () => {
+  it('AC-ENG-24: is the same for the same seed and moves, every run', () => {
     expect(stateHash(playOut('hash seed', 4, 60))).toBe(stateHash(playOut('hash seed', 4, 60)))
   })
 
-  it('changes with the seed and with every move', () => {
+  it('AC-ENG-24: changes with the seed and with every move', () => {
     const hashes = new Set([0, 1, 2, 3].map((n) => stateHash(playOut('hash seed', 4, n))))
     hashes.add(stateHash(playOut('other seed', 4, 0)))
     expect(hashes.size).toBe(5)
   })
 
   // A fixed vector: if this changes, peers on the old engine will disagree. Bump ENGINE_VERSION.
-  it('matches a fixed vector', () => {
+  it('AC-ENG-24: matches a fixed vector', () => {
     const s = playOut('vector', 2, 0)
     expect(s.order).toEqual(VECTOR.order)
     expect(s.racks[0]).toEqual(VECTOR.rack0)
     expect(stateHash(s)).toBe(VECTOR.hash)
   })
 
-  it('serialises only integers, booleans and arrays', () => {
+  it('AC-ENG-24: serialises only integers, booleans and arrays', () => {
     expect(serialise(playOut('hash seed', 3, 5))).toMatch(/^[[\]\d,a-z"-]+$/)
   })
 })

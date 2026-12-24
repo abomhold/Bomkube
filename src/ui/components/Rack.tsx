@@ -24,7 +24,7 @@ const SORT_LABEL: Record<SortBy, { short: string; long: string }> = {
 
 /**
  * Your rack (wood): just the tiles, a small opening note before you've opened, and one
- * sort button that switches between number and colour order ("Less clutter", 4). On phones the
+ * sort button that switches between number and colour order (AC-UI-20). On phones the
  * button sits on the top edge, so the tiles get the full width ("Phones: landscape only").
  */
 export function Rack({ tiles, selected, sortedBy = null, opening, onTile, onRack, onSort }: RackProps) {

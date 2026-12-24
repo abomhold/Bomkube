@@ -1,4 +1,4 @@
-// Lobby: share the room link, see who has joined, pick the rules, start (docs/ui.md, "Design pass 2", 10).
+// Lobby: share the room link, see who has joined, pick the rules, start (docs/ui.md, AC-UI-34).
 // Presentational. Only the creator's device can change settings or start; everyone else sees them read-only.
 
 import { Copy, Crown, Share2 } from 'lucide-react'

@@ -14,7 +14,7 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/demo.md`: the local game (the playable demo): setup, bots, pass-and-play, saving.
 - `docs/workflow.md`: how a change goes from spec to PR, and the gates.
 
-Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. `play.html` opens a playable local game (engine + UI on one device, bots and pass-and-play; `docs/demo.md`). The log still runs against a toy stand-in for the engine, and nothing but the handshake test page (`index.html`) talks between devices yet.
+Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. `play.html` opens a playable local game (engine + UI on one device, bots and pass-and-play; `docs/demo.md`). The log runs the same engine through an adapter, but nothing but the handshake test page (`index.html`) talks between devices yet.
 
 ## Commands
 
@@ -42,7 +42,7 @@ src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   codec.ts              packs a WebRTC SDP offer/answer into a short link code
   log/                  signed move log: events, validation, votes, fork choice
     rules.ts            GameRules: the seam the engine plugs into
-    toy-rules.ts        stand-in game until src/engine exists
+    engine-rules.ts     the adapter: GameRules answered by src/engine
     history.ts          one peer's copy of the game: tree of valid nodes, winning chain
   sim/                  in-memory N-peer simulator and the net.md safety properties
 src/handshake-test/     the test page; browser-only code lives here

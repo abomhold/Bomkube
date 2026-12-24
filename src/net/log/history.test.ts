@@ -1,18 +1,29 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { signGenesis, signMove, signVote } from './author'
-import { nostrCrypto, type SignedEvent } from './event'
+import { engineRules } from './engine-rules'
+import { GAME_KIND, nostrCrypto, type SignedEvent } from './event'
 import { History, MAX_WAITING_PER_SIGNER, voteNodeId } from './history'
-import { moveOn, SEED, secretFor, type Table, table, voteOn } from './testkit'
-import { toyRules } from './toy-rules'
+import {
+  easyConfig,
+  type GameNode,
+  moveOn,
+  playOrDraw,
+  SEED,
+  secretFor,
+  somePlay,
+  type Table,
+  table,
+  voteOn,
+} from './testkit'
 
-const turnAt = (n: { state: Parameters<typeof toyRules.seatOnTurn>[0] }) => toyRules.seatOnTurn(n.state) as number
+const turnAt = (n: GameNode) => engineRules.seatOnTurn(n.state) as number
 
 /** Plays `k` moves on the current tip, returning the events. */
 function play(t: Table, h: ReturnType<Table['history']>, k: number): SignedEvent[] {
   const out: SignedEvent[] = []
   for (let i = 0; i < k; i++) {
-    const e = moveOn(t, h.tip(), { type: 'play', n: (i % 9) + 1 })
+    const e = moveOn(t, h.tip(), playOrDraw(h.tip().state))
     expect(h.add(e).status).toBe('added')
     out.push(e)
   }
@@ -28,7 +39,7 @@ describe('History: moves', () => {
     expect(turnAt(h.tip())).toBeGreaterThanOrEqual(0)
   })
 
-  it('accepts moves by the seat on turn and advances the tip', () => {
+  it('AC-NET-10: accepts moves by the seat on turn and advances the tip', () => {
     const t = table(4)
     const h = t.history()
     const evs = play(t, h, 6)
@@ -36,7 +47,7 @@ describe('History: moves', () => {
     expect(h.tip().depth).toBe(6)
   })
 
-  it('rejects junk, wrong signer, wrong turnNo, bad hash, illegal and network-only moves', () => {
+  it('AC-NET-10, AC-NET-14: rejects junk, wrong signer, wrong turnNo, bad hash, illegal and network-only moves', () => {
     const t = table(4)
     const h = t.history()
     const g = h.root
@@ -53,12 +64,15 @@ describe('History: moves', () => {
     }
     expect(h.add(tamper({ turnNo: 2 }))).toMatchObject({ reason: 'wrong turnNo' })
     expect(h.add(tamper({ stateHash: 'ff' }))).toMatchObject({ reason: 'stateHash mismatch' })
-    expect(h.add(tamper({ move: { type: 'play', n: 10 } }))).toMatchObject({ reason: 'invalid move' })
+    expect(h.add(tamper({ move: { type: 'play', table: 'x' } }))).toMatchObject({ reason: 'invalid move' })
+    expect(h.add(tamper({ move: { type: 'play', table: [] } }))).toMatchObject({
+      reason: expect.stringMatching(/^illegal move: nothing-played/),
+    })
     expect(h.add(tamper({ move: { type: 'skip' } }))).toMatchObject({ reason: 'invalid move' })
     expect(h.add(tamper({ game: 'b'.repeat(64) }))).toMatchObject({ reason: 'another game' })
     expect(h.add(tamper({ extra: 1 }))).toMatchObject({ reason: 'bad content' })
     // A forgery that reuses a real event's ID must not get the real event ignored later.
-    expect(h.add({ ...good, content: good.content.replace('"n":1', '"n":2') })).toMatchObject({
+    expect(h.add({ ...good, content: good.content.replace('"turnNo":1', '"turnNo":2') })).toMatchObject({
       reason: 'bad id or signature',
     })
     expect(h.add(t.genesis).status).toBe('duplicate')
@@ -66,7 +80,7 @@ describe('History: moves', () => {
     expect(h.add(good).status).toBe('duplicate')
   })
 
-  it('holds a move whose parent is missing until the parent arrives', () => {
+  it('AC-NET-11: holds a move whose parent is missing until the parent arrives', () => {
     const t = table(3)
     const a = t.history()
     const evs = play(t, a, 3)
@@ -79,7 +93,7 @@ describe('History: moves', () => {
     expect(b.allEvents()).toHaveLength(4)
   })
 
-  it('drops a waiting event once its parent turns out to make it invalid', () => {
+  it('AC-NET-13: drops a waiting event once its parent turns out to make it invalid', () => {
     const t = table(3)
     const a = t.history()
     const [m1] = play(t, a, 1)
@@ -91,21 +105,41 @@ describe('History: moves', () => {
     expect(b.add(wrong).status).toBe('rejected')
   })
 
-  it('rejects moves after the game ends', () => {
-    const t = table(2, { target: 9 })
+  it('AC-NET-16: rejects moves after the game ends', () => {
+    const t = table(3)
     const h = t.history()
-    const e = moveOn(t, h.root, { type: 'play', n: 9 })
-    h.add(e)
-    expect(toyRules.seatOnTurn(h.tip().state)).toBeNull()
-    const after = signMove(toyRules, t.signers[0]!, h.game, h.tip(), { type: 'draw' }, 9)
-    expect(after).toEqual({ error: 'game over' })
+    while (!h.tip().state.result) play(t, h, 1)
+    const end = h.tip()
+    expect(turnAt(end)).toBeNull()
+    const after = signMove(engineRules, t.signers[0]!, h.game, end, { type: 'draw' }, 9)
+    expect(after).toMatchObject({ error: expect.stringMatching(/^game-over/) })
+    // A client that signs one anyway, or votes, is refused by everyone else.
+    const forced = {
+      t: 'move',
+      game: h.game,
+      turnNo: end.depth + 1,
+      prev: end.id,
+      move: { type: 'draw' },
+      stateHash: 'x',
+    }
+    for (const s of t.signers) {
+      const e = s.sign({ kind: GAME_KIND, created_at: 9, tags: [], content: JSON.stringify(forced) })
+      expect(h.add(e)).toMatchObject({ reason: 'game over' })
+    }
+    const fresh = t.crypto.signer(secretFor(99)).pubkey
+    for (const vote of [
+      voteOn(t, end.id, 0, 'skip', 1),
+      voteOn(t, end.id, 0, 'drop', 1),
+      voteOn(t, end.id, 0, 'rekey', 1, fresh),
+    ])
+      expect(h.add(vote)).toMatchObject({ reason: 'game over' })
   })
 
-  it('works with real Schnorr signatures', () => {
+  it('AC-NET-9: works with real Schnorr signatures', () => {
     const t = table(3, { crypto: nostrCrypto })
     const h = t.history()
     const evs = play(t, h, 2)
-    const b = new History(toyRules, nostrCrypto, JSON.parse(JSON.stringify(t.genesis)))
+    const b = new History(engineRules, nostrCrypto, JSON.parse(JSON.stringify(t.genesis)))
     for (const e of evs) expect(b.add(JSON.parse(JSON.stringify(e))).status).toBe('added')
     const forged = { ...evs[0]!, sig: 'f'.repeat(128), id: 'c'.repeat(64) }
     expect(t.history().add(forged).status).toBe('rejected')
@@ -114,21 +148,21 @@ describe('History: moves', () => {
 })
 
 describe('History: fork choice', () => {
-  it('prefers the longer chain', () => {
+  it('AC-NET-22, AC-NET-23: prefers the longer chain', () => {
     const t = table(3)
     const h = t.history()
-    const a1 = moveOn(t, h.root, { type: 'play', n: 1 })
-    const b1 = moveOn(t, h.root, { type: 'play', n: 2 })
+    const a1 = moveOn(t, h.root, somePlay(h.root.state))
+    const b1 = moveOn(t, h.root, { type: 'draw' })
     h.add(a1)
     h.add(b1)
     const nodeB = h.node(b1.id)!
-    const b2 = moveOn(t, nodeB)
+    const b2 = moveOn(t, nodeB, playOrDraw(nodeB.state))
     h.add(b2)
     expect(h.tip().id).toBe(b2.id)
-    expect(h.equivocations()).toHaveLength(1)
+    expect(h.equivocations()).toEqual([{ prev: h.root.id, seat: turnAt(h.root), moves: [a1.id, b1.id] }])
   })
 
-  it('at equal length a move beats a vote node, then the lower ID wins', () => {
+  it('AC-NET-22: at equal length a move beats a vote node, then the lower ID wins', () => {
     const t = table(5)
     const h = t.history()
     const onTurn = turnAt(h.root)
@@ -155,25 +189,25 @@ describe('History: votes', () => {
     return { h, target, t }
   }
 
-  it('passes with votes from more than half of all active seats', () => {
+  it('AC-NET-17: passes with votes from more than half of all active seats', () => {
     expect(skipAll(4, 2).h.tip().kind).toBe('genesis')
     expect(skipAll(4, 3).h.tip().kind).toBe('vote')
     expect(skipAll(10, 5).h.tip().kind).toBe('genesis')
     expect(skipAll(10, 6).h.tip().kind).toBe('vote')
   })
 
-  it('never passes with 2 players', () => {
+  it('AC-NET-18: never passes with 2 players', () => {
     expect(skipAll(2, 1).h.tip().kind).toBe('genesis')
   })
 
-  it("doesn't count the target's own vote, or a voter twice", () => {
+  it("AC-NET-17: doesn't count the target's own vote, or a voter twice", () => {
     const { h, target, t } = skipAll(4, 2)
     h.add(voteOn(t, h.root.id, target, 'skip', target))
     expect(h.voters(h.root.id, 'skip', target)).toHaveLength(2)
     expect(h.tip().kind).toBe('genesis')
   })
 
-  it('a skip moves the turn on; votes about a seat not on turn are rejected', () => {
+  it('AC-NET-19: a skip moves the turn on; votes about a seat not on turn are rejected', () => {
     const { h, target, t } = skipAll(4, 3)
     expect(turnAt(h.tip())).not.toBe(target)
     expect(h.add(voteOn(t, h.root.id, (target + 1) % 4, 'skip', (target + 2) % 4))).toMatchObject({
@@ -181,7 +215,7 @@ describe('History: votes', () => {
     })
   })
 
-  it('drop removes a seat and lowers the threshold', () => {
+  it('AC-NET-20: drop removes a seat and lowers the threshold', () => {
     const t = table(5)
     const h = t.history()
     const gone = (turnAt(h.root) + 2) % 5
@@ -189,7 +223,7 @@ describe('History: votes', () => {
     for (const v of voters.slice(0, 3)) h.add(voteOn(t, h.root.id, v, 'drop', gone))
     const d = h.tip()
     expect(d.vote).toEqual({ kind: 'drop' })
-    expect(toyRules.isActive(d.state, gone)).toBe(false)
+    expect(engineRules.isActive(d.state, gone)).toBe(false)
     expect(h.add(voteOn(t, d.id, gone, 'skip', turnAt(d)))).toMatchObject({ reason: 'voter has no active seat' })
     // 4 active seats now: 3 votes pass a skip.
     const target = turnAt(d)
@@ -197,7 +231,31 @@ describe('History: votes', () => {
     expect(h.tip().vote).toEqual({ kind: 'skip' })
   })
 
-  it('rekey rebinds a seat: the new key can move, the old one cannot', () => {
+  it('AC-NET-20: the majority is counted without a dropped seat: of 4 seats, 2 votes pass once one has left', () => {
+    const t = table(4)
+    const h = t.history()
+    const [a, b, c, gone] = h.root.state.order as [number, number, number, number]
+    for (const v of [a, b, c]) h.add(voteOn(t, h.root.id, v, 'drop', gone))
+    const d = h.tip()
+    expect(turnAt(d)).toBe(a)
+    h.add(voteOn(t, d.id, b, 'skip', a))
+    expect(h.tip().id).toBe(d.id)
+    h.add(voteOn(t, d.id, c, 'skip', a))
+    expect(h.tip().vote).toEqual({ kind: 'skip' })
+  })
+
+  it('AC-NET-30: a drop or rekey about a seat that has left is refused', () => {
+    const t = table(5)
+    const h = t.history()
+    const [a, b, c, d, gone] = h.root.state.order as [number, number, number, number, number]
+    for (const v of [a, b, c]) h.add(voteOn(t, h.root.id, v, 'drop', gone))
+    const id = h.tip().id
+    const fresh = t.crypto.signer(secretFor(99)).pubkey
+    expect(h.add(voteOn(t, id, d, 'drop', gone))).toMatchObject({ reason: 'target seat not active' })
+    expect(h.add(voteOn(t, id, d, 'rekey', gone, fresh))).toMatchObject({ reason: 'target seat not active' })
+  })
+
+  it('AC-NET-21: rekey rebinds a seat: the new key can move, the old one cannot', () => {
     const t = table(4)
     const h = t.history()
     const seat = turnAt(h.root)
@@ -209,14 +267,14 @@ describe('History: votes', () => {
     expect(turnAt(r)).toBe(seat)
     const old = moveOn(t, r, { type: 'draw' }, seat)
     expect(h.add(old)).toMatchObject({ reason: 'not this key’s turn' })
-    const ok = signMove(toyRules, fresh, h.game, r, { type: 'draw' }, 4)
+    const ok = signMove(engineRules, fresh, h.game, r, { type: 'draw' }, 4)
     expect(h.add(ok).status).toBe('added')
     expect(h.add(voteOn(t, r.id, 0, 'rekey', 1, fresh.pubkey))).toMatchObject({
       reason: 'rekey to a key already seated',
     })
   })
 
-  it('a vote can arrive before the node it votes on', () => {
+  it('AC-NET-11: a vote can arrive before the node it votes on', () => {
     const t = table(4)
     const a = t.history()
     const [m] = play(t, a, 1)
@@ -230,7 +288,7 @@ describe('History: votes', () => {
 })
 
 describe('History: untrusted senders and bad genesis', () => {
-  it('keeps a waiting event only from a seated key, and forwards nothing else', () => {
+  it('AC-NET-12: keeps a waiting event only from a seated key, and forwards nothing else', () => {
     const t = table(3)
     const h = t.history()
     const outsider = t.crypto.signer(secretFor(77))
@@ -240,16 +298,18 @@ describe('History: untrusted senders and bad genesis', () => {
     expect(h.allEvents()).toHaveLength(2)
   })
 
-  it('holds at most MAX_WAITING_PER_SIGNER waiting events per signer', () => {
+  it('AC-NET-12: holds at most MAX_WAITING_PER_SIGNER waiting events per signer', () => {
     const t = table(3)
     const h = t.history()
     for (let i = 0; i < MAX_WAITING_PER_SIGNER; i++)
       expect(h.add(voteOn(t, i.toString(16).padStart(64, '0'), 1, 'skip', 0)).status).toBe('pending')
     expect(h.add(voteOn(t, 'e'.repeat(64), 1, 'skip', 0))).toMatchObject({ reason: 'too many waiting events' })
     expect(h.allEvents()).toHaveLength(MAX_WAITING_PER_SIGNER + 1)
+    // Another signer has their own allowance.
+    expect(h.add(voteOn(t, 'e'.repeat(64), 2, 'skip', 0)).status).toBe('pending')
   })
 
-  it('a key bound by a rekey may have events waiting too', () => {
+  it('AC-NET-12: a key bound by a rekey may have events waiting too', () => {
     const t = table(4)
     const h = t.history()
     const seat = turnAt(h.root)
@@ -258,12 +318,19 @@ describe('History: untrusted senders and bad genesis', () => {
     expect(h.add(signVote(fresh, h.game, 'f'.repeat(64), 'skip', 0, 1)).status).toBe('pending')
   })
 
-  it('rejects everything waiting on a parent that turns out invalid', () => {
+  it('AC-NET-13: rejects everything waiting on a parent that turns out invalid', () => {
     const t = table(3)
     const a = t.history()
     const [m1] = play(t, a, 1)
     const wrong = moveOn(t, a.tip(), { type: 'draw' }, (turnAt(a.tip()) + 1) % 3)
-    const child = signMove(toyRules, t.signers[0]!, a.game, { ...a.tip(), id: wrong.id, depth: 2 }, { type: 'draw' }, 3)
+    const child = signMove(
+      engineRules,
+      t.signers[0]!,
+      a.game,
+      { ...a.tip(), id: wrong.id, depth: 2 },
+      { type: 'draw' },
+      3,
+    )
     if ('error' in child) throw new Error(child.error)
     const b = t.history()
     expect(b.add(child).status).toBe('pending')
@@ -273,32 +340,33 @@ describe('History: untrusted senders and bad genesis', () => {
     expect(b.add(child)).toMatchObject({ reason: 'already rejected' })
   })
 
-  it('refuses a genesis the rules cannot start', () => {
-    const t = table(3, { target: 0 })
-    expect(() => t.history()).toThrow('invalid game config')
+  it('AC-NET-15: refuses a genesis the rules cannot start', () => {
+    const badConfig = table(3, { config: { ...easyConfig(3), copies: 0 } })
+    expect(() => badConfig.history()).toThrow('invalid game config')
+    const t = table(3)
     const bad = signGenesis(
       t.signers[0]!,
-      { target: 5 },
+      easyConfig(3),
       t.signers.map((s) => s.pubkey),
       'z'.repeat(64),
       1,
     )
-    expect(() => new History(toyRules, t.crypto, bad)).toThrow('not a genesis event')
+    expect(() => new History(engineRules, t.crypto, bad)).toThrow('not a genesis event')
     const noDeal = signGenesis(
       t.signers[0]!,
-      { target: 5, maxSeats: 2 },
+      { ...easyConfig(3), handSize: 64, copies: 15 }, // 180 tiles: enough for two hands of 64, not three
       t.signers.map((s) => s.pubkey),
       SEED,
       1,
     )
-    expect(() => new History(toyRules, t.crypto, noDeal)).toThrow('invalid game config')
-    const cannotDeal = { ...toyRules, init: () => ({ ok: false as const, error: 'no deal' }) }
+    expect(() => new History(engineRules, t.crypto, noDeal)).toThrow('invalid game config')
+    const cannotDeal = { ...engineRules, init: () => ({ ok: false as const, error: 'no deal' }) }
     expect(() => new History(cannotDeal, t.crypto, table(3).genesis)).toThrow('cannot start: no deal')
   })
 })
 
 describe('History: convergence', () => {
-  it('picks the same chain whatever order the same events arrive in', () => {
+  it('AC-NET-24: picks the same chain whatever order the same events arrive in', () => {
     // A messy tree: forks, take-backs and votes, then every permutation sample must agree.
     const t = table(5)
     const h = t.history()

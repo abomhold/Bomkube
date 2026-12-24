@@ -2,66 +2,91 @@
 // They pin down current behaviour; see "Simulator findings" in net.md.
 
 import { describe, expect, it } from 'vitest'
-import { History, voteNodeId } from '../log/history'
-import { moveOn, table, voteOn } from '../log/testkit'
-import { toyRules } from '../log/toy-rules'
+import { voteNodeId } from '../log/history'
+import { easyConfig, moveOn, playOrDraw, somePlay, table, voteOn } from '../log/testkit'
 
-// Five seats; with the fixture seed, seat 0 starts and turns go 0, 1, 2, 3, 4.
+// Five seats, named by turn order: `a` moves first, then b, c, d, e.
 function game() {
   const t = table(5)
-  const g = t.history()
-  expect(toyRules.seatOnTurn(g.root.state)).toBe(0)
-  return { t, root: g.root }
+  const { root } = t.history()
+  return { t, root, seats: root.state.order as [number, number, number, number, number] }
 }
 
 describe('findings', () => {
   it('a move the next player built on is still undone if a majority never saw either', () => {
-    const { t, root } = game()
-    // Seats 0 and 1 are cut off from 2, 3, 4. On their side, 0 moves and 1 builds on it.
+    const { t, root, seats } = game()
+    const [a, b, c, d, e] = seats
+    // a and b are cut off from c, d, e. On their side, a moves and b builds on it.
     const minority = t.history()
     const m0 = moveOn(t, root)
     minority.add(m0)
     const m1 = moveOn(t, minority.tip())
     minority.add(m1)
-    // The majority times out 0, then 1, then 2 plays: one node longer.
+    // The majority times out a, then b, then c plays: one node longer.
     const majority = t.history()
-    for (const v of [2, 3, 4]) majority.add(voteOn(t, root.id, v, 'skip', 0))
+    for (const v of [c, d, e]) majority.add(voteOn(t, root.id, v, 'skip', a))
     const v0 = majority.tip()
-    for (const v of [2, 3, 4]) majority.add(voteOn(t, v0.id, v, 'skip', 1))
+    for (const v of [c, d, e]) majority.add(voteOn(t, v0.id, v, 'skip', b))
     const m2 = moveOn(t, majority.tip())
     majority.add(m2)
     // When the split heals, m0 and m1 lose, though m0 looked "settled".
-    for (const e of [m0, m1]) majority.add(e)
+    for (const m of [m0, m1]) majority.add(m)
     expect(majority.tip().id).toBe(m2.id)
     expect(majority.chain().map((n) => n.id)).not.toContain(m0.id)
   })
 
   it('a take-back wins if the mover shows each side of a split a different move', () => {
-    const { t, root } = game()
-    const honest = moveOn(t, root, { type: 'play', n: 1 })
+    const { t, root, seats } = game()
+    const [a, b, c, d, e] = seats
+    const honest = moveOn(t, root, somePlay(root.state))
     const takeBack = moveOn(t, root, { type: 'draw' })
-    const h = new History(toyRules, t.crypto, t.genesis)
-    // Seat 1 (cut off with seat 0) builds on the move it was shown.
+    const h = t.history()
+    // b (cut off with a) builds on the move it was shown.
     h.add(honest)
     h.add(moveOn(t, h.node(honest.id)!))
-    // The majority was shown the other move, skips seat 1 there, and plays on.
+    // The majority was shown the other move, skips b there, and plays on.
     h.add(takeBack)
     const tb = h.node(takeBack.id)!
-    for (const v of [2, 3, 4]) h.add(voteOn(t, tb.id, v, 'skip', 1))
-    const after = h.node(voteNodeId(tb.id, 'skip', 1))!
+    for (const v of [c, d, e]) h.add(voteOn(t, tb.id, v, 'skip', b))
+    const after = h.node(voteNodeId(tb.id, 'skip', b))!
     h.add(moveOn(t, after))
     expect(h.chain().map((n) => n.id)).toContain(takeBack.id)
-    expect(h.equivocations()).toEqual([{ prev: root.id, seat: 0, moves: [honest.id, takeBack.id] }])
+    expect(h.equivocations()).toEqual([{ prev: root.id, seat: a, moves: [honest.id, takeBack.id] }])
   })
 
   it('skip votes cast on different sides of a split combine after it heals, but lose to the real move', () => {
-    const { t, root } = game()
+    const { t, root, seats } = game()
+    const [a, b, c, d] = seats
     const h = t.history()
-    // Seat 0 is alone and moves; {1, 2} and {3, 4} each vote to skip it, which can't pass on either side.
+    // a is alone and moves; {b, c} and {d, e} each vote to skip it, which can't pass on either side.
     const m = moveOn(t, root)
-    for (const v of [1, 2, 3]) h.add(voteOn(t, root.id, v, 'skip', 0))
+    for (const v of [b, c, d]) h.add(voteOn(t, root.id, v, 'skip', a))
     h.add(m)
-    expect(h.node(voteNodeId(root.id, 'skip', 0))).toBeDefined()
+    expect(h.node(voteNodeId(root.id, 'skip', a))).toBeDefined()
     expect(h.tip().id).toBe(m.id)
+  })
+
+  it('a player who goes out while cut off loses the win once the majority has skipped them and played on', () => {
+    // Three-tile hands: find a deal where the first player can go out at once.
+    const config = { ...easyConfig(5), handSize: 3 }
+    let t = table(5, { config })
+    let win = null
+    for (let i = 1; !win; i++) {
+      t = table(5, { config, seed: i.toString(16).padStart(64, '0') })
+      const { root } = t.history()
+      const move = playOrDraw(root.state)
+      if (move.type === 'play' && move.table.flat().length === 3) win = moveOn(t, root, move)
+    }
+    const h = t.history()
+    const root = h.root
+    const [a, b, c, d] = root.state.order as [number, number, number, number, number]
+    h.add(win)
+    expect(h.tip().state.result).toMatchObject({ reason: 'out', winner: a })
+    // The others never saw it: they skip a, and b draws.
+    for (const v of [b, c, d]) h.add(voteOn(t, root.id, v, 'skip', a))
+    expect(h.tip().id).toBe(win.id) // at equal length the real move still wins
+    h.add(moveOn(t, h.node(voteNodeId(root.id, 'skip', a))!, { type: 'draw' }))
+    expect(h.chain().map((n) => n.id)).not.toContain(win.id)
+    expect(h.tip().state.result).toBeUndefined()
   })
 })

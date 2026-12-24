@@ -1,3 +1,4 @@
+import { getEventHash } from 'nostr-tools/pure'
 import { describe, expect, it } from 'vitest'
 import { fakeCrypto, GAME_KIND, nostrCrypto, parseEvent } from './event'
 import { secretFor } from './testkit'
@@ -9,27 +10,31 @@ describe('signing', () => {
     ['nostr', nostrCrypto],
     ['fake', fakeCrypto],
   ] as const) {
-    it(`${name}: signs, verifies, and rejects tampering`, () => {
+    it(`AC-NET-9: ${name}: signs, verifies, and rejects tampering`, () => {
       const s = crypto.signer(secretFor(0))
       const e = s.sign(tpl)
       expect(e.pubkey).toBe(s.pubkey)
       expect(parseEvent(JSON.parse(JSON.stringify(e)))).toEqual(e)
       expect(crypto.verify(e)).toBe(true)
       expect(crypto.verify({ ...e, content: '{"a":2}' })).toBe(false)
+      // The right ID with a well-formed signature from someone else.
+      const other = crypto.signer(secretFor(1)).sign(tpl)
+      expect(crypto.verify({ ...e, sig: other.sig })).toBe(false)
       expect(crypto.verify({ ...e, pubkey: crypto.signer(secretFor(1)).pubkey })).toBe(false)
     })
   }
 
-  it('the fake computes the same event ID as nostr-tools', () => {
+  it('both give an event its NIP-01 ID', () => {
     const real = nostrCrypto.signer(secretFor(0)).sign(tpl)
-    const fake = fakeCrypto.signer(secretFor(0)).sign(tpl)
-    expect(real.id).toMatch(/^[0-9a-f]{64}$/)
-    expect(fake.id).toMatch(/^[0-9a-f]{64}$/)
+    const { sig: _, id: __, ...unsigned } = real
+    expect(real.id).toBe(getEventHash({ ...unsigned, tags: tpl.tags }))
+    const { sig: ___, id, ...fake } = fakeCrypto.signer(secretFor(0)).sign(tpl)
+    expect(id).toBe(getEventHash({ ...fake, tags: tpl.tags }))
   })
 })
 
 describe('parseEvent', () => {
-  it('rejects anything not shaped like an event', () => {
+  it('AC-NET-9: rejects anything not shaped like an event', () => {
     const e = fakeCrypto.signer(secretFor(0)).sign(tpl)
     expect(parseEvent(null)).toBeNull()
     expect(parseEvent({ ...e, id: 'X'.repeat(64) })).toBeNull()

@@ -1,4 +1,4 @@
-// Which tiles have just arrived on the table (docs/ui.md, "Design pass 2", criterion 3). Pure.
+// Which tiles have just arrived on the table (docs/ui.md, AC-UI-27). Pure.
 
 import type { TileId } from '../contract'
 

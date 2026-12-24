@@ -2,6 +2,7 @@
 // properties in net.md talk about.
 
 import fc from 'fast-check'
+import { easyConfig } from '../log/testkit'
 import { Rng } from './clock'
 import type { PeerConfig, Scenario } from './sim'
 
@@ -72,7 +73,8 @@ export const takeBackScenario = fc
   .map(([b, s, k]) => {
     const rng = new Rng(s)
     const seats = new Set(Array.from({ length: k }, () => rng.int(0, b.players - 1)))
-    return { ...timely(b), takeBack: [...seats] }
+    // An easy deck, so about half the take-backs switch to a different move (the rest sign the draw again).
+    return { ...timely(b), takeBack: [...seats], config: easyConfig(b.players) }
   })
 
 /** Timely links within each side, and one split where one side holds a strict majority. */
@@ -89,6 +91,18 @@ export const majoritySplitScenario = fc
       partitions: [{ from, to: from + len, groups: split(b.players, [maj, b.players - maj], layout) }],
     })),
   )
+
+/**
+ * The same splits, early and long, with small hands and hardly any pool, so about four games in ten
+ * end while the network is split: someone goes out, or everyone passes.
+ */
+export const shortGameSplitScenario = majoritySplitScenario.map(
+  (s): Scenario => ({
+    ...s,
+    partitions: s.partitions.map((p) => ({ ...p, from: 3_000, to: 123_000 })),
+    config: { ...easyConfig(s.players), handSize: 5, copies: Math.ceil((s.players * 6) / 12) },
+  }),
+)
 
 /** A split where no side has a majority: an even split, or three sides. */
 export const noMajoritySplitScenario = fc

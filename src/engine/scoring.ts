@@ -34,7 +34,7 @@ export function scoreStalemate(s: GameState): Result {
   for (const seat of seats) {
     if (seat === winner) continue
     const d = totals.get(seat)! - best
-    scores[seat] = -d
+    scores[seat] = 0 - d // not -d, which is -0 on a tie
     sum += d
   }
   scores[winner] = sum

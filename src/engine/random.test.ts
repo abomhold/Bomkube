@@ -5,7 +5,7 @@ import { below, createStream, shuffle } from './random'
 const seed = new TextEncoder().encode('rumikube test seed')
 
 describe('createStream', () => {
-  it('reads block i as SHA-256(seed ‖ uint32_be(i)), big-endian words', () => {
+  it('AC-ENG-4: reads block i as SHA-256(seed ‖ uint32_be(i)), big-endian words', () => {
     const s = createStream(seed)
     const words = Array.from({ length: 24 }, () => s.next())
     for (let block = 0; block < 3; block++) {
@@ -18,7 +18,7 @@ describe('createStream', () => {
 })
 
 describe('below', () => {
-  it('stays in range', () => {
+  it('AC-ENG-4: stays in range', () => {
     const s = createStream(seed)
     for (const n of [1, 2, 3, 7, 10, 106, 268, 2 ** 31 + 1]) {
       for (let i = 0; i < 50; i++) {
@@ -29,7 +29,7 @@ describe('below', () => {
     }
   })
 
-  it('rejects values at or above the largest multiple of n', () => {
+  it('AC-ENG-4: rejects values at or above the largest multiple of n', () => {
     // n = 3 * 2^30: limit = 3 * 2^30, so a word >= that is discarded.
     const words = [0xffff_ffff, 0xc000_0000, 5]
     const s = { next: () => words.shift()! }
@@ -38,7 +38,7 @@ describe('below', () => {
 })
 
 describe('shuffle', () => {
-  it('returns a permutation and leaves the input alone', () => {
+  it('AC-ENG-4: returns a permutation and leaves the input alone', () => {
     const input = Array.from({ length: 106 }, (_, i) => i)
     const out = shuffle(createStream(seed), input)
     expect(out).not.toEqual(input)
@@ -47,7 +47,7 @@ describe('shuffle', () => {
   })
 
   // Fixed vectors: if these change, every peer's deal changes. Bump ENGINE_VERSION in hash.ts.
-  it('matches fixed vectors', () => {
+  it('AC-ENG-4: matches fixed vectors', () => {
     const ten = Array.from({ length: 10 }, (_, i) => i)
     expect(shuffle(createStream(seed), ten)).toEqual(VECTOR_TEN)
     expect(shuffle(createStream(new Uint8Array(32)), ten)).toEqual(VECTOR_ZERO_SEED)
