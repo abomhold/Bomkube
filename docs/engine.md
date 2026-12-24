@@ -200,13 +200,50 @@ Not supported: runs wrapping from 13 to 1, and drawing 2 tiles after opening (ho
 
 In the default secrecy mode every peer holds the full state and the UI renders from `playerView`. The hidden-rack modes in net.md change who can compute what.
 
-## Tests
+## Acceptance criteria
 
-- **Sets:** jokers at either end of a run, a joker as 1 or 13, two jokers in a group, all-joker sets rejected, runs running off either end.
-- **Conservation:** duplicate copies of the same tile, a tile moved from table to rack, an ID used twice.
-- **Opening:** exactly 30, 29, touching an existing set, ambiguous joker sets.
-- **Determinism:** the same seed and move list give the same `stateHash` on every run; shuffle output matches fixed test vectors.
-- **Property test:** random legal games from random seeds always conserve the tile count and always end.
+Each rule above, as facts a test checks. The sections above explain them; where the two seem to differ, that's a bug in this document. Unit tests sit beside the modules in `src/engine`; the last group plays whole random games (`bot.test.ts`).
+
+*Tile set and setup*
+
+- **AC-ENG-1** For 2 to 10 players the default set has the copies, jokers and total in the "Scaling formula" table, 14-tile hands and a 30-point opening. Other player counts are refused.
+- **AC-ENG-2** A config is refused if a field is missing, not of its type or out of range, if the seat count isn't 2 to 10, or if the set has too few tiles to deal every hand. Unknown fields are dropped.
+- **AC-ENG-3** A new game deals every seat its hand, puts the rest in the pool, and uses each tile exactly once.
+- **AC-ENG-4** The random stream and the shuffle follow "Determinism" exactly and match fixed vectors.
+- **AC-ENG-5** The same config, seat count and seed always give the same game; another seed gives another game. An empty or malformed seed is refused.
+- **AC-ENG-6** Every tile ID maps to one colour, value and copy, or to a joker, and every other value is not a tile.
+
+*Sets*
+
+- **AC-ENG-7** A run is 3 or more tiles of one colour with consecutive values, inside 1 to `maxValue` (13) with no wrap-around.
+- **AC-ENG-8** A group is 3 to 4 tiles (up to the number of colours) of one value with no colour repeated.
+- **AC-ENG-9** A joker in a run stands for the tile at its position, so a run with jokers must be sent in ascending order. A set of only jokers is invalid.
+- **AC-ENG-10** A set that reads as both a run and a group counts the higher total.
+- **AC-ENG-11** The same sets give the same stored table, whatever order the sets are sent in, and whatever order the tiles of a set without jokers are in.
+
+*Playing*
+
+- **AC-ENG-12** A play is refused if a tile appears twice, a table tile is missing, an added tile isn't in the player's rack, nothing is added, a set is invalid, or the table is malformed.
+- **AC-ENG-13** The new rack is the old rack less the tiles added. Once opened, a player may rearrange the table freely.
+- **AC-ENG-14** An opening play needs new sets worth at least `openingPoints` (30 passes, 29 doesn't) and leaves every set already on the table with the same tiles, in any order.
+- **AC-ENG-15** With `openingPoints: 0` there is no minimum and the table is usable from the first play.
+- **AC-ENG-16** A draw takes the next pool tile and passes the turn. With an empty pool it is a pass.
+- **AC-ENG-17** A skip draws `timeoutDraw` tiles, or as many as the pool has.
+- **AC-ENG-18** A dropped seat's rack goes to the end of the pool, sorted by ID, and the seat gets no more turns. If it was on turn, the turn passes on. A seat can't be dropped twice.
+- **AC-ENG-19** With `strictJoker` on, a joker taken from a set must be replaced by a tile it stood for and used in a set with a tile played from the rack this turn. Adding tiles around a joker isn't taking it.
+- **AC-ENG-20** A refused move, however malformed, changes nothing. No move is accepted after the game ends.
+
+*Ending*
+
+- **AC-ENG-21** A player who empties their rack wins the sum of the other racks, each loser paying theirs, a joker counting 30.
+- **AC-ENG-22** When the pool is empty and every active player passes in a row, the lowest rack wins and each loser pays the difference. Dropped seats don't count.
+- **AC-ENG-23** When one active player is left they win, and every score is 0.
+
+*State*
+
+- **AC-ENG-24** `stateHash` is the same for the same seed and moves, changes with every move, and matches a fixed vector.
+- **AC-ENG-25** `publicView` shows rack counts and no racks; `playerView` adds only that seat's rack.
+- **AC-ENG-26** Any random game, with skips, drops and refused moves mixed in, keeps every tile accounted for and every table set valid, and ends with scores that sum to 0.
 
 ## Code map (`src/engine`)
 

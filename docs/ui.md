@@ -68,14 +68,14 @@ Two columns on wide screens (1024 px and up). Phones and small tablets get their
 
 **Acceptance criteria.** Unit tests in `src/ui/model/model.test.ts` (labels), browser tests in `e2e/declutter.spec.ts`.
 
-1. **Set labels only when they matter.** A set on the table shows a label only while it is being built this turn ("27", gold) or when it isn't valid ("Not a set", red). Settled sets show no label.
-2. **One status chip in the header.** The room code and the connection state share one chip: a coloured dot and the code. Words appear only when something is wrong ("Syncing…", "Offline…"); "Synced" is never written out. Tapping the chip shows the room code and each connection.
-3. **The header has no wordmark during a game.** The logo is shown on the joining screens and the kit, not in the game header.
-4. **A quieter rack.** No "Your rack · 14 tiles" heading. Before opening, a small progress note ("Opening 27 / 30") sits on the rack; after opening there is no heading line at all. Sorting is one button that switches between number order and colour order.
-5. **Icon buttons for the small actions.** Undo and Reset turn are icon buttons, labelled for screen readers and with a tooltip. Draw & pass and Done keep their words.
-6. **One reason at a time.** The reason Done is off ("Fix the sets marked red") appears only after the player has moved a tile, and never repeats what the rack already says (the opening total).
-7. **No "placed this turn" dots.** The gold dashed outline already marks what's new.
-8. **Player rows say only what's unusual.** A row shows a status only for the player on turn ("Thinking", "Hasn't seen it yet"), the next player, and players who are away, offline, left, or haven't opened. Plain "Waiting" is not shown. Since "Scoreboard and history table", the status is an icon labelled with these words.
+- **AC-UI-17** **Set labels only when they matter.** A set on the table shows a label only while it is being built this turn ("27", gold) or when it isn't valid ("Not a set", red). Settled sets show no label.
+- **AC-UI-18** **One status chip in the header.** The room code and the connection state share one chip: a coloured dot and the code. Words appear only when something is wrong ("Syncing…", "Offline…"); "Synced" is never written out. Tapping the chip shows the room code and each connection.
+- **AC-UI-19** **The header has no wordmark during a game.** The logo is shown on the joining screens and the kit, not in the game header.
+- **AC-UI-20** **A quieter rack.** No "Your rack · 14 tiles" heading. Before opening, a small progress note ("Opening 27 / 30") sits on the rack; after opening there is no heading line at all. Sorting is one button that switches between number order and colour order.
+- **AC-UI-21** **Icon buttons for the small actions.** Undo and Reset turn are icon buttons, labelled for screen readers and with a tooltip. Draw & pass and Done keep their words.
+- **AC-UI-22** **One reason at a time.** The reason Done is off ("Fix the sets marked red") appears only after the player has moved a tile, and never repeats what the rack already says (the opening total).
+- **AC-UI-23** **No "placed this turn" dots.** The gold dashed outline already marks what's new.
+- **AC-UI-24** **Player rows say only what's unusual.** A row shows a status only for the player on turn ("Thinking", "Hasn't seen it yet"), the next player, and players who are away, offline, left, or haven't opened. Plain "Waiting" is not shown. Since "Scoreboard and history table", the status is an icon labelled with these words.
 
 Not changed: the per-colour markers under numerals (needed for colour-blind players), the turn pill and its countdown, and the pool count (kept, smaller).
 
@@ -87,32 +87,32 @@ Not changed: the per-colour markers under numerals (needed for colour-blind play
 
 *Scoreboard*
 
-1. **Tap to explain.** Tapping a player's row opens one line under it with the words: their status if they have one, tiles left and points played ("Not opened yet · 16 tiles left · 0 points played"). Tapping again closes it; one row is open at a time. Phones have no hover, so this is how the icons are learned.
-2. **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status. When everyone still in the game holds the same number, nobody is ahead and nobody gets a crown. (Phones have no points column: AC-UI-9.)
+- **AC-UI-25** **Tap to explain.** Tapping a player's row opens one line under it with the words: their status if they have one, tiles left and points played ("Not opened yet · 16 tiles left · 0 points played"). Tapping again closes it; one row is open at a time. Phones have no hover, so this is how the icons are learned.
+- **AC-UI-26** **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status. When everyone still in the game holds the same number, nobody is ahead and nobody gets a crown. (Phones have no points column: AC-UI-9.)
 
 *Motion*
 
-3. **Tiles land.** A tile that arrives on the table (placed by you, or by another player's move) plays a short landing animation. Tiles already on the table when the screen opens don't.
-4. **A set shows when it becomes valid.** A set being built flashes once when it turns into a valid set.
-5. **The turn passing is visible.** The turn pill animates when the turn moves to another player.
-6. **Reduced motion is respected.** With the system's "reduce motion" setting on, none of these animations play.
+- **AC-UI-27** **Tiles land.** A tile that arrives on the table (placed by you, or by another player's move) plays a short landing animation. Tiles already on the table when the screen opens don't.
+- **AC-UI-28** **A set shows when it becomes valid.** A set being built flashes once when it turns into a valid set.
+- **AC-UI-29** **The turn passing is visible.** The turn pill animates when the turn moves to another player.
+- **AC-UI-30** **Reduced motion is respected.** With the system's "reduce motion" setting on, none of these animations play.
 
 *Buttons*
 
-7. **Draw & pass needs two taps.** The first tap changes the button to "Tap again to draw" for 3 seconds; the second tap draws and passes. After 3 seconds it goes back. A slip of the thumb can't end a turn. The words fit inside the button at 844 × 390.
+- **AC-UI-31** **Draw & pass needs two taps.** The first tap changes the button to "Tap again to draw" for 3 seconds; the second tap draws and passes. After 3 seconds it goes back. A slip of the thumb can't end a turn. The words fit inside the button at 844 × 390.
 
 *Table*
 
-8. **Sets sit in the middle of the felt.** While the sets fit, they are centred on the table, both ways, like tiles in the middle of a real table. When they don't fit, they start from the top and the table scrolls.
+- **AC-UI-32** **Sets sit in the middle of the felt.** While the sets fit, they are centred on the table, both ways, like tiles in the middle of a real table. When they don't fit, they start from the top and the table scrolls.
 
 Not built: dragging whole sets to any spot on the felt. The engine stores the table as a canonical list of sets with no positions (engine.md), so positions would either be private to each player or need a change to the move format. That is a protocol decision for net.md, not a UI one.
 
 *The rest of the game* (ui.md, "Screens")
 
-9. **Home** (`#home`): name field, Create room, and recent rooms (code, players, when). Works in portrait.
-10. **Lobby** (`#lobby`): the room link with Share and Copy, who has joined, settings (deck, opening points, pace) that only the creator's device can change, and Start. After Start it shows who it is waiting on. Works in portrait.
-11. **Result:** when the snapshot has a result, the game screen is replaced by the result: the winner's name, why the game ended, every player's score in rank order (winner first, positive; losers negative), and Rematch and Replay buttons. `#game/over` is a demo. Works in portrait.
-12. **Scores are ranked.** Rows are ordered by score, highest first; ties keep seat order.
+- **AC-UI-33** **Home** (`#home`): name field, Create room, and recent rooms (code, players, when). Works in portrait.
+- **AC-UI-34** **Lobby** (`#lobby`): the room link with Share and Copy, who has joined, settings (deck, opening points, pace) that only the creator's device can change, and Start. After Start it shows who it is waiting on. Works in portrait.
+- **AC-UI-35** **Result:** when the snapshot has a result, the game screen is replaced by the result: the winner's name, why the game ended, every player's score in rank order (winner first, positive; losers negative), and Rematch and Replay buttons. `#game/over` is a demo. Works in portrait.
+- **AC-UI-36** **Scores are ranked.** Rows are ordered by score, highest first; ties keep seat order.
 
 ## Phones: landscape only
 
@@ -144,7 +144,7 @@ The owner chose this layout from sketches on 2026-12-24. It replaces the tab rai
 - **AC-UI-5** Draw & pass sits above Done in the right-hand column, both the full width of the column and at least 48 px tall. Undo and Reset turn sit side by side above them.
 - **AC-UI-6** Two icon buttons in the header, Chat and History, open that view in place of the table and the rack. The header and the players stay. Tapping the button again, or "Back to game" (which takes the place of the action buttons), returns to the game.
 - **AC-UI-7** The Chat button shows the number of unread messages from other players; opening the chat clears it.
-- **AC-UI-8** Rows in the History view are at least 36 px tall, to tap with a thumb. Tapping a turn, even the one last looked at, returns to the game with the table as it was after that turn ("Scoreboard and history table", 7).
+- **AC-UI-8** Rows in the History view are at least 36 px tall, to tap with a thumb. Tapping a turn, even the one last looked at, returns to the game with the table as it was after that turn (AC-UI-43).
 - **AC-UI-9** The players column shows, per player, avatar, name (six letters fit; longer names are cut with an ellipsis), and tiles left. The status icon is a badge on the avatar. Points played are not a column; they are in the line that opens when a row is tapped.
 - **AC-UI-10** Tiles are at most 32 × 46 px (the smallest size step).
 - **AC-UI-11** At 1024 px and up there are no Chat and History buttons in the header and no rotate prompt; chat stays in the sidebar beside History, and the buttons stay under the rack.
@@ -227,14 +227,14 @@ The game is a log, so these cost almost nothing:
 
 **Acceptance criteria.** Unit tests in `src/ui/model/scoreboard.test.ts`, browser tests in `e2e/scoreboard.spec.ts` (at 844 × 390 and 1440 × 900). On phones the score table is slimmer and has no points column (AC-UI-9).
 
-1. **Score table.** The players section is a table with one row per player: avatar and name, a status icon, tiles left in their rack, and points played this game (see "Design pass 2" for how the two numbers are weighted). The tiles and points column headers are icons, labelled for screen readers.
-2. **Status as an icon.** On turn: timer (gold). Up next: arrow. Hasn't opened: lock. Away: moon. Offline: no-signal. Left: door. Each icon has the words as its label and tooltip ("Thinking", "Last seen 3 h ago"…). An ordinary waiting player has no icon.
-3. **Points add up.** Each player's points are the sum of their moves' points from history.
-4. **Order and highlight.** Rows keep the players-list order (turn order; current and next pinned on top from 7 players). The current player's row is highlighted.
-5. **History table.** One row per turn, newest first: turn number, the player's avatar, an action icon, tile change (−3 for 3 tiles played, +1 for a draw), points (+27), and a tick once settled or a warning icon for a conflict. No sentences.
-6. **Action icons.** Played, opened, drew, passed, skipped and left each have their own icon, labelled with the words ("Maya played 4 tiles").
-7. **Tap to look back.** Tapping a history row shows the table after that turn, as before.
-8. **Rows stay on one line.** At 844 × 390 neither table wraps a row onto two lines.
+- **AC-UI-37** **Score table.** The players section is a table with one row per player: avatar and name, a status icon, tiles left in their rack, and points played this game (see "Design pass 2" for how the two numbers are weighted). The tiles and points column headers are icons, labelled for screen readers.
+- **AC-UI-38** **Status as an icon.** On turn: timer (gold). Up next: arrow. Hasn't opened: lock. Away: moon. Offline: no-signal. Left: door. Each icon has the words as its label and tooltip ("Thinking", "Last seen 3 h ago"…). An ordinary waiting player has no icon.
+- **AC-UI-39** **Points add up.** Each player's points are the sum of their moves' points from history.
+- **AC-UI-40** **Order and highlight.** Rows keep the players-list order (turn order; current and next pinned on top from 7 players). The current player's row is highlighted.
+- **AC-UI-41** **History table.** One row per turn, newest first: turn number, the player's avatar, an action icon, tile change (−3 for 3 tiles played, +1 for a draw), points (+27), and a tick once settled or a warning icon for a conflict. No sentences.
+- **AC-UI-42** **Action icons.** Played, opened, drew, passed, skipped and left each have their own icon, labelled with the words ("Maya played 4 tiles").
+- **AC-UI-43** **Tap to look back.** Tapping a history row shows the table after that turn, as before.
+- **AC-UI-44** **Rows stay on one line.** At 844 × 390 neither table wraps a row onto two lines.
 
 ## Scaling to 10 players
 

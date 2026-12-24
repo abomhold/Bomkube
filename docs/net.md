@@ -267,7 +267,7 @@ Forks also come from honest accidents (a player whose browser lost its state and
 
 The log lives in `src/net/log`, and the simulator in `src/net/sim`. Choices the text above left open:
 
-- **The engine seam** is `GameRules` in `src/net/log/rules.ts`: `parseConfig`, `parseMove`, `init`, `seatOnTurn`, `isActive`, `apply`, `skip`, `drop`, `stateHash`. The real engine plugs in through an adapter; until then a toy game stands in. `parseConfig(raw, seatCount)` gets the seat count because a config is only valid for a given number of hands, and `init` can fail (a config that doesn't deal, a bad seed): a genesis whose `init` fails is rejected as a whole. `parseMove` must refuse `skip` and `drop`, which only vote nodes produce. The seed is passed as 64 hex characters; the adapter turns it into bytes.
+- **The engine seam** is `GameRules` in `src/net/log/rules.ts`: `parseConfig`, `parseMove`, `init`, `seatOnTurn`, `isActive`, `apply`, `skip`, `drop`, `stateHash`. The real engine answers it through an adapter; see "The engine behind the log". `parseConfig(raw, seatCount)` gets the seat count because a config is only valid for a given number of hands, and `init` can fail (a config that doesn't deal, a bad seed): a genesis whose `init` fails is rejected as a whole. `parseMove` must refuse `skip` and `drop`, which only vote nodes produce. The seed is passed as 64 hex characters; the adapter turns it into bytes.
 - **Events held for a missing parent.** An event whose `prev` isn't known yet is kept only if its signer holds a seat at genesis or was bound to one by a rekey the peer has seen; at most 4,096 such events per signer are held (a whole game is a few hundred), oldest first; a sync that arrives in a bad order drops the rest and picks them up on the next sync. Anything else is rejected, not stored or forwarded. When a parent turns out invalid, every event waiting on it is rejected too. Together these keep anyone who merely holds the room link from filling every peer's memory and bandwidth.
 - **Event kind** 7411 for every durable game message. Content is JSON: `genesis {v, config, seats, seed}`, `move {game, turnNo, prev, move, stateHash}`, `vote {game, kind, prev, seat, key?}`, checked with zod. `join`, `ready`, `reveal`, `chat` and `presence` aren't built yet.
 - **`turnNo`** is the new node's depth (genesis is 0), so vote nodes count.
@@ -275,6 +275,54 @@ The log lives in `src/net/log`, and the simulator in `src/net/sim`. Choices the 
 - **Who may vote:** an active seat, using the key bound to it at `prev`. A skip must name the seat on turn at `prev`; drop and rekey must name an active seat; a rekey can't bind a key that already holds a seat.
 - **Rejections are remembered only after the signature checks**, so a forged event that reuses a real event's ID can't get the real one ignored.
 - **The simulator** uses a fast fake signature by default (real Schnorr costs about 1 ms per check); one test runs real signatures end to end.
+
+### The engine behind the log
+
+`engineRules` in `src/net/log/engine-rules.ts` answers `GameRules` with `src/engine`. It turns untrusted JSON into checked values and the hex seed into bytes, and holds no game rules of its own. The game state in every node is the engine's `GameState`, and a move's `stateHash` is the engine's.
+
+- The config in `genesis` is the engine's `Config` (engine.md, "Data model"). Unknown fields are ignored, so they never reach the state or its hash.
+- The move in a `move` event is `{"type": "draw"}` or `{"type": "play", "table": [[tile IDs], …]}`, with no other fields. The table is the whole table after the move.
+- An engine error becomes the text `code: message`, so a rejected move says why.
+
+**Acceptance criteria.** Unit tests in `src/net/log/engine-rules.test.ts`.
+
+- **AC-NET-1** A config is accepted exactly when the engine accepts it for the number of seats, and only its known fields are kept.
+- **AC-NET-2** Only a well-formed draw or play is accepted as a player's move. `skip`, `drop`, extra fields and anything malformed are refused.
+- **AC-NET-3** The seed is 64 lowercase hex characters, and the deal is the engine's for those 32 bytes. Any other seed, or a start the engine refuses, is an error.
+- **AC-NET-4** The seat on turn is the engine's, and is nobody once the game has a result.
+- **AC-NET-5** A passed skip or drop vote has the effect of the engine's `skip` or `drop`.
+- **AC-NET-6** An illegal move fails with the engine's error code and leaves the state as it was.
+- **AC-NET-7** A whole game sent through the log as JSON, with a skip and a drop voted along the way, ends in the same state on every peer as the same moves made on the engine directly.
+
+### Acceptance criteria for the log
+
+Unit tests beside the modules in `src/net/log`. The simulator's criteria are under "Testing".
+
+*Messages*
+
+- **AC-NET-8** Only `genesis`, `move` and `vote` content with exactly the fields listed in "Implementation notes" is read. Duplicate seat keys, extra fields and a `key` on anything but a rekey are refused.
+- **AC-NET-9** An event is accepted only if it has the shape of a signed event and its ID and signature match its content.
+- **AC-NET-10** A move is accepted only if it is signed by the seat on turn at `prev`, has the next `turnNo`, is legal, and carries the right `stateHash`.
+- **AC-NET-11** Moves and votes can arrive in any order: one whose `prev` is unknown waits, and takes effect when its parent arrives.
+- **AC-NET-12** Only keys that hold or have held a seat may have events waiting, at most 4,096 each. Others are rejected and not kept.
+- **AC-NET-13** When a waiting event turns out invalid, everything waiting on it is rejected too.
+- **AC-NET-14** A forged event that reuses a real event's ID doesn't stop the real one from being accepted later.
+- **AC-NET-15** A genesis with a config or seed the rules refuse is rejected as a whole.
+- **AC-NET-16** Once the game has a result, no move or vote on that node is accepted.
+
+*Votes*
+
+- **AC-NET-17** A vote passes with more than half of all active seats. The target's own vote doesn't count, and a voter counts once.
+- **AC-NET-18** With 2 players no vote passes.
+- **AC-NET-19** A skip vote must name the seat on turn. Passing moves the turn on.
+- **AC-NET-20** A passed drop removes the seat: it can't vote, and the majority is counted without it.
+- **AC-NET-21** A passed rekey gives the seat to the new key: that key can move and the old one can't. A key that already holds a seat can't be given another.
+
+*Forks*
+
+- **AC-NET-22** The longest chain wins. At equal length, at the first difference, a move beats a vote node, then the lower ID wins.
+- **AC-NET-23** Two moves signed by one seat for the same turn are reported.
+- **AC-NET-24** The same events give the same winning chain in whatever order they arrive.
 
 ### Simulator findings
 
@@ -285,6 +333,9 @@ Run 2026-12-09 with 10 to 300 random schedules per property, 2–10 players. The
 3. **Votes from different sides of a split combine after it heals.** Neither side can pass a vote alone, but their votes on the same node add up once they reconnect. This looks harmless: if the player did move, their move beats the vote node at equal length; if they didn't, the skip was deserved.
 4. **The skip timer needs `G` at least the worst one-way delay.** See "Timers and slow links".
 5. **Rekey is the strongest vote.** At 3 players, two can rebind the third seat to their own key and play it. Consider requiring every other active seat for rekey.
+6. **A win isn't final straight away.** A player who goes out while cut off loses the win if the majority had already skipped them and played on. Nobody can build on a finished game either, so its last moves never meet finding 1's "a majority has played on top" test. The UI needs another sign that a result is final, such as presence showing that a majority of seats has seen it.
+
+Repeated 2026-12-24 on the real engine in place of the toy game, with simulated players that use the engine's bot: 300 random schedules for each property in "Testing" (600 for the last) and 200 games per regime for the counts. Every property held, including in short games that end during a split. In majority splits, 15 of 8,478 moves were undone after the next player had built on them, and none after a majority had.
 
 ## Timers and slow links
 
@@ -346,11 +397,13 @@ In Rummikub the table is public. What could be hidden is each rack and the pool 
 ## Testing
 
 - **Simulator:** the in-memory transport with programmable delay, loss, duplication, reordering and partitions. Ten peers in one process.
-- **Properties to check under random schedules:**
-  - peers holding the same events pick the same history;
-  - no real move by a majority-side player is ever undone;
-  - a take-back never wins once the next player has moved;
-  - a split group never produces two lasting games.
+- **The players** use the default tile set for their number and the engine's bot, and sometimes draw when they could play.
+- **Properties to check under random schedules** (`src/net/sim/properties.test.ts`):
+  - **AC-NET-25** With players who move in time on reliable links, every peer ends on the same history and nobody is skipped.
+  - **AC-NET-26** On a connected network, a take-back never wins once the next player has moved.
+  - **AC-NET-27** When a split leaves one side a majority, no real move that side has on its chain by one of its own players is ever undone, and play goes on as one game, also when games end during the split.
+  - **AC-NET-28** When a split leaves no side a majority, no vote passes while it lasts, and play goes on as one game.
+  - **AC-NET-29** Under loss, long delays, splits, wiped peers and take-backs together, peers holding the same events pick the same history.
 - **Real networks (run by you):** friends on different networks; one on a phone hotspot; one who closes the tab for an hour mid-game.
 
 ## Build order
