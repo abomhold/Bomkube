@@ -19,7 +19,7 @@ for (const size of SIZES) {
       await page.goto('play.html#game/mockup')
     })
 
-    test('1. tapping a row explains it in words', async ({ page }) => {
+    test('AC-UI-25: tapping a row explains it in words', async ({ page }) => {
       const words = 'Not opened yet · 16 tiles left · 0 points played'
       await expect(page.getByText(words)).toHaveCount(0)
       await board(page).getByRole('button', { name: 'Sam' }).click()
@@ -31,7 +31,7 @@ for (const size of SIZES) {
       await expect(page.getByText('11 tiles left · 39 points played')).toHaveCount(0)
     })
 
-    test('2. tiles left outweighs points; fewest tiles gets a crown', async ({ page }) => {
+    test('AC-UI-26: tiles left outweighs points; fewest tiles gets a crown', async ({ page }) => {
       const maya = board(page).getByRole('row').filter({ hasText: 'Maya' })
       if (size.name === 'wide') {
         // Phones have no points column (AC-UI-9).
@@ -46,13 +46,13 @@ for (const size of SIZES) {
       await expect(ana.getByRole('img', { name: 'Fewest tiles' })).toBeVisible()
     })
 
-    test('3. a placed tile lands; tiles already there do not', async ({ page }) => {
+    test('AC-UI-27: a placed tile lands; tiles already there do not', async ({ page }) => {
       expect(await animation(page, 'red 9')).toBe('none')
       await page.getByRole('button', { name: 'New set' }).click() // places the selected orange 8
       expect(await animation(page, 'orange 8')).toBe('tile-in')
     })
 
-    test('4. a set flashes when it becomes valid', async ({ page }) => {
+    test('AC-UI-28: a set flashes when it becomes valid', async ({ page }) => {
       const flash = () =>
         page.getByRole('group', { name: /^Set 6/ }).evaluate((el) => getComputedStyle(el).animationName)
       await page.getByRole('button', { name: 'orange 8', exact: true }).click() // deselect
@@ -71,7 +71,7 @@ for (const size of SIZES) {
       expect(await flash()).toBe('set-ok')
     })
 
-    test('5. the turn pill animates when the turn passes', async ({ page }) => {
+    test('AC-UI-29: the turn pill animates when the turn passes', async ({ page }) => {
       const pill = page.getByTestId('turn-pill')
       await pill.evaluate((el) => el.setAttribute('data-seen', '1'))
       const draw = page.getByRole('button', { name: 'Draw & pass' })
@@ -83,7 +83,7 @@ for (const size of SIZES) {
       expect(await pill.evaluate((el) => getComputedStyle(el).animationName)).toBe('turn-in')
     })
 
-    test('7. draw & pass needs two taps', async ({ page }) => {
+    test('AC-UI-31: draw & pass needs two taps', async ({ page }) => {
       await page.clock.install()
       await page.goto('play.html#game/mockup')
       const pill = page.getByTestId('turn-pill')
@@ -98,7 +98,7 @@ for (const size of SIZES) {
       await expect(pill).toContainText("Maya's turn")
     })
 
-    test('8. sets sit in the middle of the felt', async ({ page }) => {
+    test('AC-UI-32: sets sit in the middle of the felt', async ({ page }) => {
       // Deselect first: with a tile selected, the "New set" target joins the row and is not a set.
       await page.getByRole('button', { name: 'orange 8', exact: true }).click()
       await expect(page.getByRole('button', { name: 'New set' })).toHaveCount(0)
@@ -124,12 +124,12 @@ test.describe('review of design pass 2, phone landscape', () => {
     await page.goto('play.html#game/mockup')
   })
 
-  test('1. tapping a number in the row opens it too, not only the name', async ({ page }) => {
+  test('AC-UI-25: tapping a number in the row opens it too, not only the name', async ({ page }) => {
     await board(page).getByRole('row').filter({ hasText: 'Sam' }).getByRole('cell').last().click()
     await expect(page.getByText('Not opened yet · 16 tiles left · 0 points played')).toBeVisible()
   })
 
-  test('7. "Tap again to draw" fits inside its button', async ({ page }) => {
+  test('AC-UI-31: "Tap again to draw" fits inside its button', async ({ page }) => {
     await page.getByRole('button', { name: 'Draw & pass' }).click()
     const fits = await page
       .getByRole('button', { name: 'Confirm draw and pass' })
@@ -145,7 +145,7 @@ test.describe('review of design pass 2, phone landscape', () => {
 
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce', viewport: { width: 844, height: 390 } })
-  test('6. no animations with reduce motion on', async ({ page }) => {
+  test('AC-UI-30: no animations with reduce motion on', async ({ page }) => {
     await page.goto('play.html#game/mockup')
     await page.getByRole('button', { name: 'New set' }).click()
     expect(await animation(page, 'orange 8')).toBe('none')
@@ -156,7 +156,7 @@ test.describe('reduced motion', () => {
 test.describe('the rest of the game, in portrait', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('9. home', async ({ page }) => {
+  test('AC-UI-33: home', async ({ page }) => {
     await page.goto('play.html#home')
     await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create room' })).toBeVisible()
@@ -164,7 +164,7 @@ test.describe('the rest of the game, in portrait', () => {
     await expect(page.getByTestId('rotate-prompt')).toHaveCount(0)
   })
 
-  test('10. lobby', async ({ page }) => {
+  test('AC-UI-34: lobby', async ({ page }) => {
     await page.goto('play.html#lobby')
     await expect(page.getByRole('button', { name: 'Share link' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Copy' })).toBeVisible()
@@ -176,13 +176,13 @@ test.describe('the rest of the game, in portrait', () => {
     await expect(page.getByRole('combobox', { name: 'Pace' })).toBeDisabled()
   })
 
-  test('10b. lobby settings are read-only for people who joined', async ({ page }) => {
+  test('AC-UI-34: lobby settings are read-only for people who joined', async ({ page }) => {
     await page.goto('play.html#lobby/guest')
     await expect(page.getByRole('combobox', { name: 'Pace' })).toBeDisabled()
     await expect(page.getByRole('button', { name: 'Start game' })).toHaveCount(0)
   })
 
-  test('11 and 12. result replaces the game, ranked', async ({ page }) => {
+  test('AC-UI-35, AC-UI-36: result replaces the game, ranked', async ({ page }) => {
     await page.goto('play.html#game/over')
     await expect(page.getByRole('heading', { name: 'Maya wins' })).toBeVisible()
     await expect(page.getByText('Maya played their last tile')).toBeVisible()

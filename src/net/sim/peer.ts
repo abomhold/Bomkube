@@ -4,9 +4,10 @@
 // player whose turn timer has run out ("Timers and slow links").
 
 import { signMove, signVote } from '../log/author'
+import { engineRules, type PlayerMove } from '../log/engine-rules'
 import type { Crypto, SignedEvent, Signer } from '../log/event'
 import { History } from '../log/history'
-import { type ToyConfig, type ToyMove, type ToyState, toyRules } from '../log/toy-rules'
+import { type GameHistory, playOrDraw } from '../log/testkit'
 import type { Clock, Rng } from './clock'
 import type { Msg, Network } from './network'
 
@@ -35,10 +36,8 @@ export interface Signed {
   prev: string
 }
 
-export type ToyHistory = History<ToyConfig, ToyState, ToyMove>
-
 export class Peer {
-  history: ToyHistory
+  history: GameHistory
   /** Stop signing anything (used to let the network settle at the end of a run). */
   stopped = false
   /** Own events, written before publishing. Survives a wipe, as local storage would. */
@@ -62,7 +61,7 @@ export class Peer {
     private readonly behaviour: Behaviour,
     private readonly record: (s: Signed) => void,
   ) {
-    this.history = new History(toyRules, crypto, genesis)
+    this.history = new History(engineRules, crypto, genesis)
     net.attach(seat, (from, msg) => this.receive(from, msg))
     this.scheduleSync()
     this.react()
@@ -70,7 +69,7 @@ export class Peer {
 
   /** Lose everything but the key and the outbox, as after clearing the page's memory. */
   wipe(keepOutbox: boolean): void {
-    this.history = new History(toyRules, this.crypto, this.genesis)
+    this.history = new History(engineRules, this.crypto, this.genesis)
     this.seenAt.clear()
     this.moved.clear()
     this.voted.clear()
@@ -128,7 +127,7 @@ export class Peer {
     this.tipId = tip.id
     if (!this.seenAt.has(tip.id)) this.seenAt.set(tip.id, this.clock.now)
     this.net.broadcast(this.seat, { type: 'presence', tip: tip.id })
-    const turn = toyRules.seatOnTurn(tip.state)
+    const turn = engineRules.seatOnTurn(tip.state)
     if (turn === null || this.stopped) return
     if (turn === this.seat) {
       if (!this.moved.has(tip.id)) {
@@ -142,8 +141,9 @@ export class Peer {
   private move(parentId: string): void {
     const tip = this.history.tip()
     if (this.stopped || tip.id !== parentId || this.moved.has(parentId)) return
-    const move: ToyMove = this.rng.chance(0.3) ? { type: 'draw' } : { type: 'play', n: this.rng.int(1, 9) }
-    const e = signMove(toyRules, this.signer, this.history.game, tip, move, this.clock.now)
+    // A bot that sometimes draws when it could play, for variety and longer games.
+    const move: PlayerMove = this.rng.chance(0.3) ? { type: 'draw' } : playOrDraw(tip.state)
+    const e = signMove(engineRules, this.signer, this.history.game, tip, move, this.clock.now)
     if ('error' in e) return
     this.moved.add(parentId)
     this.publish(e, 'move', parentId)
@@ -152,7 +152,7 @@ export class Peer {
   private checkTimer(tipId: string): void {
     const tip = this.history.tip()
     if (this.stopped || tip.id !== tipId || this.voted.has(tipId)) return
-    const turn = toyRules.seatOnTurn(tip.state)
+    const turn = engineRules.seatOnTurn(tip.state)
     if (turn === null || turn === this.seat) return
     const start = Math.min(
       this.ackAt.get(`${tipId}:${turn}`) ?? Number.POSITIVE_INFINITY,
@@ -173,9 +173,10 @@ export class Peer {
       if (!builtOn) continue
       this.tookBack.add(mine.id)
       const parent = this.history.node(node.parent!)!
-      const prior = JSON.parse(mine.content).move as ToyMove
-      const other: ToyMove = prior.type === 'draw' ? { type: 'play', n: 9 } : { type: 'draw' }
-      const e = signMove(toyRules, this.signer, this.history.game, parent, other, this.clock.now)
+      const prior = JSON.parse(mine.content).move as PlayerMove
+      // With nothing to play, the other move is the same draw signed again: a new event all the same.
+      const other: PlayerMove = prior.type === 'draw' ? playOrDraw(parent.state) : { type: 'draw' }
+      const e = signMove(engineRules, this.signer, this.history.game, parent, other, this.clock.now)
       if (!('error' in e)) this.publish(e, 'takeBack', parent.id)
       return
     }

@@ -9,7 +9,7 @@ describe('signing', () => {
     ['nostr', nostrCrypto],
     ['fake', fakeCrypto],
   ] as const) {
-    it(`${name}: signs, verifies, and rejects tampering`, () => {
+    it(`AC-NET-9: ${name}: signs, verifies, and rejects tampering`, () => {
       const s = crypto.signer(secretFor(0))
       const e = s.sign(tpl)
       expect(e.pubkey).toBe(s.pubkey)
@@ -29,7 +29,7 @@ describe('signing', () => {
 })
 
 describe('parseEvent', () => {
-  it('rejects anything not shaped like an event', () => {
+  it('AC-NET-9: rejects anything not shaped like an event', () => {
     const e = fakeCrypto.signer(secretFor(0)).sign(tpl)
     expect(parseEvent(null)).toBeNull()
     expect(parseEvent({ ...e, id: 'X'.repeat(64) })).toBeNull()

@@ -2,6 +2,7 @@
 // properties in net.md talk about.
 
 import fc from 'fast-check'
+import { easyConfig } from '../log/testkit'
 import { Rng } from './clock'
 import type { PeerConfig, Scenario } from './sim'
 
@@ -89,6 +90,11 @@ export const majoritySplitScenario = fc
       partitions: [{ from, to: from + len, groups: split(b.players, [maj, b.players - maj], layout) }],
     })),
   )
+
+/** The same splits with four-tile hands and an easy deck, so most games end during or soon after the split. */
+export const shortGameSplitScenario = majoritySplitScenario.map(
+  (s): Scenario => ({ ...s, config: { ...easyConfig(s.players), handSize: 4 } }),
+)
 
 /** A split where no side has a majority: an even split, or three sides. */
 export const noMajoritySplitScenario = fc

@@ -27,7 +27,7 @@ describe('jokerFaces', () => {
 })
 
 describe('strict joker rule', () => {
-  it('lets a joker be taken when replaced by its tile and reused with rack tiles', () => {
+  it('AC-ENG-19: lets a joker be taken when replaced by its tile and reused with rack tiles', () => {
     const table = [[t(R, 4), J0, t(R, 6)]]
     expect(
       strict(
@@ -41,7 +41,7 @@ describe('strict joker rule', () => {
     ).toBe('ok')
   })
 
-  it('accepts either missing colour as the replacement in a group of three', () => {
+  it('AC-ENG-19: accepts either missing colour as the replacement in a group of three', () => {
     const table = [[t(R, 7), t(B, 7), J0]]
     const rest = [t(B, 9), t(O, 9)]
     for (const col of [O, K]) {
@@ -58,7 +58,7 @@ describe('strict joker rule', () => {
     }
   })
 
-  it('accepts a replacement taken from another table set', () => {
+  it('AC-ENG-19: accepts a replacement taken from another table set', () => {
     const table = [
       [t(R, 4), J0, t(R, 6)],
       [t(R, 5), t(B, 5), t(O, 5), t(K, 5)],
@@ -71,7 +71,7 @@ describe('strict joker rule', () => {
     expect(strict(table, [t(B, 9), t(O, 9)], proposed)).toBe('ok')
   })
 
-  it('rejects taking a joker without putting its tile in its place', () => {
+  it('AC-ENG-19: rejects taking a joker without putting its tile in its place', () => {
     // Red 4-5-6-J: the joker is red 7. Taking it leaves a valid run, but no red 7 replaces it.
     const table = [[t(R, 4), t(R, 5), t(R, 6), J0]]
     const proposed = [
@@ -82,7 +82,7 @@ describe('strict joker rule', () => {
     expect(strict(table, [t(B, 9), t(O, 9)], proposed, C4)).toBe('ok') // fine with the rule off
   })
 
-  it('rejects a taken joker that only joins table tiles', () => {
+  it('AC-ENG-19: rejects a taken joker that only joins table tiles', () => {
     const table = [
       [t(R, 4), J0, t(R, 6)],
       [t(B, 9), t(O, 9), t(K, 9)],
@@ -94,7 +94,7 @@ describe('strict joker rule', () => {
     expect(strict(table, [t(R, 5)], proposed)).toBe('joker-not-reused')
   })
 
-  it('does not apply when tiles are only added around a joker', () => {
+  it('AC-ENG-19: does not apply when tiles are only added around a joker', () => {
     expect(strict([[J0, t(R, 5), t(R, 6)]], [t(R, 7)], [[J0, t(R, 5), t(R, 6), t(R, 7)]])).toBe('ok')
     expect(strict([[t(R, 7), t(B, 7), J0]], [t(O, 7)], [[t(R, 7), t(B, 7), t(O, 7), J0]])).toBe('ok')
   })

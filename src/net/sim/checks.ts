@@ -2,8 +2,8 @@
 // written as checks over a finished simulation. Each returns a list of
 // violations (empty when the property holds) so failures explain themselves.
 
+import type { GameState } from '../../engine'
 import type { LogNode } from '../log/history'
-import type { ToyState } from '../log/toy-rules'
 import type { Scenario, SimResult } from './sim'
 
 /** Every peer ends on the same chain, and so does a fresh peer fed every event in another order. */
@@ -85,11 +85,15 @@ export function noVotesWhileSplit(s: Scenario, r: SimResult): string[] {
   })
 }
 
-/** The game goes on after each split heals: the final chain is longer than any chain at heal time. */
+/**
+ * The game goes on after each split heals: the final chain is longer than any chain at heal time,
+ * unless a game had already ended there, which leaves nothing to add.
+ */
 export function progressAfterHeal(s: Scenario, r: SimResult): string[] {
   return s.partitions.flatMap((_, i) => {
     const longest = Math.max(...(r.snapshots.get(`heal:${i}`) ?? []).map((c) => c.length))
-    return r.finalChain.length > longest ? [] : [`no progress after heal ${i}`]
+    const over = r.finalChain.at(-1)!.state.result !== undefined
+    return over || r.finalChain.length > longest ? [] : [`no progress after heal ${i}`]
   })
 }
 
@@ -116,7 +120,7 @@ export function undoStats(r: SimResult, seats: number): UndoStats {
 }
 
 /** The most distinct seats (other than the author) with real moves on any single path below `n`. */
-function maxBuilders(r: SimResult, n: LogNode<ToyState>): number {
+function maxBuilders(r: SimResult, n: LogNode<GameState>): number {
   let best = 0
   const walk = (id: string, seen: Set<number>) => {
     best = Math.max(best, seen.size)

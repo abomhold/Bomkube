@@ -4,7 +4,7 @@ import { compareBranches, type ForkNode, winningChain } from './fork-choice'
 const n = (id: string, kind: ForkNode['kind'] = 'move'): ForkNode => ({ id, kind })
 
 describe('compareBranches', () => {
-  it('prefers the deeper branch, then a move over a vote, then the lower ID', () => {
+  it('AC-NET-22: prefers the deeper branch, then a move over a vote, then the lower ID', () => {
     expect(compareBranches(n('b'), 5, n('a'), 4)).toBeLessThan(0)
     expect(compareBranches(n('b'), 4, n('a', 'vote'), 4)).toBeLessThan(0)
     expect(compareBranches(n('a', 'vote'), 4, n('b'), 4)).toBeGreaterThan(0)
@@ -15,7 +15,7 @@ describe('compareBranches', () => {
 })
 
 describe('winningChain', () => {
-  it('follows the deepest subtree, breaking ties at the first difference', () => {
+  it('AC-NET-22: follows the deepest subtree, breaking ties at the first difference', () => {
     // root ─ a(vote) ─ c
     //      └ b(move) ─ d      equal length: b's move beats a's vote
     //      └ e(move)          shorter

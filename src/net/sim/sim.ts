@@ -2,13 +2,14 @@
 // partitions, outages), then a settling phase where everyone stops signing,
 // reconnects and syncs, so the end state can be checked.
 
+import { type Config, defaultConfig, type GameState } from '../../engine'
+import { engineRules } from '../log/engine-rules'
 import { type Crypto, fakeCrypto, nostrCrypto, type SignedEvent } from '../log/event'
 import { History, type LogNode } from '../log/history'
-import { table } from '../log/testkit'
-import { type ToyState, toyRules } from '../log/toy-rules'
+import { type GameHistory, table } from '../log/testkit'
 import { Clock, Rng } from './clock'
 import { type LinkConfig, Network } from './network'
-import { Peer, type PeerConfig, type Signed, type ToyHistory } from './peer'
+import { Peer, type PeerConfig, type Signed } from './peer'
 
 export type { PeerConfig }
 
@@ -17,6 +18,8 @@ export interface Scenario {
   players: number
   link: LinkConfig
   peer: PeerConfig
+  /** The engine config; default is `defaultConfig(players)`. */
+  config?: Config
   /** Play time, ms. Then everyone stops and the network settles. */
   duration: number
   /** Non-overlapping splits. `groups[i]` is peer i's side. */
@@ -35,14 +38,17 @@ export interface SimResult {
   /** Each peer's winning chain (node IDs) at labelled moments, e.g. `heal:0`. */
   snapshots: Map<string, string[][]>
   /** A fresh History fed, in a shuffled order, every event any peer holds at the end. */
-  union: ToyHistory
-  finalChain: readonly LogNode<ToyState>[]
+  union: GameHistory
+  finalChain: readonly LogNode<GameState>[]
   converged: boolean
 }
 
+/** The game's shuffle seed, so every schedule also plays a different deal. */
+const gameSeed = (n: number): string => n.toString(16).padStart(64, '0')
+
 export function runSim(s: Scenario): SimResult {
   const crypto: Crypto = s.realCrypto ? nostrCrypto : fakeCrypto
-  const t = table(s.players, { crypto, target: 1_000_000_000 })
+  const t = table(s.players, { crypto, config: s.config ?? defaultConfig(s.players), seed: gameSeed(s.seed) })
   const clock = new Clock()
   const rng = new Rng(s.seed)
   const net = new Network(clock, rng, s.link)
@@ -106,7 +112,7 @@ export function runSim(s: Scenario): SimResult {
     const j = rng.int(1, i)
     ;[order[i], order[j]] = [order[j]!, order[i]!]
   }
-  const union = new History(toyRules, crypto, t.genesis)
+  const union = new History(engineRules, crypto, t.genesis)
   for (const e of order) union.add(e)
 
   const tip = union.tip().id

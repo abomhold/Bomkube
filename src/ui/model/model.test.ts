@@ -53,7 +53,7 @@ describe('labels', () => {
     expect(playerStatus(player(1), turn, now)).toBe('Thinking')
     expect(playerStatus(player(1), { ...turn, seen: false }, now)).toBe("Hasn't seen it yet")
     expect(playerStatus(player(2, { opened: false }), turn, now)).toBe('Not opened yet')
-    // Less clutter, criterion 8: plain waiting says nothing.
+    // AC-UI-24: plain waiting says nothing.
     expect(playerStatus(player(2), turn, now)).toBeNull()
     expect(playerStatus(player(2, { presence: { kind: 'away' } }), turn, now)).toBe('Away')
     expect(playerStatus(player(2, { presence: { kind: 'offline', lastSeen: now - 3 * 3_600_000 } }), turn, now)).toBe(
@@ -63,10 +63,10 @@ describe('labels', () => {
   })
 
   it('describes opening progress, sets and history', () => {
-    // Less clutter, criterion 4
+    // AC-UI-20
     expect(openingLine(false, 30, 27)).toBe('Opening 27 / 30')
     expect(openingLine(true, 30, 27)).toBeNull()
-    // Less clutter, criterion 1
+    // AC-UI-17
     expect(setLabel({ kind: 'run', points: 30 }, false)).toBeNull()
     expect(setLabel({ kind: 'group', points: 21 }, false)).toBeNull()
     expect(setLabel({ kind: 'run', points: 27 }, true)).toBe('27')
@@ -96,7 +96,7 @@ describe('labels', () => {
   })
 })
 
-describe('doneHint (less clutter, criterion 6)', () => {
+describe('AC-UI-22: doneHint', () => {
   it('says nothing until a tile has moved', () => {
     expect(doneHint({ ok: false, code: 'invalid-sets', reason: 'Fix the sets marked red' }, false)).toBeNull()
   })
