@@ -64,4 +64,4 @@ When a bug gets past every gate, fix it, then ask why no gate caught it and add 
 
 | Date | What escaped | Gate added |
 |---|---|---|
-| | | |
+| 2026-12-24 | The AC-UI-15 browser test passed on the PR and failed on main: it clicked within the 50 ms after a drop, when dnd-kit ignores clicks | The test waits that time out. In `e2e/`, wait 100 ms after a drop before clicking |

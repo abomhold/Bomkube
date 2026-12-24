@@ -56,6 +56,8 @@ for (const size of SIZES) {
       await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 12 })
       await page.mouse.up()
       await expect.poll(async () => (await rackNames(page))[0]).toBe('blue 11')
+      // dnd-kit swallows clicks for 50 ms after a drop (so the drop itself isn't a click). No person is that fast; CI is.
+      await page.waitForTimeout(100)
       await page.getByRole('button', { name: 'Sort by number' }).click()
       await expect.poll(async () => isSorted(await rackNames(page))).toBe(true)
     })
