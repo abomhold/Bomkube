@@ -76,16 +76,18 @@ describe('simulator properties', () => {
   it(
     'AC-NET-27: the same holds when games end during the split',
     () => {
-      let ended = 0
+      let endedInSplit = 0
       fc.assert(
         fc.property(shortGameSplitScenario, (s) => {
           const r = runSim(s)
-          if (r.finalChain.at(-1)!.state.result) ended++
+          const overAt = (label: string) =>
+            r.snapshots.get(label)!.some((chain) => r.union.node(chain.at(-1)!)?.state.result !== undefined)
+          if (overAt('heal:0') && !overAt('split:0')) endedInSplit++
           expect([...convergence(r), ...majorityMovesKept(s, r), ...progressAfterHeal(s, r)]).toEqual([])
         }),
         opts,
       )
-      expect(ended).toBeGreaterThan(0)
+      if (runs >= 12) expect(endedInSplit).toBeGreaterThan(0)
     },
     LONG,
   )

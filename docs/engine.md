@@ -237,6 +237,7 @@ Each rule above, as facts a test checks. The sections above explain them; where 
 
 - **AC-ENG-21** A player who empties their rack wins the sum of the other racks, each loser paying theirs, a joker counting 30.
 - **AC-ENG-22** When the pool is empty and every active player passes in a row, the lowest rack wins and each loser pays the difference. Dropped seats don't count.
+- **AC-ENG-27** A tie for the lowest rack goes to the tied seat earliest in `order`.
 - **AC-ENG-23** When one active player is left they win, and every score is 0.
 
 *State*

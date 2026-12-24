@@ -7,12 +7,20 @@ describe('views', () => {
 
   it('AC-ENG-25: public view shows counts, not racks', () => {
     const v = publicView(s)
-    expect(v).toMatchObject({ rackCounts: [2, 1], poolSize: 3, turnSeat: 0, turnNo: 0 })
-    expect(JSON.stringify(v)).not.toContain('rack"')
+    expect(v).toEqual({
+      table: [],
+      rackCounts: [2, 1],
+      poolSize: 3,
+      order: [0, 1],
+      active: [true, true],
+      opened: [false, false],
+      turnSeat: 0,
+      turnNo: 0,
+    })
   })
 
   it('AC-ENG-25: player view adds that seat’s rack only', () => {
-    expect(playerView(s, 1)).toMatchObject({ seat: 1, rack: [t(B, 3)], rackCounts: [2, 1] })
+    expect(playerView(s, 1)).toEqual({ ...publicView(s), seat: 1, rack: [t(B, 3)] })
     expect(() => playerView(s, 2)).toThrow(RangeError)
   })
 })

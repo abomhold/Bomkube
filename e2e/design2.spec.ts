@@ -109,6 +109,9 @@ for (const size of SIZES) {
       const left = Math.min(...boxes.map((b) => b.left)) - felt.x
       const right = felt.x + felt.width - Math.max(...boxes.map((b) => b.right))
       expect(Math.abs(left - right)).toBeLessThan(40)
+      const above = Math.min(...boxes.map((b) => b.top)) - felt.y
+      const below = felt.y + felt.height - Math.max(...boxes.map((b) => b.bottom))
+      expect(Math.abs(above - below)).toBeLessThan(40)
       // A full table starts from the top and scrolls.
       await page.goto('play.html#game/ten')
       const first = (await table(page).getByRole('group').first().boundingBox())!
@@ -150,6 +153,15 @@ test.describe('reduced motion', () => {
     await page.getByRole('button', { name: 'New set' }).click()
     expect(await animation(page, 'orange 8')).toBe('none')
     expect(await page.getByTestId('turn-pill').evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+    // Extending the built run with blue 11 makes a set valid, which would flash (AC-UI-28).
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await page.getByRole('button', { name: 'blue 11', exact: true }).click()
+    await table(page)
+      .getByRole('button', { name: 'blue 10', exact: true })
+      .click({ position: { x: 28, y: 10 } })
+    const set = page.getByRole('group', { name: 'Set 6: 38' })
+    await expect(set).toBeVisible()
+    expect(await set.evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
   })
 })
 

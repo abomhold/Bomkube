@@ -300,7 +300,7 @@ Unit tests beside the modules in `src/net/log`. The simulator's criteria are und
 
 *Messages*
 
-- **AC-NET-8** Only `genesis`, `move` and `vote` content with exactly the fields listed in "Implementation notes" is read. Duplicate seat keys, extra fields and a `key` on anything but a rekey are refused.
+- **AC-NET-8** Only `genesis`, `move` and `vote` content with exactly the fields listed in "Implementation notes", plus the message type `t`, is read. Duplicate seat keys, extra fields and a `key` on anything but a rekey are refused.
 - **AC-NET-9** An event is accepted only if it has the shape of a signed event and its ID and signature match its content.
 - **AC-NET-10** A move is accepted only if it is signed by the seat on turn at `prev`, has the next `turnNo`, is legal, and carries the right `stateHash`.
 - **AC-NET-11** Moves and votes can arrive in any order: one whose `prev` is unknown waits, and takes effect when its parent arrives.
@@ -315,6 +315,7 @@ Unit tests beside the modules in `src/net/log`. The simulator's criteria are und
 - **AC-NET-17** A vote passes with more than half of all active seats. The target's own vote doesn't count, and a voter counts once.
 - **AC-NET-18** With 2 players no vote passes.
 - **AC-NET-19** A skip vote must name the seat on turn. Passing moves the turn on.
+- **AC-NET-30** A drop or rekey vote must name an active seat.
 - **AC-NET-20** A passed drop removes the seat: it can't vote, and the majority is counted without it.
 - **AC-NET-21** A passed rekey gives the seat to the new key: that key can move and the old one can't. A key that already holds a seat can't be given another.
 

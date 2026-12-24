@@ -31,6 +31,11 @@ for (const size of SIZES) {
       await expect(chip).toBeVisible()
       await chip.click()
       await expect(page.getByText('Connections')).toBeVisible()
+      // Words show in the chip when something is wrong.
+      await page.goto('play.html#game/ten')
+      await expect(header(page).getByRole('button', { name: /^Room/ })).toContainText('Syncing…')
+      await page.goto('play.html#game/mail')
+      await expect(header(page).getByRole('button', { name: /^Room/ })).toContainText('Offline')
     })
 
     test('AC-UI-19: no wordmark in the game header', async ({ page }) => {

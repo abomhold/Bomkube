@@ -85,6 +85,12 @@ describe('drop', () => {
     expect(seatOnTurn(after)).toBe(2)
   })
 
+  it('AC-ENG-27: a stalemate tie goes to the tied seat earliest in the turn order', () => {
+    const s = { ...stateWith({ racks: [[t(R, 5)], [t(B, 5)], [t(O, 9)]] }), order: [2, 1, 0] }
+    const end = [1, 2, 3].reduce((x) => must(x, { type: 'draw' }), s)
+    expect(end.result).toEqual({ reason: 'stalemate', winner: 1, scores: [0, 4, -4] })
+  })
+
   it('AC-ENG-18: passes the turn on if the seat on turn drops', () => {
     const s = stateWith({ racks: [[t(R, 1)], [t(B, 2)], [t(O, 3)]] })
     expect(seatOnTurn(must(s, { type: 'drop', seat: 0 }))).toBe(1)
@@ -114,6 +120,18 @@ describe('drop', () => {
 })
 
 describe('bad input', () => {
+  it('AC-ENG-20: accepts no move of any kind after the game ends', () => {
+    const s = stateWith({ racks: [[t(R, 10), t(R, 11), t(R, 12)], [t(B, 2)], [t(B, 3)]], pool: [t(O, 1)] })
+    const over = must(s, { type: 'play', table: [[t(R, 10), t(R, 11), t(R, 12)]] })
+    for (const move of [
+      { type: 'draw' },
+      { type: 'skip' },
+      { type: 'drop', seat: 1 },
+      { type: 'play', table: [[t(R, 10), t(R, 11), t(R, 12), t(B, 2)]] },
+    ] as Move[])
+      expect(code(over, move)).toBe('game-over')
+  })
+
   it('AC-ENG-20: rejects unknown move types', () => {
     const s = stateWith({ racks: [[], []] })
     expect(code(s, { type: 'cheat' } as never)).toBe('bad-move')

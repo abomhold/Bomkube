@@ -73,7 +73,8 @@ export const takeBackScenario = fc
   .map(([b, s, k]) => {
     const rng = new Rng(s)
     const seats = new Set(Array.from({ length: k }, () => rng.int(0, b.players - 1)))
-    return { ...timely(b), takeBack: [...seats] }
+    // An easy deck, so about half the take-backs switch to a different move (the rest sign the draw again).
+    return { ...timely(b), takeBack: [...seats], config: easyConfig(b.players) }
   })
 
 /** Timely links within each side, and one split where one side holds a strict majority. */
@@ -91,9 +92,16 @@ export const majoritySplitScenario = fc
     })),
   )
 
-/** The same splits with four-tile hands and an easy deck, so most games end during or soon after the split. */
+/**
+ * The same splits, early and long, with small hands and hardly any pool, so about four games in ten
+ * end while the network is split: someone goes out, or everyone passes.
+ */
 export const shortGameSplitScenario = majoritySplitScenario.map(
-  (s): Scenario => ({ ...s, config: { ...easyConfig(s.players), handSize: 4 } }),
+  (s): Scenario => ({
+    ...s,
+    partitions: s.partitions.map((p) => ({ ...p, from: 3_000, to: 123_000 })),
+    config: { ...easyConfig(s.players), handSize: 5, copies: Math.ceil((s.players * 6) / 12) },
+  }),
 )
 
 /** A split where no side has a majority: an even split, or three sides. */

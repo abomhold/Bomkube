@@ -126,7 +126,13 @@ describe('History: moves', () => {
       const e = s.sign({ kind: GAME_KIND, created_at: 9, tags: [], content: JSON.stringify(forced) })
       expect(h.add(e)).toMatchObject({ reason: 'game over' })
     }
-    expect(h.add(voteOn(t, end.id, 0, 'drop', 1))).toMatchObject({ reason: 'game over' })
+    const fresh = t.crypto.signer(secretFor(99)).pubkey
+    for (const vote of [
+      voteOn(t, end.id, 0, 'skip', 1),
+      voteOn(t, end.id, 0, 'drop', 1),
+      voteOn(t, end.id, 0, 'rekey', 1, fresh),
+    ])
+      expect(h.add(vote)).toMatchObject({ reason: 'game over' })
   })
 
   it('AC-NET-9: works with real Schnorr signatures', () => {
@@ -153,7 +159,7 @@ describe('History: fork choice', () => {
     const b2 = moveOn(t, nodeB, playOrDraw(nodeB.state))
     h.add(b2)
     expect(h.tip().id).toBe(b2.id)
-    expect(h.equivocations()).toHaveLength(1)
+    expect(h.equivocations()).toEqual([{ prev: h.root.id, seat: turnAt(h.root), moves: [a1.id, b1.id] }])
   })
 
   it('AC-NET-22: at equal length a move beats a vote node, then the lower ID wins', () => {
@@ -225,6 +231,30 @@ describe('History: votes', () => {
     expect(h.tip().vote).toEqual({ kind: 'skip' })
   })
 
+  it('AC-NET-20: the majority is counted without a dropped seat: of 4 seats, 2 votes pass once one has left', () => {
+    const t = table(4)
+    const h = t.history()
+    const [a, b, c, gone] = h.root.state.order as [number, number, number, number]
+    for (const v of [a, b, c]) h.add(voteOn(t, h.root.id, v, 'drop', gone))
+    const d = h.tip()
+    expect(turnAt(d)).toBe(a)
+    h.add(voteOn(t, d.id, b, 'skip', a))
+    expect(h.tip().id).toBe(d.id)
+    h.add(voteOn(t, d.id, c, 'skip', a))
+    expect(h.tip().vote).toEqual({ kind: 'skip' })
+  })
+
+  it('AC-NET-30: a drop or rekey about a seat that has left is refused', () => {
+    const t = table(5)
+    const h = t.history()
+    const [a, b, c, d, gone] = h.root.state.order as [number, number, number, number, number]
+    for (const v of [a, b, c]) h.add(voteOn(t, h.root.id, v, 'drop', gone))
+    const id = h.tip().id
+    const fresh = t.crypto.signer(secretFor(99)).pubkey
+    expect(h.add(voteOn(t, id, d, 'drop', gone))).toMatchObject({ reason: 'target seat not active' })
+    expect(h.add(voteOn(t, id, d, 'rekey', gone, fresh))).toMatchObject({ reason: 'target seat not active' })
+  })
+
   it('AC-NET-21: rekey rebinds a seat: the new key can move, the old one cannot', () => {
     const t = table(4)
     const h = t.history()
@@ -275,6 +305,8 @@ describe('History: untrusted senders and bad genesis', () => {
       expect(h.add(voteOn(t, i.toString(16).padStart(64, '0'), 1, 'skip', 0)).status).toBe('pending')
     expect(h.add(voteOn(t, 'e'.repeat(64), 1, 'skip', 0))).toMatchObject({ reason: 'too many waiting events' })
     expect(h.allEvents()).toHaveLength(MAX_WAITING_PER_SIGNER + 1)
+    // Another signer has their own allowance.
+    expect(h.add(voteOn(t, 'e'.repeat(64), 2, 'skip', 0)).status).toBe('pending')
   })
 
   it('AC-NET-12: a key bound by a rekey may have events waiting too', () => {

@@ -121,12 +121,12 @@ describe('layout', () => {
     expect(tileSizeFor(200).w).toBe(32)
   })
 
-  it('keeps turn order up to 6 players', () => {
+  it('AC-UI-40: keeps turn order up to 6 players', () => {
     const ps = [0, 1, 2, 3].map((s) => player(s))
     expect(orderPlayers(ps, [2, 0, 3, 1], 3).map((p) => p.seat)).toEqual([2, 0, 3, 1])
   })
 
-  it('pins the current and next player from 7 players', () => {
+  it('AC-UI-40: pins the current and next player from 7 players', () => {
     const ps = Array.from({ length: 10 }, (_, s) => player(s))
     const order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     expect(orderPlayers(ps, order, 6).map((p) => p.seat)).toEqual([6, 7, 8, 9, 0, 1, 2, 3, 4, 5])

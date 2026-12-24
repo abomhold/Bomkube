@@ -67,6 +67,12 @@ for (const size of SIZES) {
       await expect(mayaPlay).toContainText('−4')
       await expect(mayaPlay).toContainText('+12')
       await expect(history(page)).not.toContainText('drew')
+      // The newest move isn't settled yet; the ones before it are.
+      await expect(rows.nth(0).getByRole('img', { name: 'Settled' })).toHaveCount(0)
+      await expect(rows.nth(1).getByRole('img', { name: 'Settled' })).toBeVisible()
+      await page.goto('play.html#game/mail')
+      await showHistory(page)
+      await expect(history(page).getByRole('img', { name: /made two different moves for turn/ })).toHaveCount(1)
     })
 
     test('AC-UI-43: tapping a row shows the table then', async ({ page }) => {
