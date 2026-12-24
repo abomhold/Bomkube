@@ -1,11 +1,9 @@
 import { useDroppable } from '@dnd-kit/core'
 import clsx from 'clsx'
 import { ArrowDownWideNarrow } from 'lucide-react'
-import type { TileFace } from '../model/tiles'
+import type { SortBy, TileFace } from '../model/tiles'
 import { DragTile, type Side } from './DragTile'
 import { ScrollFade } from './ScrollFade'
-
-export type SortBy = 'value' | 'colour'
 
 export interface RackProps {
   tiles: TileFace[]

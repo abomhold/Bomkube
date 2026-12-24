@@ -1,5 +1,7 @@
 // docs/ui.md, "Sorted rack and scroll hints", and docs/demo.md AC-DEMO-17: what a local game leaves out.
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { newGame, playMove } from '../src/local/game'
+import { encodeSave } from '../src/local/save'
 
 const SIZES = [
   { name: 'phone landscape', width: 844, height: 390 },
@@ -18,6 +20,17 @@ async function startLocal(page: Page) {
   await page.getByLabel('Your name').fill('Alex')
   await page.getByRole('button', { name: 'Start game' }).click()
   await expect(page.getByTestId('turn-pill')).toContainText('Your turn', { timeout: 15_000 })
+}
+
+/** Opens a saved local game that has ended: two people who only draw, until the pool runs out. */
+async function finishedLocalGame(page: Page) {
+  const seats = ['Alex', 'Maya'].map((name) => ({ name, bot: false }))
+  let next = newGame({ seats, openingPoints: 30 }, new Uint8Array(16))
+  while (next.ok && !next.game.state.result) next = playMove(next.game, { type: 'draw' })
+  if (!next.ok) throw new Error(next.reason)
+  await page.evaluate((save) => localStorage.setItem('tiles.local.game', save), encodeSave(next.game))
+  await page.goto('play.html#play/game')
+  await page.reload()
 }
 
 for (const size of SIZES) {
@@ -59,6 +72,14 @@ for (const size of SIZES) {
     })
   })
 }
+
+test('AC-DEMO-17: the result of a local game shows no room code', async ({ page }) => {
+  await page.goto('play.html#game/over')
+  await expect(page.getByText(/^Room/)).toBeVisible() // a room game does
+  await finishedLocalGame(page)
+  await expect(page.getByRole('heading', { name: /wins?$/ })).toBeVisible()
+  await expect(page.getByText(/^Room/)).toHaveCount(0)
+})
 
 test('AC-UI-16: edges fade only where there is more to scroll to', async ({ page }) => {
   await page.setViewportSize(SIZES[0]!)

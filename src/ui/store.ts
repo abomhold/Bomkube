@@ -19,9 +19,7 @@ import {
   undo,
 } from './model/arrangement'
 import { derive } from './model/derive'
-import { sortByColour, sortByValue } from './model/tiles'
-
-export type SortBy = 'value' | 'colour'
+import { type SortBy, sortByColour, sortByValue } from './model/tiles'
 
 export interface GameState {
   rules: Rules
@@ -76,10 +74,14 @@ export function createGameStore(source: GameSource, rules: Rules, opts: StoreOpt
     }
     const move = (id: TileId, place: Place) => {
       if (place.to === 'rack' && get().arr.rack.includes(id)) {
-        // A rack tile put at a spot in the rack: the player is arranging by hand from here on.
-        if (place.index !== undefined) set({ sortedBy: null })
         // Dropped on the rack in general: a sorted rack already has it in its place.
-        else if (get().sortedBy) return update((a) => (a.selected === null ? a : select(a, null)))
+        if (place.index === undefined && get().sortedBy)
+          return update((a) => (a.selected === null ? a : select(a, null)))
+        // Put at another spot in the rack: the player is arranging by hand from here on.
+        const { arr } = get()
+        const moved = moveTile(arr, id, place, canEdit())
+        const reordered = moved.rack.join() !== arr.rack.join()
+        return set({ arr: moved, sortedBy: reordered ? null : get().sortedBy })
       }
       update((a) => moveTile(a, id, place, canEdit()))
     }

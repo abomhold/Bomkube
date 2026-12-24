@@ -48,7 +48,7 @@ Two columns on wide screens (1024 px and up). Phones and small tablets get their
 |  set being built this turn: dashed gold outline  +-----------------+
 |                                                  | Chat | History  |
 +--------------------------------------------------+  messages       |
-|  Rack (wood): header line + sort buttons         |  quick replies  |
+|  Rack (wood): tiles + one sort button            |  quick replies  |
 |  tiles wrap; selected tile lifts with gold ring  |  input + send   |
 +--------------------------------------------------+                 |
 |              Undo · Reset turn · Draw & pass · Done |               |
@@ -88,7 +88,7 @@ Not changed: the per-colour markers under numerals (needed for colour-blind play
 *Scoreboard*
 
 1. **Tap to explain.** Tapping a player's row opens one line under it with the words: their status if they have one, tiles left and points played ("Not opened yet · 16 tiles left · 0 points played"). Tapping again closes it; one row is open at a time. Phones have no hover, so this is how the icons are learned.
-2. **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status. When everyone still in the game holds the same number, nobody is ahead and nobody gets a crown.
+2. **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status. When everyone still in the game holds the same number, nobody is ahead and nobody gets a crown. (Phones have no points column: AC-UI-9.)
 
 *Motion*
 
@@ -144,7 +144,7 @@ The owner chose this layout from sketches on 2026-12-24. It replaces the tab rai
 - **AC-UI-5** Draw & pass sits above Done in the right-hand column, both the full width of the column and at least 48 px tall. Undo and Reset turn sit side by side above them.
 - **AC-UI-6** Two icon buttons in the header, Chat and History, open that view in place of the table and the rack. The header and the players stay. Tapping the button again, or "Back to game" (which takes the place of the action buttons), returns to the game.
 - **AC-UI-7** The Chat button shows the number of unread messages from other players; opening the chat clears it.
-- **AC-UI-8** Rows in the History view are at least 36 px tall, to tap with a thumb. Tapping a turn returns to the game with the table as it was after that turn ("Scoreboard and history table", 7).
+- **AC-UI-8** Rows in the History view are at least 36 px tall, to tap with a thumb. Tapping a turn, even the one last looked at, returns to the game with the table as it was after that turn ("Scoreboard and history table", 7).
 - **AC-UI-9** The players column shows, per player, avatar, name (six letters fit; longer names are cut with an ellipsis), and tiles left. The status icon is a badge on the avatar. Points played are not a column; they are in the line that opens when a row is tapped.
 - **AC-UI-10** Tiles are at most 32 × 46 px (the smallest size step).
 - **AC-UI-11** At 1024 px and up there are no Chat and History buttons in the header and no rotate prompt; chat stays in the sidebar beside History, and the buttons stay under the rack.
@@ -158,13 +158,13 @@ Not in scope yet: locking the orientation through the browser (`screen.orientati
 
 **Requirement.** The rack is tidy without the player asking, and a player can see when there is more to scroll to. Asked for by the owner on 2026-12-24.
 
-**Rules.** The rack has a sort order: by number (the default when a game opens), by colour, or by hand. While it is by number or by colour, every tile that joins the rack (drawn, taken back from the table, undone) goes to its sorted place. Dragging a rack tile to a spot between other rack tiles switches to by hand: the rack then stays as the player left it, with new tiles at the end, until they tap the sort button. The sort button names the order a tap gives: by colour while sorted by number, otherwise by number.
+**Rules.** The rack has a sort order: by number (the default when a game opens), by colour, or by hand. While it is by number or by colour, every tile that joins the rack (drawn, taken back from the table, undone) goes to its sorted place. Dragging a rack tile to a different spot among the rack tiles switches to by hand: the rack then stays as the player left it, with new tiles at the end, until they tap the sort button. The sort button names the order a tap gives: by colour while sorted by number, otherwise by number.
 
 **Acceptance criteria.** Unit tests in `src/ui/store.test.ts`, browser tests in `e2e/board.spec.ts`.
 
 - **AC-UI-13** When a game opens, the rack is sorted by number, jokers last.
-- **AC-UI-14** While the rack is sorted, a drawn tile and a tile taken back from the table go to their sorted place. Sorting is never an undo step.
-- **AC-UI-15** Dragging a rack tile next to another rack tile keeps the player's order: later draws go at the end and nothing re-sorts until the sort button is tapped.
+- **AC-UI-14** While the rack is sorted, a drawn tile and a tile taken back from the table go to their sorted place. Undo only takes back changes to the table: sorting or rearranging the rack is never an undo step, and Undo keeps the rack's order.
+- **AC-UI-15** Dragging a rack tile next to another rack tile keeps the player's order: later draws go at the end and nothing re-sorts until the sort button is tapped. Dropping a tile back where it was changes nothing.
 - **AC-UI-16** The table, the rack and the phone players list fade out at the top or bottom edge exactly when there is more to scroll to on that side.
 
 ## States that come from the network

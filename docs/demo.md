@@ -35,6 +35,7 @@ Opened at `play.html` (no fragment) or `play.html#play`.
 
 - With one person, the screen always shows that person's rack.
 - With two or more people, the screen shows one person's rack at a time. When the turn comes to a person who isn't the one being shown (and at the start of the game), a hand-over screen covers the game: "Pass the device to Maya", with one button to show Maya's tiles. No rack is on screen while it is up.
+- The rack is sorted by number again after each hand-over (`ui.md`, "Sorted rack and scroll hints"): a rack order isn't carried from one person's turn to their next.
 - When the game ends, the result shows at once, without a hand-over.
 
 ### Saving
@@ -70,7 +71,7 @@ Opened at `play.html` (no fragment) or `play.html#play`.
 - **AC-DEMO-15** In a browser: starting a game against bots from setup shows a rack of 14 tiles, drawing gives the turn to a bot and it comes back to "Your turn", Leave goes back to setup, and after a reload "Continue game" brings the same game back.
 - **AC-DEMO-16** In a browser: with two people, the hand-over screen shows before any rack, and again after the first person draws.
 
-- **AC-DEMO-17** In a browser: a local game shows no chat, no room code and no connection chip, at phone landscape and wide; History is still there.
+- **AC-DEMO-17** In a browser: a local game shows no chat, no room code and no connection chip, at phone landscape and wide, and no room code on the result; History is still there.
 
 ## Edge cases and examples
 

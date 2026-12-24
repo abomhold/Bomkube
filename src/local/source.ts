@@ -3,7 +3,7 @@
 // The clock is injected, so tests drive it. See docs/demo.md ("Playing", "Pass and play").
 
 import { botMove, type Move, seatOnTurn } from '../engine'
-import type { ChatMessage, GameSnapshot, GameSource, Seat } from '../ui/contract'
+import type { GameSnapshot, GameSource, Seat } from '../ui/contract'
 import { isBot, type LocalGame, people, playMove, snapshot } from './game'
 
 export interface LocalClock {
@@ -48,15 +48,14 @@ export function createLocalSource(initial: LocalGame, opts: LocalSourceOptions):
   const shared = people(game).length > 1
   let viewer: Seat = nextPerson(game)
   let handover: Seat | null = shared && !game.state.result ? viewer : null
-  let chat: ChatMessage[] = []
   let turnStartedAt = clock.now()
   let running = false
   let generation = 0
-  let snap: GameSnapshot = snapshot(game, viewer, { turnStartedAt, chat })
+  let snap: GameSnapshot = snapshot(game, viewer, { turnStartedAt, chat: [] })
   const listeners = new Set<() => void>()
 
   const changed = () => {
-    snap = snapshot(game, viewer, { turnStartedAt, chat })
+    snap = snapshot(game, viewer, { turnStartedAt, chat: [] })
     for (const l of [...listeners]) l()
   }
 
@@ -102,12 +101,7 @@ export function createLocalSource(initial: LocalGame, opts: LocalSourceOptions):
     },
     vote() {},
     dismiss() {},
-    chat(text) {
-      const trimmed = text.trim()
-      if (!trimmed) return
-      chat = [...chat, { id: `c${chat.length}`, seat: viewer, text: trimmed, at: clock.now() }]
-      changed()
-    },
+    chat() {}, // nobody to chat with (docs/demo.md)
 
     game: () => game,
     handover: () => handover,

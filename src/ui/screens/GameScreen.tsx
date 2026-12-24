@@ -85,14 +85,15 @@ export function GameScreen({
 
   const wide = mode === 'wide'
   const open: PhoneView = wide ? 'game' : view
-  const chatSeen = open === 'chat' ? snap.chat.length : seen
+  const chatSeen = open === 'chat' && mode === 'phone' ? snap.chat.length : seen
   if (chatSeen !== seen) setSeen(chatSeen)
   const history = (
     <HistoryTable
       rows={historyRows(snap, nameOf)}
       viewing={s.viewing}
       onView={(turnNo) => {
-        s.view(turnNo)
+        // On a phone the tapped turn always opens; beside the board, tapping it again closes it.
+        s.view(wide ? turnNo : (turnNo ?? s.viewing))
         setView('game')
       }}
     />

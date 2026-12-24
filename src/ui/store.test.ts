@@ -124,9 +124,16 @@ describe('game store', () => {
     const st = setup()
     const before = st.s().arr.rack
     const last = before.at(-1)!
+    const steps = st.s().arr.past.length
+    st.s().place(before[0]!, { to: 'rack', index: 1 }) // dropped back where it was
+    expect(st.s().sortedBy).toBe('value')
     st.s().place(last, { to: 'rack', index: 0 })
     expect(st.s().sortedBy).toBeNull()
     expect(st.s().arr.rack).toEqual([last, ...before.slice(0, -1)])
+    st.s().undo() // takes back the last table change, keeps the hand-made order
+    expect(st.s().arr.rack[0]).toBe(last)
+    expect(st.s().sortedBy).toBeNull()
+    expect(st.s().arr.past).toHaveLength(steps - 1) // tidying the rack is not an undo step
     st.s().drawAndPass()
     expect(st.s().arr.rack[0]).toBe(last)
     expect(st.s().arr.rack.at(-1)).not.toBe(before.at(-2)) // the draw went on the end
