@@ -1,11 +1,15 @@
 import clsx from 'clsx'
 import { LogOut, Timer } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { Sync } from '../contract'
 import { StatusChip } from './StatusChip'
 
 export interface HeaderProps {
-  room: { code: string; hue: number }
+  /** Null in a local game, which has no room and no connections (docs/demo.md). */
+  room: { code: string; hue: number } | null
   sync: Sync
+  /** Phones: the Chat and History buttons, beside the room chip. */
+  views?: ReactNode
   pool: number
   /** "Your turn · 1:42", "Maya's turn". */
   turn: string
@@ -19,10 +23,11 @@ export interface HeaderProps {
 }
 
 /** Room/connection chip on the left; pool and the turn pill on the right. No wordmark during a game. */
-export function Header({ room, sync, pool, turn, turnKey, yourTurn, urgent, onLeave }: HeaderProps) {
+export function Header({ room, sync, views, pool, turn, turnKey, yourTurn, urgent, onLeave }: HeaderProps) {
   return (
     <header className="flex items-center gap-x-3 max-lg:gap-x-2">
-      <StatusChip room={room} sync={sync} />
+      {room && <StatusChip room={room} sync={sync} />}
+      {views}
       <span className="ml-auto text-[13px] whitespace-nowrap text-muted max-lg:text-xs" title="Tiles left to draw">
         Pool <b className="text-ink">{pool}</b>
       </span>

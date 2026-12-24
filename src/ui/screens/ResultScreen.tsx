@@ -9,7 +9,8 @@ import type { ScoreLine } from '../model/result'
 import { JoinLayout } from './join/JoinLayout'
 
 export function ResultScreen(p: {
-  room: string
+  /** The room's code; left out in a local game. */
+  room?: string
   /** "Maya wins", "You win". */
   title: string
   /** "Maya played their last tile". */

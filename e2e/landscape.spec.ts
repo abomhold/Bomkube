@@ -132,6 +132,7 @@ test('AC-UI-7: unread messages are counted on the Chat button until it is opened
 test('AC-UI-8: tapping a turn in History shows the table then', async ({ page }) => {
   await open(page, LANDSCAPE)
   await historyButton(page).click()
+  expect((await boxOf(history(page).getByRole('row').nth(2))).height).toBeGreaterThanOrEqual(36)
   await history(page).getByRole('row').nth(2).click()
   await expect(table(page)).toBeVisible()
   await expect(page.getByText('Table after turn 5')).toBeVisible()
@@ -146,6 +147,12 @@ test('AC-UI-9: the players column has a status badge and tiles left, no points c
   await expect(maya.getByRole('cell').first().getByRole('img', { name: 'Up next' })).toBeVisible()
   await expect(maya.getByRole('cell').last()).toHaveText('9')
   await expect(board(page).getByRole('columnheader', { name: 'Points' })).toHaveCount(0)
+  const cut = await board(page)
+    .getByRole('button')
+    .evaluateAll(
+      (names) => names.filter((n) => n.lastElementChild!.scrollWidth > n.lastElementChild!.clientWidth).length,
+    )
+  expect(cut).toBe(0)
   await maya.click()
   await expect(page.getByText(/9 tiles left · 42 points played/)).toBeVisible()
 })

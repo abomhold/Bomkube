@@ -1,15 +1,17 @@
 import { useDroppable } from '@dnd-kit/core'
 import clsx from 'clsx'
 import { ArrowDownWideNarrow } from 'lucide-react'
-import { useState } from 'react'
 import type { TileFace } from '../model/tiles'
 import { DragTile, type Side } from './DragTile'
+import { ScrollFade } from './ScrollFade'
 
 export type SortBy = 'value' | 'colour'
 
 export interface RackProps {
   tiles: TileFace[]
   selected?: number | null
+  /** The order the rack is kept in, or null when arranged by hand. */
+  sortedBy?: SortBy | null
   /** e.g. "Opening 27 / 30" before opening; null after. */
   opening?: string | null
   onTile?: (id: number, side: Side) => void
@@ -24,17 +26,18 @@ const SORT_LABEL: Record<SortBy, { short: string; long: string }> = {
 
 /**
  * Your rack (wood): just the tiles, a small opening note before you've opened, and one
- * sort button that switches between number and colour order ("Less clutter", 4).
+ * sort button that switches between number and colour order ("Less clutter", 4). On phones the
+ * button sits on the top edge, so the tiles get the full width ("Phones: landscape only").
  */
-export function Rack({ tiles, selected, opening, onTile, onRack, onSort }: RackProps) {
+export function Rack({ tiles, selected, sortedBy = null, opening, onTile, onRack, onSort }: RackProps) {
   const { setNodeRef, isOver } = useDroppable({ id: 'rack' })
-  const [next, setNext] = useState<SortBy>('value')
+  const next: SortBy = sortedBy === 'value' ? 'colour' : 'value'
   const sort = SORT_LABEL[next]
   return (
     <section
       aria-label="Your rack"
       className={clsx(
-        'wood relative flex min-w-0 flex-1 gap-2 rounded-2xl p-3 shadow-lg max-lg:rounded-xl max-lg:p-2',
+        'wood relative flex min-w-0 gap-2 rounded-2xl p-3 shadow-lg max-lg:rounded-xl max-lg:p-2',
         isOver && 'ring-2 ring-gold/60',
       )}
     >
@@ -43,26 +46,23 @@ export function Rack({ tiles, selected, opening, onTile, onRack, onSort }: RackP
           {opening}
         </span>
       )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: tapping the rack returns the selected tile; tiles are buttons */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above */}
-      <div
-        ref={setNodeRef}
+      {/* Tapping the rack returns the selected tile; the tiles are buttons, so keyboards don't need it. */}
+      <ScrollFade
+        innerRef={setNodeRef}
+        data-testid="rack-scroll"
         onClick={onRack}
-        className="flex max-h-[220px] min-h-[76px] flex-1 flex-wrap content-start gap-1.5 overflow-y-auto pt-2.5 max-lg:max-h-[104px] max-lg:min-h-[52px] max-lg:gap-1 max-lg:pt-2"
+        className="flex max-h-[220px] min-h-[76px] flex-1 flex-wrap content-start gap-1.5 pt-2.5 pb-1 max-lg:max-h-[110px] max-lg:min-h-[60px] max-lg:gap-1"
       >
         {tiles.map((t) => (
           <DragTile key={t.id} face={t} selected={selected === t.id} onTap={onTile} />
         ))}
-      </div>
+      </ScrollFade>
       <button
         type="button"
         aria-label={sort.long}
         title={sort.long}
-        onClick={() => {
-          onSort?.(next)
-          setNext(next === 'value' ? 'colour' : 'value')
-        }}
-        className="flex h-9 shrink-0 items-center gap-1 self-start rounded-lg bg-black/25 px-2 text-xs font-bold text-ink hover:bg-black/35"
+        onClick={() => onSort?.(next)}
+        className="flex h-9 shrink-0 items-center gap-1 self-start rounded-lg bg-black/25 px-2 text-xs font-bold text-ink hover:bg-black/35 max-lg:absolute max-lg:-top-4 max-lg:right-3 max-lg:z-10 max-lg:h-8 max-lg:bg-page max-lg:hover:bg-line"
       >
         <ArrowDownWideNarrow className="size-4" aria-hidden="true" />
         {sort.short}

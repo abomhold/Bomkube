@@ -21,10 +21,14 @@ import {
 import { derive } from './model/derive'
 import { sortByColour, sortByValue } from './model/tiles'
 
+export type SortBy = 'value' | 'colour'
+
 export interface GameState {
   rules: Rules
   snap: GameSnapshot
   arr: Arrangement
+  /** The order the rack is kept in; null once the player has arranged it by hand. */
+  sortedBy: SortBy | null
   /** Set when the table changed under the player mid-arrangement (shown as a banner). */
   rebased: boolean
   /** History entry being looked at, or null for the live table. */
@@ -37,7 +41,7 @@ export interface GameState {
   place(id: TileId, place: Place): void
   undo(): void
   reset(): void
-  sort(by: 'value' | 'colour'): void
+  sort(by: SortBy): void
   done(): void
   drawAndPass(): void
   view(turnNo: number | null): void
@@ -57,22 +61,38 @@ export function createGameStore(source: GameSource, rules: Rules, opts: StoreOpt
   let arr0 = startArrangement(first.table, first.rack)
   if (opts.draft) arr0 = applyDraft(arr0, opts.draft)
   if (opts.selected !== undefined) arr0 = select(arr0, opts.selected)
+  // docs/ui.md, "Sorted rack and scroll hints": put the rack in order. Never an undo step.
+  const sorted = (a: Arrangement, by: SortBy | null) =>
+    by === null ? a : setRackOrder(a, (by === 'value' ? sortByValue : sortByColour)(first.deck, a.rack))
 
   const store = createStore<GameState>()((set, get) => {
     // The table can be edited on your turn, and not while looking at an earlier turn.
     const canEdit = () => get().viewing === null && derive(get().snap, get().arr, rules).yourTurn
-    const update = (fn: (a: Arrangement) => Arrangement) => set({ arr: fn(get().arr) })
+    const update = (fn: (a: Arrangement) => Arrangement) => {
+      const { arr, sortedBy } = get()
+      const next = fn(arr)
+      // A refused move returns the same object; keep it, callers compare by reference.
+      if (next !== arr) set({ arr: sorted(next, sortedBy) })
+    }
+    const move = (id: TileId, place: Place) => {
+      if (place.to === 'rack' && get().arr.rack.includes(id)) {
+        // A rack tile put at a spot in the rack: the player is arranging by hand from here on.
+        if (place.index !== undefined) set({ sortedBy: null })
+        // Dropped on the rack in general: a sorted rack already has it in its place.
+        else if (get().sortedBy) return update((a) => (a.selected === null ? a : select(a, null)))
+      }
+      update((a) => moveTile(a, id, place, canEdit()))
+    }
     const placeSelected = (place: Place) => {
-      const { arr } = get()
-      if (arr.selected === null) return false
-      update((a) => moveTile(a, a.selected!, place, canEdit()))
-      return true
+      const { selected } = get().arr
+      if (selected !== null) move(selected, place)
     }
 
     return {
       rules,
       snap: first,
-      arr: arr0,
+      arr: sorted(arr0, 'value'),
+      sortedBy: 'value',
       rebased: false,
       viewing: null,
 
@@ -99,14 +119,12 @@ export function createGameStore(source: GameSource, rules: Rules, opts: StoreOpt
         placeSelected({ to: 'rack' })
       },
       place(id, place) {
-        update((a) => moveTile(a, id, place, canEdit()))
+        move(id, place)
       },
       undo: () => update(undo),
       reset: () => update(reset),
       sort(by) {
-        const { snap, arr } = get()
-        const order = by === 'value' ? sortByValue(snap.deck, arr.rack) : sortByColour(snap.deck, arr.rack)
-        update((a) => setRackOrder(a, order))
+        set({ sortedBy: by, arr: sorted(get().arr, by) })
       },
       done() {
         const { snap, arr } = get()
@@ -128,14 +146,18 @@ export function createGameStore(source: GameSource, rules: Rules, opts: StoreOpt
 
   source.subscribe(() => {
     const snap = source.getSnapshot()
-    const { arr } = store.getState()
+    const { arr, sortedBy } = store.getState()
     const baseChanged =
       JSON.stringify(snap.table) !== JSON.stringify(arr.base.table) || snap.rack.join() !== arr.base.rack.join()
     if (!baseChanged) return store.setState({ snap })
     // Our own move landing is not a surprise (the source may reorder its sets); anything else
     // that moves the table under an arrangement in progress is.
     const surprised = !sameSets(snap.table, arr.table) && isDirty(arr)
-    store.setState({ snap, arr: rebase(arr, snap.table, snap.rack), rebased: store.getState().rebased || surprised })
+    store.setState({
+      snap,
+      arr: sorted(rebase(arr, snap.table, snap.rack), sortedBy),
+      rebased: store.getState().rebased || surprised,
+    })
   })
 
   return store

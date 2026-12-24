@@ -53,7 +53,7 @@ src/handshake-test/     the test page; browser-only code lives here
 src/local/              the local game, pure: engine behind the UI contract (rules, game, save, source with bots and hand-over)
 src/ui/                 the game UI (React + Tailwind)
   contract.ts           GameSnapshot, GameSource, Rules: everything the UI needs from engine/net. Start here
-  model/                pure, tested: tile decoding, the in-turn arrangement reducer, labels, layout, derive
+  model/                pure, tested: tile decoding, the in-turn arrangement reducer, labels, layout, derive, scroll edges
   mock/                 fake GameSource, stand-in Rules, demo scenarios. Replace with the engine + log later
   store.ts              Zustand store: snapshot + arrangement + actions
   components/           presentational: plain props, no game logic, no store access

@@ -1,12 +1,13 @@
+import { ActionBar } from '../ui/components/ActionBar'
 import { Banner } from '../ui/components/Banner'
 import { Button } from '../ui/components/Button'
 import { ChatPanel } from '../ui/components/ChatPanel'
 import { Header } from '../ui/components/Header'
 import { HistoryTable } from '../ui/components/HistoryTable'
-import { MobileTabs } from '../ui/components/MobileTabs'
 import { RotatePrompt } from '../ui/components/RotatePrompt'
 import { Scoreboard } from '../ui/components/Scoreboard'
 import { Table } from '../ui/components/Table'
+import { ViewButtons } from '../ui/components/ViewButtons'
 import { TILE_SIZES } from '../ui/model/layout'
 import { face, historyFixture, rows, run } from './fixtures'
 import { Example, Section } from './parts'
@@ -45,6 +46,16 @@ export function StateSections() {
         </Example>
         <Example label="Offline, by mail (no countdown)">
           <Header room={room} sync={{ state: 'offline', peers }} pool={31} turn="Sam's turn" yourTurn={false} />
+        </Example>
+        <Example label="Local game: no room, with Leave">
+          <Header
+            room={null}
+            sync={{ state: 'synced', peers: [] }}
+            pool={31}
+            turn="Your turn"
+            yourTurn
+            onLeave={() => {}}
+          />
         </Example>
       </Section>
 
@@ -119,18 +130,24 @@ export function StateSections() {
       <Section
         id="tabs"
         title="Phones"
-        note="Phones play in landscape only. A rail on the left switches between the game and the chat, with an unread count. In portrait the game screen asks you to turn the phone."
+        note="Phones play in landscape only. Two header buttons open the chat (with an unread count) and the history in place of the board. The players and the action buttons share a slim column on the right. In portrait the game screen asks you to turn the phone."
       >
         <div className="flex flex-wrap items-start gap-6">
-          <Example label="Rail: on the game, 2 unread">
-            <div className="h-36 overflow-hidden rounded-xl">
-              <MobileTabs tab="game" unread={2} />
-            </div>
+          <Example label="View buttons: on the board, 2 unread">
+            <ViewButtons view="game" unread={2} />
           </Example>
-          <Example label="Rail: on the chat">
-            <div className="h-36 overflow-hidden rounded-xl">
-              <MobileTabs tab="chat" unread={0} />
-            </div>
+          <Example label="On the chat">
+            <ViewButtons view="chat" unread={0} />
+          </Example>
+          <Example label="Local game: history only">
+            <ViewButtons view="history" unread={0} chat={false} />
+          </Example>
+          <Example label="Players and buttons" className="w-[124px] rounded-xl bg-sidebar p-2">
+            <Scoreboard rows={rows(4)} compact slim />
+            <ActionBar stacked canUndo canReset canDraw canDone={false} hint="Fix the sets marked red" />
+          </Example>
+          <Example label="Nobody online" className="w-[124px] rounded-xl bg-sidebar p-2">
+            <ActionBar stacked canUndo canReset canDraw canDone doneLabel="Send your move" />
           </Example>
           <Example label="Portrait: turn your phone" className="w-72">
             <RotatePrompt fixed={false} />

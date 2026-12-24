@@ -117,5 +117,5 @@ function LocalGameView(p: { game: LocalGame; onLeave: () => void; onRematch: () 
   if (handover !== null) {
     return <HandoverScreen name={p.game.setup.seats[handover]!.name} onShow={source.reveal} />
   }
-  return <GameScreen store={store} onLeave={p.onLeave} onRematch={p.onRematch} />
+  return <GameScreen store={store} local onLeave={p.onLeave} onRematch={p.onRematch} />
 }

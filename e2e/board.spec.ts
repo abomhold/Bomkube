@@ -37,7 +37,7 @@ for (const size of SIZES) {
       await page.goto('play.html#game/mockup')
       const tile = (name: string) => page.getByTestId('rack-scroll').getByRole('button', { name, exact: true })
       const from = (await tile('blue 11').boundingBox())!
-      const to = (await tile('blue 2').boundingBox())!
+      const to = (await tile('black 1').boundingBox())!
       await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
       await page.mouse.down()
       await page.mouse.move(to.x + 4, to.y + to.height / 2, { steps: 12 })

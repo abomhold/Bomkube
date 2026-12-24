@@ -144,8 +144,8 @@ The owner chose this layout from sketches on 2026-12-24. It replaces the tab rai
 - **AC-UI-5** Draw & pass sits above Done in the right-hand column, both the full width of the column and at least 48 px tall. Undo and Reset turn sit side by side above them.
 - **AC-UI-6** Two icon buttons in the header, Chat and History, open that view in place of the table and the rack. The header and the players stay. Tapping the button again, or "Back to game" (which takes the place of the action buttons), returns to the game.
 - **AC-UI-7** The Chat button shows the number of unread messages from other players; opening the chat clears it.
-- **AC-UI-8** Tapping a turn in the History view returns to the game with the table as it was after that turn ("Scoreboard and history table", 7).
-- **AC-UI-9** The players column shows, per player, avatar, name, and tiles left. The status icon is a badge on the avatar. Points played are not a column; they are in the line that opens when a row is tapped.
+- **AC-UI-8** Rows in the History view are at least 36 px tall, to tap with a thumb. Tapping a turn returns to the game with the table as it was after that turn ("Scoreboard and history table", 7).
+- **AC-UI-9** The players column shows, per player, avatar, name (six letters fit; longer names are cut with an ellipsis), and tiles left. The status icon is a badge on the avatar. Points played are not a column; they are in the line that opens when a row is tapped.
 - **AC-UI-10** Tiles are at most 32 × 46 px (the smallest size step).
 - **AC-UI-11** At 1024 px and up there are no Chat and History buttons in the header and no rotate prompt; chat stays in the sidebar beside History, and the buttons stay under the rack.
 - **AC-UI-12** Only the game screen is locked to landscape. The joining screens and the kit page work in portrait, because they're read on a phone held normally.

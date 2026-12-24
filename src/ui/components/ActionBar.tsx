@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { RotateCcw, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from './Button'
@@ -11,6 +12,8 @@ export interface ActionBarProps {
   hint?: string | null
   /** "Done" normally; "Send your move" when nobody is online to receive it (move links). */
   doneLabel?: string
+  /** Phones: a narrow column, Draw & pass above Done (AC-UI-5). */
+  stacked?: boolean
   onUndo?: () => void
   onReset?: () => void
   onDraw?: () => void
@@ -32,23 +35,25 @@ export function ActionBar(p: ActionBarProps) {
     return () => clearTimeout(t)
   }, [armed])
   if (armed && !p.canDraw) setArmed(false)
+  const small = p.stacked ? 'h-10! w-auto!' : undefined
+  const big = p.stacked ? 'col-span-2 h-12! px-1.5! text-sm! leading-[1.1] whitespace-normal!' : undefined
   return (
-    <div className="flex items-center justify-end gap-2.5 max-lg:w-[176px] max-lg:shrink-0 max-lg:flex-col max-lg:items-stretch max-lg:justify-end max-lg:gap-1.5">
+    <div className={clsx('flex gap-2.5', p.stacked ? 'flex-col gap-1.5' : 'items-center justify-end')}>
       {p.hint && (
-        <p className="mr-auto text-sm text-danger max-lg:mr-0 max-lg:text-xs max-lg:leading-tight">{p.hint}</p>
+        <p className={clsx('text-danger', p.stacked ? 'text-xs leading-tight' : 'mr-auto text-sm')}>{p.hint}</p>
       )}
-      <div className="flex gap-2.5 max-lg:grid max-lg:grid-cols-2 max-lg:gap-1.5 max-lg:[&>button]:h-10 max-lg:[&>button]:px-1.5 max-lg:[&>button]:text-[13px]">
-        <IconButton label="Undo" disabled={!p.canUndo} onClick={p.onUndo}>
+      <div className={p.stacked ? 'grid grid-cols-2 gap-1.5' : 'flex gap-2.5'}>
+        <IconButton label="Undo" className={small} disabled={!p.canUndo} onClick={p.onUndo}>
           <Undo2 className="size-5" aria-hidden="true" />
         </IconButton>
-        <IconButton label="Reset turn" disabled={!p.canReset} onClick={p.onReset}>
+        <IconButton label="Reset turn" className={small} disabled={!p.canReset} onClick={p.onReset}>
           <RotateCcw className="size-5" aria-hidden="true" />
         </IconButton>
         {armed ? (
           <Button
             variant="secondary"
             aria-label="Confirm draw and pass"
-            className="ring-2 ring-gold max-lg:text-xs! max-lg:leading-[1.1] max-lg:whitespace-normal"
+            className={clsx('ring-2 ring-gold', big)}
             onClick={() => {
               setArmed(false)
               p.onDraw?.()
@@ -57,11 +62,11 @@ export function ActionBar(p: ActionBarProps) {
             Tap again to draw
           </Button>
         ) : (
-          <Button variant="secondary" disabled={!p.canDraw} onClick={() => setArmed(true)}>
+          <Button variant="secondary" className={big} disabled={!p.canDraw} onClick={() => setArmed(true)}>
             Draw &amp; pass
           </Button>
         )}
-        <Button variant="primary" disabled={!p.canDone} onClick={p.onDone} className="lg:min-w-[92px]">
+        <Button variant="primary" disabled={!p.canDone} onClick={p.onDone} className={big ?? 'min-w-[92px]'}>
           {p.doneLabel ?? 'Done'}
         </Button>
       </div>
@@ -69,7 +74,13 @@ export function ActionBar(p: ActionBarProps) {
   )
 }
 
-function IconButton(p: { label: string; disabled: boolean; onClick?: () => void; children: React.ReactNode }) {
+function IconButton(p: {
+  label: string
+  disabled: boolean
+  className?: string
+  onClick?: () => void
+  children: React.ReactNode
+}) {
   return (
     <Button
       variant="outline"
@@ -78,7 +89,7 @@ function IconButton(p: { label: string; disabled: boolean; onClick?: () => void;
       disabled={p.disabled}
       onClick={p.onClick}
       size="icon"
-      className="max-lg:w-auto"
+      className={p.className}
     >
       {p.children}
     </Button>
