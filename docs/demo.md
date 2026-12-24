@@ -29,7 +29,7 @@ Opened at `play.html` (no fragment) or `play.html#play`.
 - The game has no turn timer and nobody is skipped.
 - History: every move is listed with what it did. A play's points are the table's total after the move minus before. Every entry counts as settled, because there is no network to undo it.
 - With the opening rule off, nobody is shown as "not opened".
-- Chat lines stay on this device. Bots don't answer.
+- There is no chat and no room: everyone is at this device, so the screen has no chat panel, chat button, room code or connection state, during the game or on the result. History stays.
 
 ### Pass and play
 
@@ -69,6 +69,8 @@ Opened at `play.html` (no fragment) or `play.html#play`.
 - **AC-DEMO-14** `play.html` with no fragment, and `#play`, are the setup route; `#play/game` is the game route (which falls back to setup when there is no saved game).
 - **AC-DEMO-15** In a browser: starting a game against bots from setup shows a rack of 14 tiles, drawing gives the turn to a bot and it comes back to "Your turn", Leave goes back to setup, and after a reload "Continue game" brings the same game back.
 - **AC-DEMO-16** In a browser: with two people, the hand-over screen shows before any rack, and again after the first person draws.
+
+- **AC-DEMO-17** In a browser: a local game shows no chat, no room code and no connection chip, at phone landscape and wide; History is still there.
 
 ## Edge cases and examples
 
