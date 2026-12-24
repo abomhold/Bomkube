@@ -10,9 +10,11 @@ const scoreboard = (page: Page) => page.getByRole('table', { name: 'Scoreboard' 
 const history = (page: Page) => page.getByRole('table', { name: 'History' })
 
 async function showHistory(page: Page) {
-  // Wide screens keep history in a tab beside chat; phones show it under the scoreboard.
-  const tab = page.getByRole('tab', { name: 'history' })
-  if (await tab.isVisible()) await tab.click()
+  // Wide screens keep history in a tab beside chat; phones open it from the header.
+  await page
+    .getByRole('tab', { name: 'history' })
+    .or(page.locator('main header').getByRole('button', { name: 'History' }))
+    .click()
 }
 
 for (const size of SIZES) {
@@ -25,7 +27,10 @@ for (const size of SIZES) {
     test('1. players are a score table with icon headers', async ({ page }) => {
       await expect(scoreboard(page)).toBeVisible()
       await expect(scoreboard(page).getByRole('columnheader', { name: 'Tiles left' })).toBeVisible()
-      await expect(scoreboard(page).getByRole('columnheader', { name: 'Points' })).toBeVisible()
+      // Phones have no points column (AC-UI-9).
+      await expect(scoreboard(page).getByRole('columnheader', { name: 'Points' })).toHaveCount(
+        size.name === 'wide' ? 1 : 0,
+      )
       await expect(scoreboard(page).getByRole('row')).toHaveCount(5) // header + 4 players
     })
 
@@ -41,7 +46,9 @@ for (const size of SIZES) {
     test('3. points add up from history', async ({ page }) => {
       // Mockup history: Maya opened for 30 then played a 4-tile move; see scenarios.ts.
       const maya = scoreboard(page).getByRole('row').filter({ hasText: 'Maya' })
-      await expect(maya.getByRole('cell').last()).toHaveText('42')
+      if (size.name === 'wide') await expect(maya.getByRole('cell').last()).toHaveText('42')
+      await maya.click()
+      await expect(page.getByText(/42 points played/)).toBeVisible()
     })
 
     test('4. current player first and highlighted', async ({ page }) => {
