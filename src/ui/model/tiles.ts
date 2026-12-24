@@ -32,6 +32,9 @@ export function jokerId(deck: Deck, n = 0): TileId {
   return normalCount(deck) + n
 }
 
+/** The orders the rack can be kept in. */
+export type SortBy = 'value' | 'colour'
+
 /** Sort for the "777" button: by value, then colour. Jokers last. */
 export function sortByValue(deck: Deck, ids: TileId[]): TileId[] {
   return [...ids].sort((a, b) => sortKey(deck, a, 'value') - sortKey(deck, b, 'value'))

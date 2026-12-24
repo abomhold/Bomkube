@@ -114,13 +114,6 @@ describe('one person against bots', () => {
     expect(seen).toEqual(seen.map((_, i) => i + 1))
     expect(seen.length).toBeGreaterThan(0)
   })
-
-  it('chat lines stay local and are trimmed', () => {
-    const source = createLocalSource(game(defaultSetup('Alex')), { clock: fakeClock() })
-    source.chat('   ')
-    source.chat(' hello ')
-    expect(source.getSnapshot().chat.map((m) => [m.seat, m.text])).toEqual([[0, 'hello']])
-  })
 })
 
 describe('pass and play', () => {

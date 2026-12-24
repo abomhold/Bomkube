@@ -33,10 +33,13 @@ for (const size of SIZES) {
 
     test('2. tiles left outweighs points; fewest tiles gets a crown', async ({ page }) => {
       const maya = board(page).getByRole('row').filter({ hasText: 'Maya' })
-      const sizes = await maya
-        .getByRole('cell')
-        .evaluateAll((cells) => cells.map((c) => Number.parseFloat(getComputedStyle(c).fontSize)))
-      expect(sizes.at(-2)!).toBeGreaterThan(sizes.at(-1)!)
+      if (size.name === 'wide') {
+        // Phones have no points column (AC-UI-9).
+        const sizes = await maya
+          .getByRole('cell')
+          .evaluateAll((cells) => cells.map((c) => Number.parseFloat(getComputedStyle(c).fontSize)))
+        expect(sizes.at(-2)!).toBeGreaterThan(sizes.at(-1)!)
+      }
       // Maya has the fewest (9) but is up next, so the arrow wins; in "ten", Ana (2 tiles) is just waiting.
       await page.goto('play.html#game/ten')
       const ana = board(page).getByRole('row').filter({ hasText: 'Ana' })
@@ -122,7 +125,7 @@ test.describe('review of design pass 2, phone landscape', () => {
   })
 
   test('1. tapping a number in the row opens it too, not only the name', async ({ page }) => {
-    await board(page).getByRole('row').filter({ hasText: 'Sam' }).getByRole('cell').nth(2).click()
+    await board(page).getByRole('row').filter({ hasText: 'Sam' }).getByRole('cell').last().click()
     await expect(page.getByText('Not opened yet · 16 tiles left · 0 points played')).toBeVisible()
   })
 

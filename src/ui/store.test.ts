@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mockRules } from './mock/rules'
 import { findScenario } from './mock/scenarios'
 import { createMockSource, type MockClock } from './mock/source'
+import { sortByColour, sortByValue } from './model/tiles'
 import { createGameStore } from './store'
 
 const clock: MockClock = { now: () => 0, later: () => {} }
@@ -30,14 +31,15 @@ describe('game store', () => {
     expect(s().arr.table[5]).toEqual([...run, blue11])
   })
 
-  it('tap on empty table starts a set; tap on rack sends a placed tile back', () => {
-    const { s } = setup()
+  it('AC-UI-14: tap on empty table starts a set; tap on rack sends a placed tile back to its sorted place', () => {
+    const { s, sc } = setup()
     const orange8 = s().arr.selected!
     s().tapTable()
     expect(s().arr.table.at(-1)).toEqual([orange8])
     s().tap(orange8)
     s().tapRack()
-    expect(s().arr.rack.at(-1)).toBe(orange8)
+    expect(s().arr.rack).toEqual(sortByValue(sc.snapshot(0).deck, s().arr.rack))
+    expect(s().arr.rack).toContain(orange8)
   })
 
   it('done commits only a legal play, and the source result rebases without a banner', () => {
@@ -66,6 +68,77 @@ describe('game store', () => {
     s().sort('colour')
     const rack = s().arr.rack
     expect(rack.at(-1)).toBe(105) // joker last
+  })
+
+  // docs/ui.md, "Sorted rack and scroll hints".
+  const byValue = (st: ReturnType<typeof setup>) => sortByValue(st.s().snap.deck, st.s().arr.rack)
+  const byColour = (st: ReturnType<typeof setup>) => sortByColour(st.s().snap.deck, st.s().arr.rack)
+
+  it('AC-UI-13: opens sorted by number, whatever order the rack arrives in', () => {
+    const sc = findScenario('mail')
+    const snap = sc.snapshot(0)
+    const source = createMockSource({ ...snap, rack: [...snap.rack].reverse() }, clock)
+    const store = createGameStore(source, mockRules)
+    expect(store.getState().sortedBy).toBe('value')
+    expect(store.getState().arr.rack).toEqual(sortByValue(snap.deck, snap.rack))
+  })
+
+  it('AC-UI-14: a drawn tile goes to its sorted place, in either order', () => {
+    for (const by of ['value', 'colour'] as const) {
+      const st = setup()
+      st.s().sort(by)
+      st.s().drawAndPass()
+      expect(st.s().arr.rack).toHaveLength(18)
+      expect(st.s().arr.rack).toEqual(by === 'value' ? byValue(st) : byColour(st))
+    }
+  })
+
+  it('AC-UI-14: undo and reset put tiles back sorted, and sorting is not an undo step', () => {
+    const st = setup()
+    const steps = st.s().arr.past.length
+    st.s().sort('colour')
+    expect(st.s().arr.past).toHaveLength(steps)
+    st.s().tapTable() // places orange 8
+    st.s().sort('value')
+    st.s().undo()
+    expect(st.s().arr.rack).toEqual(byValue(st))
+    st.s().tap(st.s().arr.rack[0]!)
+    st.s().tapTable()
+    st.s().reset()
+    expect(st.s().arr.rack).toEqual(byValue(st))
+  })
+
+  it('AC-UI-14: dropping a rack tile on the sorted rack changes nothing and adds no undo step', () => {
+    const { s } = setup()
+    const { rack, past, selected } = s().arr
+    s().place(rack[0]!, { to: 'rack' })
+    expect(s().arr.rack).toEqual(rack)
+    expect(s().arr.past).toHaveLength(past.length)
+    expect(selected).not.toBeNull()
+    s().tapRack()
+    expect(s().arr.past).toHaveLength(past.length)
+    expect(s().arr.selected).toBeNull()
+  })
+
+  it('AC-UI-15: arranging by hand turns sorting off until the sort button', () => {
+    const st = setup()
+    const before = st.s().arr.rack
+    const last = before.at(-1)!
+    const steps = st.s().arr.past.length
+    st.s().place(before[0]!, { to: 'rack', index: 1 }) // dropped back where it was
+    expect(st.s().sortedBy).toBe('value')
+    st.s().place(last, { to: 'rack', index: 0 })
+    expect(st.s().sortedBy).toBeNull()
+    expect(st.s().arr.rack).toEqual([last, ...before.slice(0, -1)])
+    st.s().undo() // takes back the last table change, keeps the hand-made order
+    expect(st.s().arr.rack[0]).toBe(last)
+    expect(st.s().sortedBy).toBeNull()
+    expect(st.s().arr.past).toHaveLength(steps - 1) // tidying the rack is not an undo step
+    st.s().drawAndPass()
+    expect(st.s().arr.rack[0]).toBe(last)
+    expect(st.s().arr.rack.at(-1)).not.toBe(before.at(-2)) // the draw went on the end
+    st.s().sort('value')
+    expect(st.s().arr.rack).toEqual(byValue(st))
   })
 
   // Review fixes (docs/ui.md: "History and replay", "Rebasing a turn", "Interaction").

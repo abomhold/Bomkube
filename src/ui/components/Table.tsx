@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { arrivals } from '../model/arrivals'
 import type { TileSize } from '../model/layout'
 import type { Side } from './DragTile'
+import { ScrollFade } from './ScrollFade'
 import { TileSet, type TileSetProps } from './TileSet'
 
 export interface TableProps {
@@ -42,14 +43,17 @@ export function Table(props: TableProps) {
       ref={setNodeRef}
       aria-label="Table"
       className={clsx(
-        'felt relative min-h-[280px] flex-1 overflow-auto rounded-2xl border border-white/5 p-5 max-lg:min-h-0 max-lg:rounded-xl max-lg:p-2.5',
+        'felt relative flex min-h-[280px] flex-1 flex-col overflow-hidden rounded-2xl border border-white/5 max-lg:min-h-0 max-lg:rounded-xl',
         isOver && 'ring-2 ring-gold/50',
       )}
       style={vars as CSSProperties}
     >
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: tap on empty felt is a shortcut; the "New set" button below is the accessible way */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above */}
-      <div className="flex min-h-full" onClick={onEmpty}>
+      {/* Tapping empty felt is a shortcut; the "New set" button below is the accessible way. */}
+      <ScrollFade
+        data-testid="table-scroll"
+        className="flex min-h-0 flex-1 overflow-x-hidden p-5 max-lg:p-2.5"
+        onClick={onEmpty}
+      >
         {/* Auto margins centre the sets while they fit and never push them out of reach when they don't. */}
         <div className="m-auto flex flex-wrap content-start items-start justify-center gap-x-6 gap-y-4 max-lg:gap-x-3 max-lg:gap-y-2">
           {sets.map((s, i) => (
@@ -78,7 +82,7 @@ export function Table(props: TableProps) {
             </button>
           )}
         </div>
-      </div>
+      </ScrollFade>
       {sending && (
         <div className="pointer-events-none absolute inset-0 flex items-start justify-center bg-black/25 pt-4">
           <span className="rounded-full bg-black/60 px-4 py-1.5 text-sm font-semibold text-ink">

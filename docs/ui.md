@@ -48,7 +48,7 @@ Two columns on wide screens (1024 px and up). Phones and small tablets get their
 |  set being built this turn: dashed gold outline  +-----------------+
 |                                                  | Chat | History  |
 +--------------------------------------------------+  messages       |
-|  Rack (wood): header line + sort buttons         |  quick replies  |
+|  Rack (wood): tiles + one sort button            |  quick replies  |
 |  tiles wrap; selected tile lifts with gold ring  |  input + send   |
 +--------------------------------------------------+                 |
 |              Undo · Reset turn · Draw & pass · Done |               |
@@ -56,7 +56,7 @@ Two columns on wide screens (1024 px and up). Phones and small tablets get their
 ```
 
 - **Table:** sets in a flowing, wrapping area, not a fixed cell grid. Only sets being built or invalid have a label.
-- **Rack:** no heading; before opening, a small note shows progress ("Opening 27 / 30"). One sort button switches between number order (777) and colour order (789). See "Less clutter".
+- **Rack:** no heading; before opening, a small note shows progress ("Opening 27 / 30"). It stays sorted; one sort button switches between number order (777) and colour order (789). See "Less clutter" and "Sorted rack and scroll hints".
 - **Actions:** Done is the primary button; Draw & pass is secondary; Undo and Reset turn are icon buttons.
 - **Turn indicator:** a gold pill in the header with a countdown, and a gold ring on the current player.
 
@@ -88,7 +88,7 @@ Not changed: the per-colour markers under numerals (needed for colour-blind play
 *Scoreboard*
 
 1. **Tap to explain.** Tapping a player's row opens one line under it with the words: their status if they have one, tiles left and points played ("Not opened yet · 16 tiles left · 0 points played"). Tapping again closes it; one row is open at a time. Phones have no hover, so this is how the icons are learned.
-2. **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status. When everyone still in the game holds the same number, nobody is ahead and nobody gets a crown.
+2. **Tiles left is the number that matters.** The game is won by emptying your rack, so tiles left is the larger, brighter number and points played is smaller and muted. The active player (or players) with the fewest tiles has a crown icon labelled "Fewest tiles" in place of an empty status. When everyone still in the game holds the same number, nobody is ahead and nobody gets a crown. (Phones have no points column: AC-UI-9.)
 
 *Motion*
 
@@ -116,34 +116,56 @@ Not built: dragging whole sets to any spot on the felt. The engine stores the ta
 
 ## Phones: landscape only
 
-**Requirement.** On screens narrower than 1024 px the game screen is played in landscape only. The table needs the width, and a phone held sideways fits the table, the rack and the buttons on one screen. Chat gets its own tab so it doesn't take room from the game.
+**Requirement.** On screens narrower than 1024 px the game screen is played in landscape only, and the board (the table and the rack) gets as much of the width as possible. The table needs the width, and a phone held sideways fits the table, the rack and the buttons on one screen. Chat and history open in place of the board, so they don't take room from it.
 
 The breakpoint is the width of the viewport: below 1024 px is "phone", 1024 px and up is "wide". Phone mode is portrait when the viewport is taller than it is wide.
 
+The owner chose this layout from sketches on 2026-12-24. It replaces the tab rail on the left, the 200 px sidebar with history in it, and the buttons beside the rack: together they left the rack 388 px of an 844 px screen, enough for 16 tiles.
+
 ```
-+------+-------------------------------------------+------------+
-| Game | Header (compact)                          | Players    |
-|      +-------------------------------------------+ (compact)  |
-| Chat | Table (scrolls)                           |            |
-|  (2) |                                           | History    |
-|      +----------------------------+--------------+ (scrolls)  |
-|      | Rack (2 rows, scrolls)     | Undo  Reset  |            |
-|      |                            | Draw  Done   |            |
-+------+----------------------------+--------------+------------+
++--------------------------------------------------+---------+
+| Room · Chat (2) · History      Pool · turn · out | Players |
++--------------------------------------------------+ (scroll)|
+| Table (scrolls)                                  |         |
+|                                                  |         |
+|                                                  +---------+
++--------------------------------------------[sort]+ Un | Re |
+| Rack (full width, 2 rows, scrolls)               | Draw    |
+|                                                  | Done    |
++--------------------------------------------------+---------+
 ```
 
-**Acceptance criteria.** Each one has a test: unit tests in `src/ui/model/screen.test.ts`, browser tests in `e2e/landscape.spec.ts`.
+**Acceptance criteria.** Unit tests in `src/ui/model/screen.test.ts`, browser tests in `e2e/landscape.spec.ts`, at 844 × 390 (a common phone held sideways) unless they say otherwise.
 
-1. **Portrait phones are asked to rotate.** Below 1024 px wide, in portrait, the game screen shows only "Turn your phone sideways", with nothing of the game visible or tappable behind it.
-2. **Rotating keeps the game.** Turning to portrait and back keeps the player's arrangement (placed tiles, selection) and the open tab.
-3. **Everything fits in landscape.** At 844 × 390 (a common phone held sideways), the header, the table, the rack and all four action buttons (Undo, Reset turn, Draw & pass, Done) are inside the viewport without scrolling the page. The table and the rack scroll inside themselves when full.
-4. **Chat is a separate tab.** A rail on the left switches between Game and Chat. Chat fills the area beside the rail. The Chat tab shows the number of unread messages from other players, and opening it clears the count.
-5. **The sidebar stays.** Beside the game, a narrow sidebar shows the players (compact rows, current player highlighted) and the history.
-6. **Tiles shrink.** Tiles on phones are at most 32 × 46 px (the smallest size step).
-7. **Wide screens are unchanged.** At 1024 px and up there is no rail and no rotate prompt; chat stays in the sidebar beside History.
-8. **Only the game screen is locked.** The joining screens and the kit page work in portrait, because they're read on a phone held normally.
+- **AC-UI-1** Below 1024 px wide, in portrait, the game screen shows only "Turn your phone sideways", with nothing of the game visible or tappable behind it.
+- **AC-UI-2** Turning to portrait and back keeps the player's arrangement (placed tiles, selection) and the open view (game, chat or history).
+- **AC-UI-3** The header, the table, the rack and all four action buttons (Undo, Reset turn, Draw & pass, Done) are inside the viewport without scrolling the page. The table, the rack and the players list scroll inside themselves when full.
+- **AC-UI-4** The table and the rack are both at least 700 px wide, and the rack shows 28 tiles without scrolling.
+- **AC-UI-5** Draw & pass sits above Done in the right-hand column, both the full width of the column and at least 48 px tall. Undo and Reset turn sit side by side above them.
+- **AC-UI-6** Two icon buttons in the header, Chat and History, open that view in place of the table and the rack. The header and the players stay. Tapping the button again, or "Back to game" (which takes the place of the action buttons), returns to the game.
+- **AC-UI-7** The Chat button shows the number of unread messages from other players; opening the chat clears it.
+- **AC-UI-8** Rows in the History view are at least 36 px tall, to tap with a thumb. Tapping a turn, even the one last looked at, returns to the game with the table as it was after that turn ("Scoreboard and history table", 7).
+- **AC-UI-9** The players column shows, per player, avatar, name (six letters fit; longer names are cut with an ellipsis), and tiles left. The status icon is a badge on the avatar. Points played are not a column; they are in the line that opens when a row is tapped.
+- **AC-UI-10** Tiles are at most 32 × 46 px (the smallest size step).
+- **AC-UI-11** At 1024 px and up there are no Chat and History buttons in the header and no rotate prompt; chat stays in the sidebar beside History, and the buttons stay under the rack.
+- **AC-UI-12** Only the game screen is locked to landscape. The joining screens and the kit page work in portrait, because they're read on a phone held normally.
+
+The layout keeps clear of the notch and the home indicator (`env(safe-area-inset-*)`). That can only be checked on a real phone.
 
 Not in scope yet: locking the orientation through the browser (`screen.orientation.lock` only works in full screen or an installed app, and not on iOS). Revisit with the installable app (`vite-plugin-pwa`, manifest `orientation: landscape`).
+
+## Sorted rack and scroll hints
+
+**Requirement.** The rack is tidy without the player asking, and a player can see when there is more to scroll to. Asked for by the owner on 2026-12-24.
+
+**Rules.** The rack has a sort order: by number (the default when a game opens), by colour, or by hand. While it is by number or by colour, every tile that joins the rack (drawn, taken back from the table, undone) goes to its sorted place. Dragging a rack tile to a different spot among the rack tiles switches to by hand: the rack then stays as the player left it, with new tiles at the end, until they tap the sort button. The sort button names the order a tap gives: by colour while sorted by number, otherwise by number.
+
+**Acceptance criteria.** Unit tests in `src/ui/store.test.ts`, browser tests in `e2e/board.spec.ts`.
+
+- **AC-UI-13** When a game opens, the rack is sorted by number, jokers last.
+- **AC-UI-14** While the rack is sorted, a drawn tile and a tile taken back from the table go to their sorted place. Undo only takes back changes to the table: sorting or rearranging the rack is never an undo step, and Undo keeps the rack's order.
+- **AC-UI-15** Dragging a rack tile next to another rack tile keeps the player's order: later draws go at the end and nothing re-sorts until the sort button is tapped. Dropping a tile back where it was changes nothing.
+- **AC-UI-16** The table, the rack and the phone players list fade out at the top or bottom edge exactly when there is more to scroll to on that side.
 
 ## States that come from the network
 
@@ -193,17 +215,17 @@ For the no-relay option in net.md, players pass two links by hand. The aim is th
 
 The game is a log, so these cost almost nothing:
 
-- A History tab beside Chat (on phones, under the scoreboard): a table with one row per turn. See "Scoreboard and history table".
+- A History tab beside Chat (on phones, a view of its own opened from the header): a table with one row per turn. See "Scoreboard and history table".
 - Tapping a row shows the table at that point. That view is read-only: taps and drops do nothing to the live table until "Back to now".
 - Replay from the result screen.
 
 ## Scoreboard and history table
 
-**Requirement.** The non-chat part of the sidebar reads as a scoreboard: icons and numbers instead of sentences. The players list becomes a score table, and history becomes a table of turns. Asked for by the owner on 2026-12-09; designed at phone landscape first (the 200 px sidebar), like "Less clutter".
+**Requirement.** The non-chat part of the sidebar reads as a scoreboard: icons and numbers instead of sentences. The players list becomes a score table, and history becomes a table of turns. Asked for by the owner on 2026-12-09; designed at phone landscape first (then a 200 px sidebar), like "Less clutter".
 
 **Points.** A move's points are the table's total after the move minus its total before, counting each set as `checkSet` scores it (a joker counts as the tile it stands for). A player's points are the sum over their moves this game. Draws, passes and skips score 0.
 
-**Acceptance criteria.** Unit tests in `src/ui/model/scoreboard.test.ts`, browser tests in `e2e/scoreboard.spec.ts` (at 844 × 390 and 1440 × 900).
+**Acceptance criteria.** Unit tests in `src/ui/model/scoreboard.test.ts`, browser tests in `e2e/scoreboard.spec.ts` (at 844 × 390 and 1440 × 900). On phones the score table is slimmer and has no points column (AC-UI-9).
 
 1. **Score table.** The players section is a table with one row per player: avatar and name, a status icon, tiles left in their rack, and points played this game (see "Design pass 2" for how the two numbers are weighted). The tiles and points column headers are icons, labelled for screen readers.
 2. **Status as an icon.** On turn: timer (gold). Up next: arrow. Hasn't opened: lock. Away: moon. Offline: no-signal. Left: door. Each icon has the words as its label and tooltip ("Thinking", "Last seen 3 h ago"…). An ordinary waiting player has no icon.
@@ -212,7 +234,7 @@ The game is a log, so these cost almost nothing:
 5. **History table.** One row per turn, newest first: turn number, the player's avatar, an action icon, tile change (−3 for 3 tiles played, +1 for a draw), points (+27), and a tick once settled or a warning icon for a conflict. No sentences.
 6. **Action icons.** Played, opened, drew, passed, skipped and left each have their own icon, labelled with the words ("Maya played 4 tiles").
 7. **Tap to look back.** Tapping a history row shows the table after that turn, as before.
-8. **Fits the phone sidebar.** At 844 × 390 neither table wraps a row onto two lines.
+8. **Rows stay on one line.** At 844 × 390 neither table wraps a row onto two lines.
 
 ## Scaling to 10 players
 

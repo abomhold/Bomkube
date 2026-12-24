@@ -81,13 +81,16 @@ export function moveTile(a: Arrangement, id: TileId, place: Place, canEditTable:
 
   const next = { table: table.filter((s) => s.length > 0), rack }
   if (sameLayout(next, a)) return { ...a, selected: null }
-  return { ...a, ...next, selected: null, past: [...a.past, { table: a.table, rack: a.rack }] }
+  // Tidying the rack doesn't change the move, so only table changes can be undone.
+  const past = touchesTable ? [...a.past, { table: a.table, rack: a.rack }] : a.past
+  return { ...a, ...next, selected: null, past }
 }
 
+/** Take back the last change to the table, keeping the player's rack order. */
 export function undo(a: Arrangement): Arrangement {
   const prev = a.past.at(-1)
   if (!prev) return a
-  return { ...a, ...prev, selected: null, past: a.past.slice(0, -1) }
+  return { ...a, table: prev.table, rack: keepOrder(a.rack, prev.rack), selected: null, past: a.past.slice(0, -1) }
 }
 
 /** Put everything back as it was at the start of the turn, keeping the player's rack order. */

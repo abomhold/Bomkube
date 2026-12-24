@@ -15,7 +15,7 @@ test('kit: whole-screen game previews are landscape, not the rotate prompt', asy
 test('chat scrolls to the newest message', async ({ page }) => {
   await page.setViewportSize(LANDSCAPE)
   await page.goto('play.html#game/mockup')
-  await page.getByRole('tablist', { name: 'Game or chat' }).getByRole('tab', { name: /Chat/ }).click()
+  await page.locator('main header').getByRole('button', { name: /^Chat/ }).click()
   const box = page.getByRole('textbox', { name: 'Chat message' })
   for (let i = 1; i <= 12; i++) {
     await box.fill(`message ${i}`)
@@ -30,6 +30,7 @@ test.describe('touch', () => {
   // A finger swipe that starts on a tile must scroll the table (docs/ui.md, "Interaction").
   test('swiping on a tile scrolls a full table', async ({ page }) => {
     await page.goto('play.html#game/ten')
+    const scroller = page.getByTestId('table-scroll')
     const table = page.getByRole('region', { name: 'Table' })
     const tile = table.getByRole('button').nth(10)
     const box = (await tile.boundingBox())!
@@ -42,7 +43,7 @@ test.describe('touch', () => {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await expect.poll(() => table.evaluate((el) => el.scrollTop)).toBeGreaterThan(20)
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(20)
   })
 
   test('press-and-hold on a rack tile drags it to the table', async ({ page }) => {
