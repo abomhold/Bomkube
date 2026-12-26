@@ -43,7 +43,7 @@ Dates are when the decision was made or first written down, as far as the docs a
 | D-21 | Secrecy level 1 (racks hidden in the UI only) for now | Costs nothing and works with any delay. Levels 2 and 3 are documented upgrades. Confirmed by O-2 | `docs/net.md`, "Secrecy" | 2026-11-12 |
 | D-22 | Rooms have no readable name: a 128-bit secret in the URL fragment, shown as a four-character code | Fragments never reach the server; the code is easy to read aloud | `docs/net.md`, "Rooms and identity"; `docs/ui.md`, "Room identity" | 2026-12-09 |
 | D-35 | Play again without links: a room outlives its games, the connections stay open after a result, and the next game is a new `genesis` (with `after`) sent over them. A player who closed the tab still needs the usual rejoin. Spec approved by the owner 2026-12-26 | The owner asked for a rematch that doesn't need links passed again | `docs/net.md`, "Playing again"; `docs/ui.md`, "Playing again" | 2026-12-26 |
-| D-23 | The engine plugs into the log through `GameRules` (`src/net/log/rules.ts`) | The log was built and simulated before the engine; PR #8 swaps the toy game for the real one | `docs/net.md`, "Implementation notes" | 2026-12-10 |
+| D-23 | The engine plugs into the log through `GameRules` (`src/net/log/rules.ts`) | The log was built and simulated before the engine; PR #8 (merged 2026-12-26) swapped the toy game for the real one: `src/net/log/engine-rules.ts` | `docs/net.md`, "Implementation notes" | 2026-12-10 |
 
 ### Stack
 
@@ -81,7 +81,7 @@ These were the open questions O-1 to O-11. They keep their numbers. The settled 
 | O-7 | Stronger bots? | **Yes, a bit stronger**: simple table rearranging, so games against bots feel real | `docs/demo.md`, `src/engine/bot.ts` |
 | O-8 | Keep the local game once online play works? | **Keep practice against bots; drop pass-and-play** at that point | `docs/demo.md` |
 | O-9 | Scoring for "last one standing" | **Keep all zeros**: the winner is recorded and nobody's score changes | `docs/engine.md`, "End of game and scoring" |
-| O-10 | A win made while disconnected can be lost if the others already skipped that player | **In timed games, nothing special:** a disconnected player has simply run over their time, and the skip stands. **It only matters in untimed games.** Note: with no timer, a skip can come only from a vote, which the O-6 guard limits to players who are away; how the result screen shows an unconfirmed win there is still to spec with by-mail play | `docs/net.md`, "Simulator findings" 6 (PR #8) |
+| O-10 | A win made while disconnected can be lost if the others already skipped that player | **In timed games, nothing special:** a disconnected player has simply run over their time, and the skip stands. **It only matters in untimed games.** Note: with no timer, a skip can come only from a vote, which the O-6 guard limits to players who are away; how the result screen shows an unconfirmed win there is still to spec with by-mail play | `docs/net.md`, "Simulator findings" 6 |
 | O-11 | How the designer gets Claude access | **His own free Claude account** | `docs/handoff.md`, "For the UI designer" |
 
 ## Open
