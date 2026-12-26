@@ -43,6 +43,7 @@ Dates are when the decision was made or first written down, as far as the docs a
 | D-21 | Secrecy level 1 (racks hidden in the UI only) for now | Costs nothing and works with any delay. Levels 2 and 3 are documented upgrades. Confirmed by O-2 | `docs/net.md`, "Secrecy" | 2026-11-12 |
 | D-22 | Rooms have no readable name: a 128-bit secret in the URL fragment, shown as a four-character code | Fragments never reach the server; the code is easy to read aloud | `docs/net.md`, "Rooms and identity"; `docs/ui.md`, "Room identity" | 2026-12-09 |
 | D-35 | Play again without links: a room outlives its games, the connections stay open after a result, and the next game is a new `genesis` (with `after`) sent over them. A player who closed the tab still needs the usual rejoin. Spec approved by the owner 2026-12-26 | The owner asked for a rematch that doesn't need links passed again | `docs/net.md`, "Playing again"; `docs/ui.md`, "Playing again" | 2026-12-26 |
+| D-36 | The first online build: rooms with the creator's key in the link, request and welcome links with a membership proof, sync and introductions over data channels, IndexedDB storage, a network `GameSource`. Pure parts in `src/net`, the browser shell in `src/app/online` | Handoff step 4, the next build step | `docs/net.md`, "The first online build" | 2026-12-26 |
 | D-23 | The engine plugs into the log through `GameRules` (`src/net/log/rules.ts`) | The log was built and simulated before the engine; PR #8 (merged 2026-12-26) swapped the toy game for the real one: `src/net/log/engine-rules.ts` | `docs/net.md`, "Implementation notes" | 2026-12-10 |
 
 ### Stack
@@ -94,3 +95,5 @@ Nothing is waiting on the owner right now. Questions the 2026-12-26 answers open
 | O-13 | How long is "away" before drop or rekey is offered? | Per pace mode, like `T` and `G` | `docs/net.md`, "Timers and slow links"; `docs/ui.md` |
 | O-14 | In an untimed game, how does the result show a win that could still be undone? | From O-10 | `docs/ui.md`, result screen |
 | O-15 | Should a room keep a running score across the games played in it? | Comes up with Play again (D-35). Not in the spec yet | `docs/ui.md`, "Playing again" |
+| O-16 | Give up on a direct connection after 20 s, or keep retrying? | Decide after the phone tests (risks 2 and 3) | `docs/net.md`, "The first online build" |
+| O-17 | Offer a watcher who joined after the start a seat in the next game automatically? | Ties in with Play again | `docs/net.md`, "The first online build" |

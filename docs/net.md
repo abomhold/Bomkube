@@ -437,6 +437,103 @@ In Rummikub the table is public. What could be hidden is each rack and the pool 
   - **AC-NET-29** Under loss, long delays, splits, wiped peers and take-backs together, peers holding the same events pick the same history.
 - **Real networks (run by you):** friends on different networks; one on a phone hotspot; one who closes the tab for an hour mid-game.
 
+## The first online build
+
+**Requirement.** Friends on different devices play one game live, over option B, from the room link to the result, with nobody's device in charge. This is handoff step 4. Votes in the UI, presence, by-mail play and Play again come after it (step 5); this build only has to leave room for them. Written and approved by the owner on 2026-12-26.
+
+**Scope.** In: rooms and per-room keys, joining by request and welcome links, a membership check, introductions, syncing the log over data channels, storing it, the lobby and start (seed in `genesis`, owner's choice O-4), and a network `GameSource` behind the existing screens. Out: vote buttons and turn timers in the UI, presence beyond "connected or not", move links, chat, Play again, commit-and-reveal, relays.
+
+### Where the code lives
+
+The rule stays: pure logic in `src/net`, browser APIs outside it.
+
+| Part | Where | Pure? |
+|---|---|---|
+| Wire messages and their schemas | `src/net/wire/` | Yes |
+| Room identity: secret, room code, per-room keys, membership proof | `src/net/room/` | Yes (keys from injected bytes) |
+| Peer set: sync, forwarding, introductions | `src/net/peers/` | Yes (talks to channels through an interface) |
+| The network `GameSource`: log plus engine to `GameSnapshot` | `src/net/game/` | Yes |
+| WebRTC, BroadcastChannel, IndexedDB, Web Locks, localStorage | `src/app/online/` | No: the thin shell |
+
+The parts in `src/net/peers/` run against the simulator's in-memory network in tests, the same way the log does, so sync and introductions are checked under delay, loss and splits before a browser is involved. `src/handshake-test/rtc.ts` and the tab-to-tab delivery in `src/handshake-test/main.ts` move into `src/app/online/` (which also settles `TODO.md`'s item on splitting `main.ts`); the test page keeps working on top of them.
+
+### Rooms and keys
+
+- **Room link:** `play.html#r/<secret>/<creator>`: the room secret (16 random bytes) and the creator's public key for this room (32 bytes), both base64url in the fragment, which the web server never sees. The room code is the first four characters of a base32 alphabet without 0, O, 1, I or L, taken from `SHA-256("room-code|" + secret)` (ui.md, "Room identity").
+- **Master secret:** 32 random bytes in `localStorage`, made once per browser. A room's key pair is the secp256k1 key from `HKDF-SHA256(master, salt = secret, info = "bomkube room key")`. Same browser and room, same key, same seat. Clearing storage loses the seat until a rekey (step 5).
+- **One writer:** a tab takes the Web Lock `bomkube-room-<code>` before signing anything. A second tab of the same browser in the same room shows "This room is open in another tab" and signs nothing.
+
+### Joining
+
+The flow is net.md's "The handshake" (joiner starts) on the codes `src/net/codec.ts` already makes:
+
+1. A joiner opens the room link. Their tab makes a **join request** link: the room link plus `/q/<code>`. They post it in the chat.
+2. A member taps it. The new tab hands the code to the member's room tab (BroadcastChannel, then Paste as the fallback, as the test page does), which makes a **welcome** link (`/w/<code>`) and shows it to post back.
+3. The joiner taps the welcome link and the data channel opens.
+4. The first message each way is `hello` with a **membership proof**: `HMAC-SHA256(key = secret, "bomkube hello|" + sessionId + "|" + own public key)`. A peer whose proof is wrong is closed at once and nothing it sent is kept. So a stray request link or a guessed code can't get anyone into a room they don't have the link to.
+
+### Wire messages
+
+JSON over one reliable, ordered data channel per pair, checked with zod on arrival. A message that fails the check, or is over 64 KB, is dropped and counted; three in a row close the connection. Nothing from a peer is trusted until the log has checked it (`src/net/log`).
+
+| Message | Content | When |
+|---|---|---|
+| `hello` | `v`, own public key, proof, the tip it holds, and the public keys it is connected to | First message, both ways |
+| `have` | IDs of every event it holds (a game is a few hundred; 64 hex characters each) | After `hello`, and after reconnecting |
+| `events` | Up to 32 signed events | Answering `have` with what the other side lacks, in batches; and forwarding a new event |
+| `intro` | `to`, `from`, a request or welcome code | Introductions, below |
+
+`presence` (step 5) and `chat` (later) are left out of this build. `hello`'s version is 1; a peer with another version is told so and closed, and the screen says "This friend has a different version of the game".
+
+### Sync and forwarding
+
+- **On connecting**, each side sends `have`, and answers the other's `have` with every event it holds that the other lacks, oldest first, in `events` batches. Events go through `History.add`, which already holds events whose parent hasn't arrived.
+- **A new event** (a peer's own move, or one received for the first time) is sent to every connected peer except the one it came from. One already held is not forwarded again, so a message never loops.
+- **Writing first:** a peer stores its own move in IndexedDB before sending it, and after a reload sends the stored move again instead of making a new one (net.md, "Which history wins").
+- **Storage:** every valid or waiting event is stored per room in IndexedDB. Opening the room link again loads them through `History.add`, then syncs with whoever is online.
+
+### Introductions
+
+- When A has connected to B, A's `hello` lists A's peers. For every peer C of A that B isn't connected to, the one of B and C with the **lower public key** makes a request code and sends it to the other in an `intro` through A; the other answers with a welcome code the same way. A forwards an `intro` only to a peer it is connected to, and only when `from` is the peer that sent it.
+- So a newcomer needs one manual exchange with any member, and everyone else connects through introductions: 9 manual exchanges for 10 players.
+- A pair whose direct connection doesn't open within 20 s gives up on it and keeps getting each other's events through whoever both are connected to.
+
+### Lobby and start
+
+- The lobby (ui.md, `#lobby`) lists every key that has joined, with the name from its `join {name}` event: a signed event made when you first open the room, kept and synced in a room log beside the game history (a game's history starts at its genesis, so it can't hold them). The creator is the key in the room link; only their lobby can change the settings and press Start, and a `genesis` signed by any other key is rejected.
+- Start posts `genesis {v, config, seats, seed, names}` with the seat keys in join order and 32 random bytes of seed from the creator (O-4). Everyone's screen moves to the game when its tab holds a valid genesis that seats it; a key without a seat watches.
+- Joining after the start: the newcomer syncs the log and watches; seats are fixed until the next game.
+
+### The network GameSource
+
+`src/net/game/` implements `GameSource` (`src/ui/contract.ts`) from a `History` and the engine: the snapshot is the engine's `playerView` of the winning chain's tip for the viewer's seat, plus each seat's name, tile count and whether it is connected. `play` and `draw` are allowed only on your turn, are checked by the engine first (a refused move changes nothing and sends nothing), then signed, stored, added to the history and forwarded. A move is shown as settled once a majority of seats have built on it (net.md, "Simulator findings" 1). `vote`, `dismiss` and `chat` do nothing in this build.
+
+### Acceptance criteria
+
+All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run on the simulator's network; browser tests in `e2e/` with two or three tabs on one machine (a smoke test only: it proves nothing about NAT, see `AGENTS.md`).
+
+- **AC-NET-37** (planned) The same room secret always gives the same four-character room code, which uses only the allowed characters; the same master secret and room secret always give the same key pair, and two rooms give different keys.
+- **AC-NET-38** (planned) A `hello` whose membership proof doesn't match the room secret closes the connection, and no message from that peer reaches the history.
+- **AC-NET-39** (planned) A wire message that fails its schema or is over 64 KB is dropped without effect; three in a row close the connection.
+- **AC-NET-40** (planned) After two peers holding different parts of a log connect, both hold the same events, sent in batches of at most 32.
+- **AC-NET-41** (planned) A new event reaches every peer connected to its author directly or through others, and no peer sends the same event to the same peer twice.
+- **AC-NET-42** (planned) Under the simulator's delay, loss, duplication and splits, peers that end up connected end up with the same events and the same winning chain.
+- **AC-NET-43** (planned) When a newcomer connects to one member of a room, it ends up connected directly to every member it can reach, with the lower key of each pair making the request, and with one manual exchange in total.
+- **AC-NET-44** (planned) An `intro` is forwarded only to a connected peer it is addressed to, and only when it came from the peer it names as `from`.
+- **AC-NET-45** (planned) A peer's own move is stored before it is sent, and after a reload the stored move is sent again rather than a new one being made.
+- **AC-NET-46** (planned) A `genesis` from the room's lobby seats the keys in join order with the creator's seed; every peer that holds it shows the same first snapshot for each seat.
+- **AC-NET-49** (planned) A `genesis` signed by any key but the creator's in the room link is rejected; `join` events sync between peers like game events.
+- **AC-NET-47** (planned) The network `GameSource` refuses a play or draw out of turn or that the engine rejects, without signing or sending anything; an accepted one is signed, stored and sent once.
+- **AC-NET-48** (planned) A peer with a different `hello` version is closed with a message saying so.
+- **AC-UI-49** (planned) In a browser: two tabs join one room by request and welcome links, the creator starts, and each tab plays a turn that the other tab then shows, with neither tab passing another link.
+- **AC-UI-50** (planned) In a browser: a third tab joins with one request and welcome exchange and ends up connected to both other tabs.
+- **AC-UI-51** (planned) In a browser: a second tab of the same browser in the same room says the room is open in another tab and can't play.
+
+### Open questions
+
+- **O-16:** is the 20 s give-up on a direct connection right, or should a pair keep retrying? (owner decides after the phone tests, risks 2 and 3)
+- **O-17:** should a watcher who joined after the start be offered a seat in the next game automatically? (owner decides; ties in with Play again)
+
 ## Build order
 
 1. Transport spike: the relay test (risk 1) for option A, or the handshake tests (risks 2 and 3) for option B.

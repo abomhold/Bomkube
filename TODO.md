@@ -24,6 +24,8 @@ The owner settled O-1 to O-11 (`DECISIONS.md`). The docs still list them as open
 
 ## Next: play between devices (handoff step 4)
 
+Spec: `docs/net.md`, "The first online build" (AC-NET-37 to 49, AC-UI-49 to 51, planned), approved 2026-12-26. Build it in this order, each with its tests: wire messages and room identity, then the peer set on the simulator's network, then the browser shell, then the network `GameSource` and the lobby.
+
 The UI already runs from a `GameSource` (`src/ui/contract.ts`); today only `src/local` and `src/ui/mock` supply one. Each item below needs a spec in `docs/net.md` with criterion IDs first (`docs/workflow.md`).
 
 - [ ] **Transport, option B.** Turn the handshake test page's code (`src/handshake-test/rtc.ts`, `src/net/codec.ts`) into a reusable connection layer: request link, reply link, Paste fallback, data channel. Browser code stays outside `src/net`.
