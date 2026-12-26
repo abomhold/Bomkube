@@ -20,7 +20,7 @@ Versions are the current major releases on npm as of 2026-11-12. Everything is M
 | Language | TypeScript 7, strict mode | Shared types between engine, log and UI |
 | Build and dev server | Vite 8 | Static output, fast, no config to speak of |
 | Package manager | pnpm | Fast, strict about undeclared dependencies |
-| Lint and format | Biome 2 | One tool instead of ESLint plus Prettier |
+| Lint and format | Biome 2 | One tool instead of ESLint plus Prettier. It also checks the import boundaries and promise handling |
 | Hosting | GitHub Pages, deployed by a GitHub Action | Free, static, a preview URL for every change |
 
 ### Engine (`src/engine`)

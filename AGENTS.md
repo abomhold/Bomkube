@@ -78,7 +78,7 @@ The workflow (spec, then tests, then code) is in `docs/workflow.md`. Screen beha
 - **The engine imports nothing from net or ui.** Changing rules or the state format changes `stateHash`: bump `ENGINE_VERSION` in `src/engine/hash.ts` and update the fixed vectors.
 - **UI components take plain props.** Logic goes in `src/ui/model` (pure, tested); components only render. New component or state? Add it to the kit page too.
 - **Every pure module has a `*.test.ts` beside it.** Tests must be fast and deterministic: no network, no real clocks or randomness (inject them).
-- **Strict TypeScript.** No `any` in `src/engine` or `src/net`. Validate anything that comes from another peer or a link before using it.
+- **Strict TypeScript.** No `any` in `src/engine` or `src/net`. Validate anything that comes from another peer or a link before using it. `tsconfig.json` adds `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` to `strict`, and Biome rejects floating or misused promises (`void` marks fire-and-forget on purpose).
 - **Small modules,** one job each. Prefer a new file over growing one past ~300 lines.
 - **Follow the docs.** If code needs to differ from `docs/`, change the doc in the same commit and say why in the message.
 - **Dependencies:** check the current version on npm before adding one, pin exact versions, and prefer browser built-ins (WebCrypto, CompressionStream, BroadcastChannel).
@@ -93,6 +93,8 @@ Spec first, then tests, then code, in one PR: see `docs/workflow.md` for the sta
 - **No `pnpm` on PATH?** Use `corepack pnpm …` (the version is pinned in `package.json`), or `corepack enable` once (it may need sudo when Node lives in `/usr/bin`). The Stop hook falls back to corepack by itself.
 - **The Stop hook runs `pnpm verify`** when anything under `src/`, `tools/`, `docs/` or the root config files changed. Edits to root Markdown (`AGENTS.md`, `TODO.md`, `DECISIONS.md`, `README.md`) don't trigger it.
 - **Lint enforces the boundaries** (`overrides` in `biome.json`): `src/engine` can't import net, ui, local, app or React; `src/net` can't import ui, local, app, the handshake page or React; and `any` is an error in both. It is allowed elsewhere.
+- **`exactOptionalPropertyTypes`:** a prop that's passed straight through (`disabled={disabled}`) must be declared `disabled?: boolean | undefined`. For a library's own types, pass a value (`disabled ?? false`).
+- **CI's Node version comes from `.node-version`.** Dependabot opens weekly update PRs (`.github/dependabot.yml`).
 - **In `e2e/`, wait 100 ms after a drop before clicking.** dnd-kit ignores clicks for 50 ms after a drop (gate log, `docs/workflow.md`).
 - **`pnpm trace` skips `docs/spec-template.md`** (AC-WF-6): its `AC-XYZ` examples aren't criteria. Don't copy them.
 
