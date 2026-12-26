@@ -94,3 +94,5 @@ Nothing is waiting on the owner right now. Questions the 2026-12-26 answers open
 | O-13 | How long is "away" before drop or rekey is offered? | Per pace mode, like `T` and `G` | `docs/net.md`, "Timers and slow links"; `docs/ui.md` |
 | O-14 | In an untimed game, how does the result show a win that could still be undone? | From O-10 | `docs/ui.md`, result screen |
 | O-15 | Should a room keep a running score across the games played in it? | Comes up with Play again (D-35). Not in the spec yet | `docs/ui.md`, "Playing again" |
+| O-16 | Give up on a direct connection after 20 s, or keep retrying? | Decide after the phone tests (risks 2 and 3) | `docs/net.md`, "The first online build" |
+| O-17 | Offer a watcher who joined after the start a seat in the next game automatically? | Ties in with Play again | `docs/net.md`, "The first online build" |
