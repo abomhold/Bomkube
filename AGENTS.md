@@ -90,11 +90,11 @@ Spec first, then tests, then code, in one PR: see `docs/workflow.md` for the sta
 
 ## Gotchas
 
-- **No `pnpm` on PATH?** Use `corepack pnpm …` (the version is pinned in `package.json`). The Stop hook calls plain `pnpm`, so run `corepack enable` once (it may need sudo when Node lives in `/usr/bin`) or the hook fails.
+- **No `pnpm` on PATH?** Use `corepack pnpm …` (the version is pinned in `package.json`), or `corepack enable` once (it may need sudo when Node lives in `/usr/bin`). The Stop hook falls back to corepack by itself.
 - **The Stop hook runs `pnpm verify`** when anything under `src/`, `tools/`, `docs/` or the root config files changed. Edits to root Markdown (`AGENTS.md`, `TODO.md`, `DECISIONS.md`, `README.md`) don't trigger it.
-- **Not enforced by lint yet:** the import boundaries (engine imports nothing from net or ui) and "no `any`" in `src/engine` and `src/net`. `noExplicitAny` is off in `biome.json`. Keep to them by hand (see `TODO.md`).
+- **Lint enforces the boundaries** (`overrides` in `biome.json`): `src/engine` can't import net, ui, local, app or React; `src/net` can't import ui, local, app, the handshake page or React; and `any` is an error in both. It is allowed elsewhere.
 - **In `e2e/`, wait 100 ms after a drop before clicking.** dnd-kit ignores clicks for 50 ms after a drop (gate log, `docs/workflow.md`).
-- **`pnpm trace` counts the two `AC-XYZ` examples in `docs/spec-template.md`** as planned criteria. Harmless; don't copy them.
+- **`pnpm trace` skips `docs/spec-template.md`** (AC-WF-6): its `AC-XYZ` examples aren't criteria. Don't copy them.
 
 ## Testing the handshake page on real devices
 

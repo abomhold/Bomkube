@@ -34,5 +34,74 @@
     "parser": {
       "tailwindDirectives": true
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/engine/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "error"
+          },
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/net",
+                      "**/net/**",
+                      "**/ui",
+                      "**/ui/**",
+                      "**/local",
+                      "**/local/**",
+                      "**/app/**",
+                      "react",
+                      "react-dom",
+                      "react/**"
+                    ],
+                    "message": "The engine imports nothing from net, ui, local or app (AGENTS.md, Rules)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/net/**"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "error"
+          },
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/ui",
+                      "**/ui/**",
+                      "**/local",
+                      "**/local/**",
+                      "**/app/**",
+                      "**/handshake-test/**",
+                      "react",
+                      "react-dom",
+                      "react/**"
+                    ],
+                    "message": "src/net is pure: it imports the engine only, never the UI or browser code (docs/stack.md, Repository layout)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

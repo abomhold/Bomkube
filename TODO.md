@@ -56,17 +56,17 @@ These can't be tested in CI; see the README.
 
 - [ ] `README.md` still says the repo holds only step 1 (the handshake page); the engine, log, simulator, UI and local game are built.
 - [ ] `docs/handoff.md` still says "No game code has been written yet", and its table describes `README.md` as "This file".
-- [ ] `docs/stack.md`, "Repository layout", says the boundaries are "enforced by a lint rule". There is none yet (see Tooling).
+- [x] `docs/stack.md`, "Repository layout", says the boundaries are "enforced by a lint rule": true now.
 - [ ] `docs/stack.md` lists `@dnd-kit/sortable`, `idb` and `qrcode`/`qr-scanner`, none of which is installed. Fine as plans, but mark them "not added yet" as shadcn/ui is.
 
 ## Tooling and code health
 
-- [ ] **Enforce the import boundaries** with Biome `noRestrictedImports` overrides: `src/engine` imports nothing from `src/net` or `src/ui`; `src/net` imports nothing from `src/ui`. Today both hold by hand.
-- [ ] **Turn `noExplicitAny` back on** for `src/engine` and `src/net` (an override in `biome.json`). There's no `any` there now, so it should pass as is.
-- [ ] **Pin `@types/node`** (it's `^26.6.11`; `AGENTS.md` asks for exact versions).
+- [x] **Enforce the import boundaries** with Biome `noRestrictedImports` overrides.
+- [x] **Turn `noExplicitAny` back on** for `src/engine` and `src/net`.
+- [x] **Pin `@types/node`** at 26.6.11.
 - [ ] **Split the modules past ~300 lines:** `src/handshake-test/main.ts` (490), `src/net/codec.ts` (475), `src/net/log/history.ts` (336).
-- [ ] **`pnpm trace` should skip `docs/spec-template.md`**, so its `AC-XYZ` examples aren't counted as planned criteria.
-- [ ] Optionally make the Stop hook fall back to `corepack pnpm` when `pnpm` isn't on PATH.
+- [x] **`pnpm trace` skips `docs/spec-template.md`** (AC-WF-6).
+- [x] The Stop hook falls back to `corepack pnpm` when `pnpm` isn't on PATH.
 
 ## Game and UI, later
 

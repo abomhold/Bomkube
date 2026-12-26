@@ -43,6 +43,7 @@ A spec states what must be true as numbered criteria, so tests can point at them
 - **AC-WF-3** Every criterion not marked `(planned)` is mentioned by at least one test.
 - **AC-WF-4** A criterion marked `(planned)` that a test already mentions is reported, so the marker gets removed. It is a warning, not a failure.
 - **AC-WF-5** Any failure exits non-zero and names the file and line of each problem.
+- **AC-WF-6** `docs/spec-template.md` is a template: the example IDs in it are not criteria, so they are neither counted nor checked.
 
 Text without an ID is still the spec: background, parts not built yet, or a rule no test names. Add IDs when you build or change it.
 
