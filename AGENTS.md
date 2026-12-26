@@ -4,8 +4,10 @@ Instructions for AI coding agents (and humans) working in this repo. Keep this f
 
 ## What this is
 
-A browser-only, Rummikub-style tile game for 2–10 players, with no server. Everything is TypeScript. The design lives in `docs/` and is the source of truth for behaviour:
+A browser-only, Rummikub-style tile game for 2–10 players, with no server. Everything is TypeScript. Two root files track the project, and the design lives in `docs/`, which is the source of truth for behaviour:
 
+- `TODO.md`: what's open, in order, with the next step first. Tick or remove an item in the commit that finishes it.
+- `DECISIONS.md`: the decisions made so far, why, and where each is specified; plus the ones still open for the owner. Add a row when the owner decides something.
 - `docs/handoff.md`: status, decisions, open questions, build order. **Read first.**
 - `docs/engine.md`: rules, tile sets, deterministic state, scoring.
 - `docs/net.md`: signed move log, fork choice, votes, transports (option B, no relay, is the working assumption).
@@ -60,10 +62,12 @@ src/ui/                 the game UI (React + Tailwind)
   screens/              GameScreen (maps store → props), ResultScreen, join/ (joining screens), lobby/ (Home, Lobby), local/ (setup, hand-over)
   theme.css             design tokens; the one file to restyle colours and tile shape
 src/kit/                the kit page: every component in every state, fake data
-src/app/                play.html entry and hash routes; LocalPlay.tsx joins src/local to storage, timers and randomness
+src/app/                play.html entry and hash routes; LocalPlay.tsx joins src/local to storage, timers and randomness; Demo*.tsx serve the mock routes
 e2e/                    Playwright tests for acceptance criteria that need a browser
-docs/                   design docs and mockup
-.github/workflows/      CI: `pnpm check`, then deploy dist/ to GitHub Pages from main
+tools/trace/            `pnpm trace`: acceptance-criteria IDs in docs/ vs tests
+docs/                   design docs, spec-template.md, mockup
+.claude/                agents, the /feature skill, and the format and verify hooks
+.github/workflows/      CI: `pnpm check`, then deploy dist/ to GitHub Pages from main; a spec-link check on PRs
 ```
 
 The workflow (spec, then tests, then code) is in `docs/workflow.md`. Screen behaviour that needs a browser gets a Playwright test in `e2e/`.
@@ -83,6 +87,14 @@ The workflow (spec, then tests, then code) is in `docs/workflow.md`. Screen beha
 ## Workflow
 
 Spec first, then tests, then code, in one PR: see `docs/workflow.md` for the stages, acceptance criteria IDs (`AC-ENG-7`), gates and gate log. `pnpm trace` checks that criteria and tests agree. In Claude Code, `/feature <change>` runs the stages with the agents in `.claude/agents/` (spec-writer, test-writer, implementer, spec-reviewer); hooks in `.claude/settings.json` format edits and run `pnpm verify` (`pnpm check` without the build) before a turn ends.
+
+## Gotchas
+
+- **No `pnpm` on PATH?** Use `corepack pnpm …` (the version is pinned in `package.json`). The Stop hook calls plain `pnpm`, so run `corepack enable` once (it may need sudo when Node lives in `/usr/bin`) or the hook fails.
+- **The Stop hook runs `pnpm verify`** when anything under `src/`, `tools/`, `docs/` or the root config files changed. Edits to root Markdown (`AGENTS.md`, `TODO.md`, `DECISIONS.md`, `README.md`) don't trigger it.
+- **Not enforced by lint yet:** the import boundaries (engine imports nothing from net or ui) and "no `any`" in `src/engine` and `src/net`. `noExplicitAny` is off in `biome.json`. Keep to them by hand (see `TODO.md`).
+- **In `e2e/`, wait 100 ms after a drop before clicking.** dnd-kit ignores clicks for 50 ms after a drop (gate log, `docs/workflow.md`).
+- **`pnpm trace` counts the two `AC-XYZ` examples in `docs/spec-template.md`** as planned criteria. Harmless; don't copy them.
 
 ## Testing the handshake page on real devices
 
