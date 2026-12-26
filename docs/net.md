@@ -512,9 +512,9 @@ JSON over one reliable, ordered data channel per pair, checked with zod on arriv
 
 All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run on the simulator's network; browser tests in `e2e/` with two or three tabs on one machine (a smoke test only: it proves nothing about NAT, see `AGENTS.md`).
 
-- **AC-NET-37** (planned) The same room secret always gives the same four-character room code, which uses only the allowed characters; the same master secret and room secret always give the same key pair, and two rooms give different keys.
+- **AC-NET-37** The same room secret always gives the same four-character room code, which uses only the allowed characters; the same master secret and room secret always give the same key pair, and two rooms give different keys.
 - **AC-NET-38** (planned) A `hello` whose membership proof doesn't match the room secret closes the connection, and no message from that peer reaches the history.
-- **AC-NET-39** (planned) A wire message that fails its schema or is over 64 KB is dropped without effect; three in a row close the connection.
+- **AC-NET-39** A wire message that fails its schema or is over 64 KB is dropped without effect; three in a row close the connection.
 - **AC-NET-40** (planned) After two peers holding different parts of a log connect, both hold the same events, sent in batches of at most 32 events and 60 KB.
 - **AC-NET-41** (planned) A new event reaches every peer connected to its author directly or through others, and no peer sends the same event to the same peer twice.
 - **AC-NET-42** (planned) Under the simulator's delay, loss, duplication and splits, peers that end up connected end up with the same events and the same winning chain.

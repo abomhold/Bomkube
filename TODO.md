@@ -26,15 +26,11 @@ The owner settled O-1 to O-11 (`DECISIONS.md`). The docs still list them as open
 
 Spec: `docs/net.md`, "The first online build" (AC-NET-37 to 49, AC-UI-49 to 51, planned), approved 2026-12-26. Build it in this order, each with its tests: wire messages and room identity, then the peer set on the simulator's network, then the browser shell, then the network `GameSource` and the lobby.
 
-The UI already runs from a `GameSource` (`src/ui/contract.ts`); today only `src/local` and `src/ui/mock` supply one. Each item below needs a spec in `docs/net.md` with criterion IDs first (`docs/workflow.md`).
+- [x] Room identity and wire messages: `src/net/room`, `src/net/wire` (AC-NET-37, AC-NET-39).
+- [ ] The peer set on the simulator's network: hello and the membership proof, sync in batches, forwarding, introductions (AC-NET-38, 40 to 44, 48).
+- [ ] The browser shell in `src/app/online` (WebRTC, tab delivery, IndexedDB, Web Locks, master secret), taking over the handshake page's connection code.
+- [ ] The network `GameSource`, the lobby and start (AC-NET-45 to 47, 49; AC-UI-49 to 51), replacing the mocks behind `#home`, `#lobby`, `#join/*` and `#game/*`. The UI already runs from a `GameSource` (`src/ui/contract.ts`).
 
-- [ ] **Transport, option B.** Turn the handshake test page's code (`src/handshake-test/rtc.ts`, `src/net/codec.ts`) into a reusable connection layer: request link, reply link, Paste fallback, data channel. Browser code stays outside `src/net`.
-- [ ] **Sync over a data channel.** Exchange log events between peers, hold events for missing parents (already in `history.ts`), and re-send what the other side lacks.
-- [ ] **Rooms and identity** (`net.md`, "Rooms and identity"): room secret in the fragment, a master secret per browser and a key pair per room, the four-character room code, Web Locks for one writer per identity.
-- [ ] **Starting a game** (`net.md`, "Starting a game"): `join`, `genesis`, seats, with the seed in `genesis` (O-4: commit-and-reveal comes later).
-- [ ] **Storage:** keep the log in IndexedDB (`idb`), write a move before sending it, and re-send it after a reload instead of making a new one.
-- [ ] **A network `GameSource`** that joins the log, the transport and the store, replacing the mocks behind `#home`, `#lobby`, `#join/*` and `#game/*`.
-- [ ] **Live play** end to end, with a Playwright test of several tabs playing one game.
 - [ ] **Play again without links** (`docs/net.md` and `docs/ui.md`, "Playing again"; AC-NET-31 to 36, AC-UI-45 to 48, planned). Spec approved 2026-12-26. Build it with the room and start-up code: keep connections open after a result, `again` taps, `genesis` with `after`, the lower-ID rule, and the result screen's "Play again" and "Start with N".
 
 ## After that (net.md build order 5 and 6)

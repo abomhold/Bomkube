@@ -6,8 +6,8 @@ import {
   MAX_WIRE_BYTES,
   parseWire,
   WIRE_VERSION,
-  type WireMessage,
   WireGuard,
+  type WireMessage,
 } from './wire'
 
 const hex = (c: string) => c.repeat(64)
@@ -93,6 +93,10 @@ describe('wire guard', () => {
 
   it('closes at once on another version', () => {
     const g = new WireGuard()
-    expect(g.receive(JSON.stringify({ ...hello, v: 3 }))).toEqual({ action: 'close', reason: 'other-version', version: 3 })
+    expect(g.receive(JSON.stringify({ ...hello, v: 3 }))).toEqual({
+      action: 'close',
+      reason: 'other-version',
+      version: 3,
+    })
   })
 })
