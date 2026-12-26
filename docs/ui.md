@@ -23,7 +23,7 @@ One desktop screen (1440 × 900), 4 players mid-game. It's private until shared 
    - settings: deck (auto from player count, or 6-colour), opening points, pace (live, slow links, by mail);
    - Start, which runs the seed exchange and shows who it's waiting on.
 3. **Game:** below.
-4. **Result:** scores, rematch (same room, new game), and a link to replay the game.
+4. **Result:** scores, Play again (same room, new game, no links: see "Playing again"), and a link to replay the game.
 
 ## Local game
 
@@ -218,6 +218,27 @@ The game is a log, so these cost almost nothing:
 - A History tab beside Chat (on phones, a view of its own opened from the header): a table with one row per turn. See "Scoreboard and history table".
 - Tapping a row shows the table at that point. That view is read-only: taps and drops do nothing to the live table until "Back to now".
 - Replay from the result screen.
+
+## Playing again
+
+**Requirement.** After an online game, the same group can play the next one from the result screen without passing any links. Asked for by the owner on 2026-12-26. The rules are in net.md, "Playing again". This is a rematch; watching the finished game back (Replay) is separate.
+
+**Rules.**
+
+- The result screen's Rematch button is labelled "Play again". Tapping it marks you as in; the button then reads "You're in" and can't be tapped again.
+- Under the button, one line says who is in and who it is waiting for: "Maya and Sam are in · waiting for Ana". A player who isn't connected is shown as such: "Ana isn't connected".
+- When everyone from the last game is in, the next game starts by itself and the game screen replaces the result.
+- Once you are in and at least one other player is, a second button, "Start with 3", starts without the rest. Players left out see "The next game started without you" and can watch it.
+- A player who closed the tab and comes back with the room link sees the result of the last game, or the next game if it has started, after the usual rejoin.
+- "Back to lobby" keeps the room and its connections, for changing the rules or seats.
+- A local game keeps its own Rematch (`demo.md`), which never needed links.
+
+**Acceptance criteria.** Planned, with the online result screen. Browser tests in `e2e/`, with several tabs in one game.
+
+- **AC-UI-45** (planned) The result screen of an online game shows "Play again", and after a tap "You're in", with a line naming who is in, who it is waiting for and who isn't connected.
+- **AC-UI-46** (planned) When every player from the last game has tapped Play again, every tab shows the new game's game screen, and no tab showed a link, a code or a joining screen on the way.
+- **AC-UI-47** (planned) "Start with N" appears only once you and at least one other player are in, N counting the players who are in; a player left out sees that the next game started without them.
+- **AC-UI-48** (planned) "Back to lobby" opens the lobby of the same room with everyone still connected.
 
 ## Scoreboard and history table
 
