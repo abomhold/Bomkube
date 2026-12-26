@@ -439,7 +439,7 @@ In Rummikub the table is public. What could be hidden is each rack and the pool 
 
 ## The first online build
 
-**Requirement.** Friends on different devices play one game live, over option B, from the room link to the result, with nobody's device in charge. This is handoff step 4. Votes in the UI, presence, by-mail play and Play again come after it (step 5); this build only has to leave room for them. Written 2026-12-26; needs the owner's approval before tests or code.
+**Requirement.** Friends on different devices play one game live, over option B, from the room link to the result, with nobody's device in charge. This is handoff step 4. Votes in the UI, presence, by-mail play and Play again come after it (step 5); this build only has to leave room for them. Written and approved by the owner on 2026-12-26.
 
 **Scope.** In: rooms and per-room keys, joining by request and welcome links, a membership check, introductions, syncing the log over data channels, storing it, the lobby and start (seed in `genesis`, owner's choice O-4), and a network `GameSource` behind the existing screens. Out: vote buttons and turn timers in the UI, presence beyond "connected or not", move links, chat, Play again, commit-and-reveal, relays.
 
