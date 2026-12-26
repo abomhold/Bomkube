@@ -6,6 +6,8 @@ import { Clock, Rng } from '../sim/clock'
 import type { Channel, Dialer, LinkHandle, PeerSet } from './peer-set'
 
 export interface WireLog {
+  /** Which connection carried it: a reconnection between the same two peers gets a new number. */
+  wire: number
   from: string
   to: string
   raw: string
@@ -109,14 +111,14 @@ export class TestNet {
         hb?.closed()
       },
     }
-    this.wires.push(wire)
+    const index = this.wires.push(wire) - 1
     // A data channel is reliable and ordered: random delays, but each direction stays first in, first out.
     const channel = (from: string, to: string, peer: () => LinkHandle | undefined): Channel => {
       let last = 0
       return {
         send: (raw) => {
           if (!wire.open) return
-          this.sent.push({ from, to, raw })
+          this.sent.push({ wire: index, from, to, raw })
           last = Math.max(last, this.clock.now + this.rng.int(this.minDelay, this.maxDelay))
           this.clock.at(last, () => {
             if (wire.open) peer()?.receive(raw)
@@ -125,7 +127,15 @@ export class TestNet {
         close: () => this.clock.after(this.minDelay, () => wire.close()),
       }
     }
-    ha = sa.connect(channel(a, b, () => hb), session, introduced ? b : undefined)
-    hb = sb.connect(channel(b, a, () => ha), session, introduced ? a : undefined)
+    ha = sa.connect(
+      channel(a, b, () => hb),
+      session,
+      introduced ? b : undefined,
+    )
+    hb = sb.connect(
+      channel(b, a, () => ha),
+      session,
+      introduced ? a : undefined,
+    )
   }
 }

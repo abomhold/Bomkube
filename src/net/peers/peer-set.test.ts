@@ -20,9 +20,9 @@ interface Peer {
   closes: { peer: string | null; reason: CloseReason; version?: number }[]
 }
 
-function setup(n: number, net: TestNet, t: Table = table(4)): Peer[] {
-  return Array.from({ length: n }, (_, i) => {
-    const key = keyOf(i)
+function setup(n: number, net: TestNet, t: Table = table(4), first = 0): Peer[] {
+  return Array.from({ length: n }, (_, j) => {
+    const key = keyOf(first + j)
     const h = t.history()
     const closes: Peer['closes'] = []
     const set = new PeerSet({
@@ -50,11 +50,25 @@ function grow(t: Table, h: GameHistory, n: number): SignedEvent[] {
   return out
 }
 
-const ids = (h: GameHistory) => h
-  .allEvents()
-  .map((e) => e.id)
-  .sort()
+const ids = (h: GameHistory) =>
+  h
+    .allEvents()
+    .map((e) => e.id)
+    .sort()
 const messages = (net: TestNet) => net.sent.map((s) => ({ ...s, msg: JSON.parse(s.raw) as WireMessage }))
+
+/** Fails if any connection carried the same event in the same direction twice. */
+function expectNoRepeats(net: TestNet, label = ''): void {
+  const seen = new Set<string>()
+  for (const m of messages(net)) {
+    if (m.msg.t !== 'events') continue
+    for (const raw of m.msg.events) {
+      const id = `${m.wire}:${m.from}>${m.to}>${(raw as { id: string }).id}`
+      expect(seen.has(id), `${label} ${id}`).toBe(false)
+      seen.add(id)
+    }
+  }
+}
 
 describe('sync', () => {
   it('AC-NET-40: two peers with different parts of a log end up with the same events, in batches of at most 32 events and 60 KB', () => {
@@ -81,12 +95,13 @@ describe('sync', () => {
     }
   })
 
-  it('AC-NET-41: a new event reaches every peer through others, and nobody sends the same event to the same peer twice', () => {
+  it('AC-NET-41: a new event reaches every peer through others, and no connection carries the same event twice', () => {
     const t = table(4)
     // A line A-B-C-D: direct connections between the others never open.
     const keys = [0, 1, 2, 3].map(keyOf)
     const blocked = new Set<string>()
-    for (const x of keys) for (const y of keys) if (Math.abs(keys.indexOf(x) - keys.indexOf(y)) > 1) blocked.add(`${x}|${y}`)
+    for (const x of keys)
+      for (const y of keys) if (Math.abs(keys.indexOf(x) - keys.indexOf(y)) > 1) blocked.add(`${x}|${y}`)
     const net = new TestNet(2, 5, 50, 100, blocked)
     const [a, b, c, d] = setup(4, net, t) as [Peer, Peer, Peer, Peer]
     net.link(a.key, b.key)
@@ -94,23 +109,16 @@ describe('sync', () => {
     net.link(c.key, d.key)
     net.run(30_000)
 
-    const [e] = grow(t, a.h, 1) as [SignedEvent]
+    const e = moveOn(t, a.h.tip(), playOrDraw(a.h.tip().state))
     a.set.publish(e)
+    expect(a.h.hasEvent(e.id)).toBe(true)
     net.run(5_000)
     for (const p of [b, c, d]) expect(p.h.hasEvent(e.id)).toBe(true)
 
-    const seen = new Set<string>()
-    for (const m of messages(net)) {
-      if (m.msg.t !== 'events') continue
-      for (const raw of m.msg.events) {
-        const id = `${m.from}>${m.to}>${(raw as { id: string }).id}`
-        expect(seen.has(id), id).toBe(false)
-        seen.add(id)
-      }
-    }
+    expectNoRepeats(net)
   })
 
-  it('AC-NET-42: under delays, cuts and reconnects, peers that end up connected hold the same events and the same chain', () => {
+  it('AC-NET-41, AC-NET-42: under delays, cuts and reconnects, peers that end up connected hold the same events and the same chain, and no connection carries an event twice', () => {
     for (let run = 0; run < runs; run++) {
       const t = table(4)
       const net = new TestNet(100 + run, 5, 400)
@@ -149,6 +157,7 @@ describe('sync', () => {
         expect(ids(p.h), `run ${run}`).toEqual(want)
         expect(p.h.tip().id, `run ${run}`).toBe(peers[0]!.h.tip().id)
       }
+      expectNoRepeats(net, `run ${run}`)
     }
   })
 })
@@ -162,7 +171,8 @@ describe('introductions', () => {
     net.link(c.key, a.key)
     net.link(d.key, b.key)
     net.run(30_000)
-    for (const x of [a, b, c, d]) for (const y of [a, b, c, d]) if (x !== y) expect(net.connected(x.key, y.key)).toBe(true)
+    for (const x of [a, b, c, d])
+      for (const y of [a, b, c, d]) if (x !== y) expect(net.connected(x.key, y.key)).toBe(true)
 
     const before = net.manual
     net.link(e.key, c.key)
@@ -178,22 +188,38 @@ describe('introductions', () => {
 
   it('a pair that cannot connect directly gives up after 20 s, keeps getting events through others, and does not retry', () => {
     const t = table(4)
-    const [k0, k1, k2] = [0, 1, 2].map(keyOf) as [string, string, string]
+    const [k0, , k2] = [0, 1, 2].map(keyOf) as [string, string, string]
     const net = new TestNet(4, 5, 50, 100, new Set([`${k0}|${k2}`]))
     const [a, b, c] = setup(3, net, t) as [Peer, Peer, Peer]
     net.link(a.key, b.key)
     net.link(b.key, c.key)
     net.run(60_000)
     expect(net.connected(a.key, c.key)).toBe(false)
-    const [e] = grow(t, a.h, 1) as [SignedEvent]
+    const e = moveOn(t, a.h.tip(), playOrDraw(a.h.tip().state))
     a.set.publish(e)
+    expect(a.h.hasEvent(e.id)).toBe(true)
     net.run(5_000)
     expect(c.h.hasEvent(e.id)).toBe(true)
     const tries = messages(net).filter(
-      (m) => m.msg.t === 'intro' && m.msg.step === 'request' && [m.msg.from, m.msg.to].sort().join() === [k0, k2].sort().join(),
+      (m) =>
+        m.msg.t === 'intro' &&
+        m.msg.step === 'request' &&
+        [m.msg.from, m.msg.to].sort().join() === [k0, k2].sort().join(),
     )
     // Sent once by the lower key, forwarded once by B.
     expect(tries.length).toBe(2)
+
+    // A later change makes everyone send hello again; the pair that gave up is not tried again.
+    const [d] = setup(1, net, t, 3) as [Peer]
+    net.link(d.key, b.key)
+    net.run(60_000)
+    const again = messages(net).filter(
+      (m) =>
+        m.msg.t === 'intro' &&
+        m.msg.step === 'request' &&
+        [m.msg.from, m.msg.to].sort().join() === [k0, k2].sort().join(),
+    )
+    expect(again.length).toBe(2)
   })
 })
 
@@ -312,6 +338,21 @@ describe('forwarding introductions', () => {
     const good: WireMessage = { t: 'intro', to: keyOf(2), from: keyOf(1), step: 'request', code: 'abc' }
     lx.receive(encodeWire(good))
     expect(introsTo(y)).toEqual([good])
+  })
+
+  it('does not send a peer an event that the peer listed in its have', () => {
+    const { set, h, t } = lonePeer()
+    const e = moveOn(t, h.tip(), playOrDraw(h.tip().state))
+    const x = handPeer()
+    const lx = set.connect(x.channel, 1)
+    lx.receive(helloFrom(keyOf(1), 1))
+    lx.receive(encodeWire({ t: 'have', ids: [t.genesis.id, e.id], more: false }))
+    const y = handPeer()
+    const ly = set.connect(y.channel, 2)
+    ly.receive(helloFrom(keyOf(2), 2))
+    ly.receive(encodeWire({ t: 'events', events: [e] }))
+    expect(h.hasEvent(e.id)).toBe(true)
+    expect(x.sent.filter((m) => m.t === 'events')).toEqual([])
   })
 
   it('re-sends its hello with the new list of peers when its connections change', () => {
