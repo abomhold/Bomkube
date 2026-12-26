@@ -459,8 +459,8 @@ The parts in `src/net/peers/` run against the simulator's in-memory network in t
 
 ### Rooms and keys
 
-- **Room link:** `play.html#r/<secret>/<creator>`: the room secret (16 random bytes) and the creator's public key for this room (32 bytes), both base64url in the fragment, which the web server never sees. The room code is the first four characters of a base32 alphabet without 0, O, 1, I or L, taken from `SHA-256("room-code|" + secret)` (ui.md, "Room identity").
-- **Master secret:** 32 random bytes in `localStorage`, made once per browser. A room's key pair is the secp256k1 key from `HKDF-SHA256(master, salt = secret, info = "bomkube room key")`. Same browser and room, same key, same seat. Clearing storage loses the seat until a rekey (step 5).
+- **Room link:** `play.html#r/<secret>/<creator>`: the room secret (16 random bytes) and the creator's public key for this room (32 bytes), both base64url in the fragment, which the web server never sees. The room code is four characters from the 31-character alphabet `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (no 0, O, 1, I or L): character k is byte k of `SHA-256("room-code|" + secret)` modulo 31 (ui.md, "Room identity").
+- **Master secret:** 32 random bytes in `localStorage`, made once per browser. A room's key pair is the secp256k1 key from `HKDF-SHA256(master, salt = secret, info = "bomkube room key")`, 32 bytes; in the rare case those bytes aren't a valid secret key, the info gets `|1`, `|2` and so on until they are. Same browser and room, same key, same seat. Clearing storage loses the seat until a rekey (step 5).
 - **One writer:** a tab takes the Web Lock `bomkube-room-<code>` before signing anything. A second tab of the same browser in the same room shows "This room is open in another tab" and signs nothing.
 
 ### Joining
@@ -479,8 +479,8 @@ JSON over one reliable, ordered data channel per pair, checked with zod on arriv
 | Message | Content | When |
 |---|---|---|
 | `hello` | `v`, own public key, proof, the tip it holds, and the public keys it is connected to | First message, both ways |
-| `have` | IDs of every event it holds (a game is a few hundred; 64 hex characters each) | After `hello`, and after reconnecting |
-| `events` | Up to 32 signed events | Answering `have` with what the other side lacks, in batches; and forwarding a new event |
+| `have` | IDs of the events it holds, at most 900 per message, and `more` while further `have` messages follow (a game is a few hundred events) | After `hello`, and after reconnecting |
+| `events` | Signed events: at most 32, and no more than fit in 60 KB of JSON | Answering `have` with what the other side lacks, in batches; and forwarding a new event |
 | `intro` | `to`, `from`, a request or welcome code | Introductions, below |
 
 `presence` (step 5) and `chat` (later) are left out of this build. `hello`'s version is 1; a peer with another version is told so and closed, and the screen says "This friend has a different version of the game".
@@ -515,7 +515,7 @@ All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run 
 - **AC-NET-37** (planned) The same room secret always gives the same four-character room code, which uses only the allowed characters; the same master secret and room secret always give the same key pair, and two rooms give different keys.
 - **AC-NET-38** (planned) A `hello` whose membership proof doesn't match the room secret closes the connection, and no message from that peer reaches the history.
 - **AC-NET-39** (planned) A wire message that fails its schema or is over 64 KB is dropped without effect; three in a row close the connection.
-- **AC-NET-40** (planned) After two peers holding different parts of a log connect, both hold the same events, sent in batches of at most 32.
+- **AC-NET-40** (planned) After two peers holding different parts of a log connect, both hold the same events, sent in batches of at most 32 events and 60 KB.
 - **AC-NET-41** (planned) A new event reaches every peer connected to its author directly or through others, and no peer sends the same event to the same peer twice.
 - **AC-NET-42** (planned) Under the simulator's delay, loss, duplication and splits, peers that end up connected end up with the same events and the same winning chain.
 - **AC-NET-43** (planned) When a newcomer connects to one member of a room, it ends up connected directly to every member it can reach, with the lower key of each pair making the request, and with one manual exchange in total.
