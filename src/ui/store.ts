@@ -50,8 +50,8 @@ export interface GameState {
 }
 
 export interface StoreOptions {
-  draft?: TileId[][]
-  selected?: TileId
+  draft?: TileId[][] | undefined
+  selected?: TileId | undefined
 }
 
 export function createGameStore(source: GameSource, rules: Rules, opts: StoreOptions = {}): StoreApi<GameState> {

@@ -4,3 +4,5 @@ target/
 web/src/wasm/
 test-results/
 playwright-report/
+# Claude Code worktrees: each holds a full checkout, biome.json included, which Biome would read as a nested root.
+.claude/worktrees/

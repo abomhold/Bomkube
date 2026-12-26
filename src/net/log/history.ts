@@ -36,7 +36,7 @@ interface Tally {
   readonly prev: string
   readonly kind: VoteKind
   readonly seat: Seat
-  readonly key?: string
+  readonly key?: string | undefined
   /** Counted voters (seat → vote event ID). The target's own vote isn't counted. */
   readonly voters: Map<Seat, string>
 }

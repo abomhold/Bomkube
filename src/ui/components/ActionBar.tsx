@@ -9,15 +9,15 @@ export interface ActionBarProps {
   canDraw: boolean
   canDone: boolean
   /** Why Done is off, shown beside it. Only after the player has moved a tile. */
-  hint?: string | null
+  hint?: string | null | undefined
   /** "Done" normally; "Send your move" when nobody is online to receive it (move links). */
-  doneLabel?: string
+  doneLabel?: string | undefined
   /** Phones: a narrow column, Draw & pass above Done (AC-UI-5). */
-  stacked?: boolean
-  onUndo?: () => void
-  onReset?: () => void
-  onDraw?: () => void
-  onDone?: () => void
+  stacked?: boolean | undefined
+  onUndo?: (() => void) | undefined
+  onReset?: (() => void) | undefined
+  onDraw?: (() => void) | undefined
+  onDone?: (() => void) | undefined
 }
 
 /** How long "Tap again to draw" stays up before the button goes back. */
@@ -77,8 +77,8 @@ export function ActionBar(p: ActionBarProps) {
 function IconButton(p: {
   label: string
   disabled: boolean
-  className?: string
-  onClick?: () => void
+  className?: string | undefined
+  onClick?: (() => void) | undefined
   children: React.ReactNode
 }) {
   return (

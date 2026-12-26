@@ -4,12 +4,12 @@ import { ColourMarker } from './ColourMarker'
 
 export interface TileProps extends HTMLAttributes<HTMLButtonElement> {
   face: TileFace
-  selected?: boolean
+  selected?: boolean | undefined
   /** Faded, e.g. while being dragged or while a move is sending. */
-  faded?: boolean
+  faded?: boolean | undefined
   /** Just arrived on the table: plays the landing animation once. */
-  entering?: boolean
-  ref?: Ref<HTMLButtonElement>
+  entering?: boolean | undefined
+  ref?: Ref<HTMLButtonElement> | undefined
 }
 
 /** One tile. Size comes from the --tile-w / --tile-h / --tile-font CSS variables on a parent. */

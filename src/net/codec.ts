@@ -69,9 +69,9 @@ function parseIpv4(s: string): Uint8Array | undefined {
   const parts = s.split('.')
   if (parts.length !== 4) return
   const out = new Uint8Array(4)
-  for (let i = 0; i < 4; i++) {
-    if (!/^(0|[1-9]\d{0,2})$/.test(parts[i])) return
-    const n = Number(parts[i])
+  for (const [i, part] of parts.entries()) {
+    if (!/^(0|[1-9]\d{0,2})$/.test(part)) return
+    const n = Number(part)
     if (n > 255) return
     out[i] = n
   }
@@ -99,7 +99,7 @@ function parseIpv6(s: string): Uint8Array | undefined {
 
 /** RFC 5952 text form: lowercase, no leading zeros, longest run of 2+ zero groups as `::`. */
 function formatIpv6(b: Uint8Array): string {
-  const g = Array.from({ length: 8 }, (_, i) => (b[i * 2] << 8) | b[i * 2 + 1])
+  const g = Array.from({ length: 8 }, (_, i) => ((b[i * 2] ?? 0) << 8) | (b[i * 2 + 1] ?? 0))
   let best = -1
   let bestLen = 0
   for (let i = 0; i < 8; ) {
@@ -165,14 +165,14 @@ const sameAddr = (a: Addr, b: Addr) => a.fam === b.fam && formatAddr(a) === form
 
 /** `<foundation> <component> <proto> <priority> <addr> <port> typ <type> ...` */
 function parseCandidate(value: string): Candidate | undefined {
-  const f = value.split(/\s+/)
+  const [, component, proto = '', , addr = '', portText = '', typKeyword, typName] = value.split(/\s+/)
   // Only component 1 over UDP is useful for a data channel.
-  if (f.length < 8 || f[1] !== '1' || f[2].toLowerCase() !== 'udp' || f[6] !== 'typ') return
-  if (!/^\d+$/.test(f[5])) return
-  const port = Number(f[5])
-  const typ = CAND_TYPES.indexOf(f[7] as (typeof CAND_TYPES)[number])
+  if (typName === undefined || component !== '1' || proto.toLowerCase() !== 'udp' || typKeyword !== 'typ') return
+  if (!/^\d+$/.test(portText)) return
+  const port = Number(portText)
+  const typ = CAND_TYPES.indexOf(typName as (typeof CAND_TYPES)[number])
   if (port > 65535 || typ < 0) return
-  return { typ, addr: parseAddr(f[4]), port }
+  return { typ, addr: parseAddr(addr), port }
 }
 
 const utf8 = new TextEncoder()
@@ -266,7 +266,7 @@ export function buildSdp(c: Compact, sessionId: number): string {
     'c=IN IP4 0.0.0.0',
   ]
   c.candidates.forEach((cand, i) => {
-    const typePref = [126, 100, 110, 0][cand.typ]
+    const typePref = [126, 100, 110, 0][cand.typ]!
     // Unsigned 32-bit: type preference, then local preference by order, then component 1.
     const priority = typePref * 2 ** 24 + (65535 - Math.min(i, 65535)) * 2 ** 8 + 255
     const typ = CAND_TYPES[cand.typ]
@@ -304,7 +304,7 @@ class Writer {
     this.buf.push((n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff)
   }
   bytes(b: ArrayLike<number>) {
-    for (let i = 0; i < b.length; i++) this.buf.push(b[i])
+    for (let i = 0; i < b.length; i++) this.buf.push(b[i]!)
   }
   str8(s: string) {
     const b = utf8.encode(s).slice(0, 255)
@@ -326,15 +326,18 @@ class Reader {
     return s
   }
   u8() {
-    return this.take(1)[0]
+    return this.view(1).getUint8(0)
   }
   u16() {
-    const b = this.take(2)
-    return (b[0] << 8) | b[1]
+    return this.view(2).getUint16(0)
   }
   u32() {
-    const b = this.take(4)
-    return ((b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3]) >>> 0
+    return this.view(4).getUint32(0)
+  }
+  /** The next `n` bytes, big-endian, as a DataView. */
+  private view(n: number) {
+    const b = this.take(n)
+    return new DataView(b.buffer, b.byteOffset, n)
   }
   str8() {
     try {
@@ -374,7 +377,7 @@ function readCompact(r: Reader): Compact {
   const candidates: Candidate[] = []
   for (let i = 0; i < n; i++) {
     const tag = r.u8()
-    const fam = FAMS[(tag >> 2) & 0b11]
+    const fam = FAMS[(tag >> 2) & 0b11]!
     const addr: Addr = fam === 'other' ? { fam, text: r.str8() } : { fam, bytes: r.take(fam === 'v4' ? 4 : 16).slice() }
     candidates.push({ typ: tag & 0b11, addr, port: r.u16() })
   }

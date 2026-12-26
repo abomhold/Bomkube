@@ -89,7 +89,7 @@ function wireChannel(dc: RTCDataChannel, s: Session, onOpen: () => void) {
       log(`Other device: ${m.device}`)
     } else if (m.t === 'ping') dc.send(JSON.stringify({ t: 'pong', ts: m.ts }))
     else if (m.t === 'pong') pongs.get(m.ts)?.()
-    else if (m.t === 'result' && s.role === 'replier') finishReplier(s, m.result)
+    else if (m.t === 'result' && s.role === 'replier') void finishReplier(s, m.result)
   }
 }
 
@@ -99,7 +99,9 @@ async function pingMedian(dc: RTCDataChannel): Promise<number | undefined> {
   const times: number[] = []
   for (let i = 0; i < 5; i++) {
     const ts = performance.now()
-    const p = new Promise<boolean>((r) => pongs.set(ts, () => r(true)))
+    const p = new Promise<boolean>((r) => {
+      pongs.set(ts, () => r(true))
+    })
     dc.send(JSON.stringify({ t: 'ping', ts }))
     const got = await Promise.race([p, sleep(3000).then(() => false)])
     pongs.delete(ts)
@@ -136,7 +138,7 @@ async function startRequest() {
   await pc.setLocalDescription(await pc.createOffer())
   const gatherMs = await gathered(pc, 5000)
   const sdp = pc.localDescription!.sdp
-  const sessionId = crypto.getRandomValues(new Uint32Array(1))[0]
+  const sessionId = crypto.getRandomValues(new Uint32Array(1))[0]!
   const { code, mode } = await makeCode('request', sessionId, sdp)
   const s: Session = {
     role: 'requester',
@@ -155,7 +157,7 @@ async function startRequest() {
   log(
     `Request ${sessionId.toString(16)} ready in ${fmtDur(gatherMs)}; ${code.length} chars (${mode}); candidates: ${s.candidates}`,
   )
-  wireChannel(dc, s, () => onRequesterOpen(s, dc))
+  wireChannel(dc, s, () => void onRequesterOpen(s, dc))
 
   const link = linkFor(code)
   view.innerHTML = `
@@ -196,14 +198,19 @@ async function applyReply(s: Session, sdp: string) {
     await s.pc.setRemoteDescription({ type: 'answer', sdp })
   } catch (e) {
     log(`setRemoteDescription failed: ${(e as Error).message}`)
-    return finishRequester(s, 'failed', appliedAt)
+    finishRequester(s, 'failed', appliedAt)
+    return
   }
   const timeout = settings().timeoutMs
-  const failed = new Promise<'failed'>((resolve) =>
-    s.pc.addEventListener('connectionstatechange', () => s.pc.connectionState === 'failed' && resolve('failed')),
-  )
+  const failed = new Promise<'failed'>((resolve) => {
+    s.pc.addEventListener('connectionstatechange', () => {
+      if (s.pc.connectionState === 'failed') resolve('failed')
+    })
+  })
   const outcome = await Promise.race([
-    new Promise<'open'>((r) => (s.resolveOpen = () => r('open'))),
+    new Promise<'open'>((r) => {
+      s.resolveOpen = () => r('open')
+    }),
     failed,
     sleep(timeout).then(() => 'timed out' as const),
   ])
@@ -287,7 +294,7 @@ async function startReply(d: { sessionId: number; created: number; sdp: string }
   log(`Reply ready in ${fmtDur(gatherMs)}; ${code.length} chars (${mode}); candidates: ${s.candidates}`)
 
   pc.addEventListener('connectionstatechange', () => {
-    if (pc.connectionState === 'failed' && !s.done) finishReplier(s, undefined, 'failed')
+    if (pc.connectionState === 'failed' && !s.done) void finishReplier(s, undefined, 'failed')
   })
   // Give up eventually so the result is recorded.
   setTimeout(() => !s.done && session === s && finishReplier(s, undefined, 'timed out'), 15 * 60 * 1000)
@@ -450,7 +457,7 @@ function readHash() {
   const m = /[#&]c=([A-Za-z0-9_-]+)/.exec(location.hash)
   if (!m) return
   history.replaceState(null, '', location.pathname + location.search)
-  void handleCode(m[1], 'url')
+  void handleCode(m[1]!, 'url')
 }
 
 // ---------------------------------------------------------------------------
@@ -473,7 +480,7 @@ async function main() {
   }
   $('copyHistory').onclick = (e) => {
     const all: Result[] = JSON.parse(localStorage.getItem('rumikube:results') ?? '[]')
-    copy(all.map(summarize).join('\n\n')).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
+    void copy(all.map(summarize).join('\n\n')).then(() => flash(e.target as HTMLButtonElement, 'Copied'))
   }
   $('clearHistory').onclick = () => {
     localStorage.removeItem('rumikube:results')
