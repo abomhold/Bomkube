@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { signGenesis, signMove, signVote } from './author'
 import { engineRules } from './engine-rules'
@@ -366,7 +366,7 @@ describe('History: untrusted senders and bad genesis', () => {
 })
 
 describe('History: convergence', () => {
-  it('AC-NET-24: picks the same chain whatever order the same events arrive in', () => {
+  it('AC-NET-24: picks the same chain whatever order the same events arrive in', async () => {
     // A messy tree: forks, take-backs and votes, then every permutation sample must agree.
     const t = table(5)
     const h = t.history()
@@ -386,7 +386,7 @@ describe('History: convergence', () => {
     add(moveOn(t, v1))
     const expected = h.tip().id
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.shuffledSubarray(evs, { minLength: evs.length, maxLength: evs.length }), (order) => {
         const b = t.history()
         for (const e of order) b.add(e)

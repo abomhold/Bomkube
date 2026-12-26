@@ -1,7 +1,7 @@
 // The safety properties from net.md, checked over random schedules.
 // Run more cases with e.g. `SIM_RUNS=500 pnpm test src/net/sim`.
 
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import {
   convergence,
@@ -29,8 +29,8 @@ const opts = { numRuns: runs, seed: Number(process.env.SIM_SEED ?? 20261209) }
 describe('simulator properties', () => {
   it(
     'AC-NET-25: timely players on reliable links: everyone converges and nobody is skipped',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(timelyScenario, (s) => {
           const r = runSim(s)
           expect([...convergence(r), ...noVotesPassed(r)]).toEqual([])
@@ -43,8 +43,8 @@ describe('simulator properties', () => {
 
   it(
     'AC-NET-26: a take-back never wins once the next player has moved',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(takeBackScenario, (s) => {
           const r = runSim(s)
           expect([...convergence(r), ...takeBacksLose(r)]).toEqual([])
@@ -61,8 +61,8 @@ describe('simulator properties', () => {
 
   it(
     "AC-NET-27: a split with a majority side never undoes that side's real moves, and play resumes as one game",
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(majoritySplitScenario, (s) => {
           const r = runSim(s)
           expect([...convergence(r), ...majorityMovesKept(s, r), ...progressAfterHeal(s, r)]).toEqual([])
@@ -75,9 +75,9 @@ describe('simulator properties', () => {
 
   it(
     'AC-NET-27: the same holds when games end during the split',
-    () => {
+    async () => {
       let endedInSplit = 0
-      fc.assert(
+      await fc.assert(
         fc.property(shortGameSplitScenario, (s) => {
           const r = runSim(s)
           const overAt = (label: string) =>
@@ -94,8 +94,8 @@ describe('simulator properties', () => {
 
   it(
     'AC-NET-28: a split with no majority anywhere passes no votes, and play resumes as one game',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(noMajoritySplitScenario, (s) => {
           const r = runSim(s)
           expect([...convergence(r), ...noVotesWhileSplit(s, r), ...progressAfterHeal(s, r)]).toEqual([])
@@ -108,8 +108,8 @@ describe('simulator properties', () => {
 
   it(
     'AC-NET-29: anything goes (loss, long delays, splits, wiped peers, take-backs): peers holding the same events agree',
-    () => {
-      fc.assert(
+    async () => {
+      await fc.assert(
         fc.property(chaosScenario, (s) => {
           expect(convergence(runSim(s))).toEqual([])
         }),

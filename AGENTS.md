@@ -96,6 +96,7 @@ Spec first, then tests, then code, in one PR: see `docs/workflow.md` for the sta
 - **Lint enforces the boundaries** (`overrides` in `biome.json`): `src/engine` can't import net, ui, local, app or React; `src/net` can't import ui, local, app, the handshake page or React; and `any` is an error in both. It is allowed elsewhere.
 - **`exactOptionalPropertyTypes`:** a prop that's passed straight through (`disabled={disabled}`) must be declared `disabled?: boolean | undefined`. For a library's own types, pass a value (`disabled ?? false`).
 - **CI's Node version comes from `.node-version`.** Dependabot opens weekly update PRs (`.github/dependabot.yml`).
+- **`fc.assert` is async since fast-check 5:** `await` it inside an `async` test, or a failing property won't fail its test. Biome's `noFloatingPromises` flags a missing `await`.
 - **In `e2e/`, wait 100 ms after a drop before clicking.** dnd-kit ignores clicks for 50 ms after a drop (gate log, `docs/workflow.md`).
 - **`pnpm trace` skips `docs/spec-template.md`** (AC-WF-6): its `AC-XYZ` examples aren't criteria. Don't copy them.
 

@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { canonicalSet, isValidSet, readGroup, readRun } from './sets'
 import { B, C4, J0, J1, K, O, R, t } from './testing'
@@ -88,8 +88,8 @@ describe('properties', () => {
       fc.record({ r: fc.constant(r), jokers: fc.array(fc.boolean(), { minLength: r.len, maxLength: r.len }) }),
     )
 
-  it('AC-ENG-9: any run with up to two jokers in place is valid and keeps its order', () => {
-    fc.assert(
+  it('AC-ENG-9: any run with up to two jokers in place is valid and keeps its order', async () => {
+    await fc.assert(
       fc.property(runArb, ({ r, jokers }) => {
         let used = 0
         const tiles = Array.from({ length: r.len }, (_, i) => {
@@ -104,8 +104,8 @@ describe('properties', () => {
     )
   })
 
-  it('AC-ENG-8, AC-ENG-11: any group of distinct colours is valid in any order, and canonical form ignores input order', () => {
-    fc.assert(
+  it('AC-ENG-8, AC-ENG-11: any group of distinct colours is valid in any order, and canonical form ignores input order', async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 13 }),
         fc.shuffledSubarray([R, B, O, K], { minLength: 3, maxLength: 4 }),
