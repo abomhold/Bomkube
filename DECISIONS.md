@@ -68,7 +68,7 @@ Dates are when the decision was made or first written down, as far as the docs a
 
 ### Settled by the owner, 2026-12-26
 
-These were the open questions O-1 to O-11. They keep their numbers. The docs they point to haven't been updated yet (see `TODO.md`, "Carry the 2026-12-26 decisions into the specs"); until then this table is the record. Where a row says "Note", that part is Claude's reading of the answer, not the owner's words.
+These were the open questions O-1 to O-11. They keep their numbers. The settled parts are now written into the docs they point to; what still needs a spec is in "Open" below. Where a row says "Note", that part is Claude's reading of the answer, not the owner's words.
 
 | # | Question | Decision | Where it goes |
 |---|---|---|---|

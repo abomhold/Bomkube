@@ -84,5 +84,7 @@ Opened at `play.html` (no fragment) or `play.html#play`.
 
 ## Open questions
 
-- Should the bots be stronger? Today they never rearrange the table. (owner decides)
-- Whether the local game stays once network play works, as practice mode. (owner decides)
+None. Settled by the owner on 2026-12-26 (`DECISIONS.md`, O-7 and O-8), to spec when they are built:
+
+- **Bots get a bit stronger:** simple table rearranging, so a game against bots feels real. Today they never rearrange.
+- **Once network play works,** the local game stays as practice against bots, and pass-and-play goes.
