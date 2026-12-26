@@ -26,6 +26,12 @@ describe('trace', () => {
     expect(r.criteria).toEqual([])
   })
 
+  it('AC-WF-6: the spec template defines no criteria', () => {
+    const r = trace([doc(`- **${ac('XYZ', 1)}** (planned) Given …`, 'docs/spec-template.md')], [])
+    expect(r.criteria).toEqual([])
+    expect(r.errors).toEqual([])
+  })
+
   it('AC-WF-1: reports an ID defined twice, with both places', () => {
     const r = trace([doc(`- **${ac('UI', 1)}** a`), doc(`\n- **${ac('UI', 1)}** b`, 'docs/y.md')], [test(ac('UI', 1))])
     expect(r.errors).toEqual([

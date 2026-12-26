@@ -8,6 +8,8 @@ export type Report = { criteria: Criterion[]; errors: Problem[]; warnings: Probl
 
 const DEFINITION = /^\s*[-*]\s+\*\*(AC-[A-Z]+-\d+)\*\*(\s*\(planned\))?/
 const MENTION = /\bAC-[A-Z]+-\d+\b/g
+/** Its example IDs show the format; they aren't criteria (AC-WF-6). */
+const TEMPLATE = /(^|\/)spec-template\.md$/
 
 export function trace(docs: SourceFile[], tests: SourceFile[]): Report {
   const byId = new Map<string, Criterion>()
@@ -15,6 +17,7 @@ export function trace(docs: SourceFile[], tests: SourceFile[]): Report {
   const warnings: Problem[] = []
 
   for (const file of docs) {
+    if (TEMPLATE.test(file.path)) continue
     file.text.split('\n').forEach((text, i) => {
       const m = DEFINITION.exec(text)
       if (!m) return
