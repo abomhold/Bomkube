@@ -172,7 +172,7 @@ A set has 3 or more tiles, with at least one that isn't a joker.
 - **Stalemate:** the pool is empty and every active player has passed in a row (`passes == active players`). The lowest rack total wins; a tie goes to the seat earliest in `order` (the rulebook doesn't say).
   - Each loser scores minus (their total minus the winner's total).
   - The winner scores plus the sum.
-- **Last one standing:** everyone else dropped. The winner is recorded and every seat scores 0 (not in the rulebook; an open question).
+- **Last one standing:** everyone else dropped. The winner is recorded and every seat scores 0. The rulebook doesn't cover it; the owner chose this on 2026-12-26.
 - Seats that dropped score 0 in every case, and only active seats compete in a stalemate.
 
 ## Rule options

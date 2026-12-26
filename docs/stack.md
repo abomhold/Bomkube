@@ -37,7 +37,7 @@ Versions are the current major releases on npm as of 2026-11-12. Everything is M
 | Events, signatures, relay connections | `nostr-tools` 2 | Event IDs, BIP-340 signing and verification, and a relay pool, all ready-made |
 | Encryption of event content | WebCrypto AES-256-GCM | Built into the browser |
 | Key derivation (room key, per-room identity) | HKDF from `@noble/hashes` | Already a dependency |
-| Local storage of the log | `idb` 8 (IndexedDB) | Durable, async, holds thousands of events. localStorage is too small and blocks the page |
+| Local storage of the log | `idb` 8 (IndexedDB) | Durable, async, holds thousands of events. localStorage is too small and blocks the page. Not added yet: comes with online play |
 | Checking incoming messages | `zod` 4 | Everything from a relay is untrusted input and needs a schema check before the engine sees it |
 | One tab writing per identity | Web Locks API | Built into the browser |
 
@@ -48,7 +48,7 @@ The table above is for the relay option in net.md. The no-relay option changes t
 | Signed messages | `nostr-tools` signing functions only, no relay pool | Same message format, so a relay can be added later without changing the log |
 | Direct connections | The browser's WebRTC API, no library | The handshake is custom (packed into links), which libraries don't cover |
 | Address lookup | Public STUN servers (two, from different providers) | The only outside service |
-| QR codes | `qrcode` to draw, `qr-scanner` to read | In-person joining |
+| QR codes | `qrcode` to draw, `qr-scanner` to read | In-person joining. Not added yet |
 | Sending links | Web Share API, with copy as fallback | One tap back to the same chat |
 | Passing a reply to the waiting tab | BroadcastChannel | Built into the browser |
 
@@ -61,7 +61,7 @@ Encryption of message content isn't needed without a relay: direct connections a
 | Framework | React 19 | The best-supported target for Claude-generated UI and for drag-and-drop libraries |
 | Styling | Tailwind CSS 4, with the ui.md colours as CSS variables | Designs made in a Claude chat translate almost line for line |
 | Dialogs, menus, tabs, toasts | shadcn/ui (Radix underneath) | Accessible building blocks, copied into the repo so they can be restyled freely. Not added yet: the first UI pass needed only buttons and tabs, written by hand in `src/ui/components`. Add shadcn when the first dialog or menu is needed |
-| Drag and drop | `@dnd-kit/core` 6 and `@dnd-kit/sortable` | Mouse, touch and keyboard. Stable, though unchanged since late 2024 |
+| Drag and drop | `@dnd-kit/core` 6 and `@dnd-kit/sortable` | Mouse, touch and keyboard. Stable, though unchanged since late 2024. Only `@dnd-kit/core` is added so far |
 | App state | Zustand 5 | One small store: the state derived from the log, plus the player's uncommitted arrangement |
 | Icons | `lucide-react` | Matches shadcn/ui |
 | Fonts | `@fontsource-variable` packages (Manrope, Rubik) | Bundled with the site, so no third-party font requests |

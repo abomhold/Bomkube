@@ -1,6 +1,6 @@
 # Tile rummy: handoff
 
-A browser-based, multiplayer, Rummikub-style tile game for 2–10 friends, with no server to run. This folder holds the design so far. No game code has been written yet.
+A browser-based, multiplayer, Rummikub-style tile game for 2–10 friends, with no server to run. This folder holds the design. The code is in `src/`; what's built is under "Next steps", and what's left is in `TODO.md`.
 
 Owner: Austin Bomhold. Design conversations: 2026-10-31 to 2026-11-12. Handoff compiled 2026-12-09.
 
@@ -8,14 +8,13 @@ Owner: Austin Bomhold. Design conversations: 2026-10-31 to 2026-11-12. Handoff c
 
 | Path | What it is |
 |---|---|
-| `README.md` | This file: status, decisions, open questions, next steps |
+| `docs/handoff.md` | This file: status, decisions, open questions, next steps |
 | `docs/engine.md` | Rules, tile-set scaling for 2–10 players, deterministic state model, move validation, scoring, tests |
 | `docs/net.md` | Networking: requirements, the signed move log, votes and fork choice, timers, secrecy levels, both transport options, risks, build order |
 | `docs/ui.md` | Screens, layout, network-driven UI states, the no-relay joining flow, visual tokens, assets and licences |
 | `docs/stack.md` | Chosen frameworks and libraries, what was ruled out, repo layout, how a non-coding designer fits in |
-| `mockup/game-table.png` | Picture of the game screen mockup |
-| `mockup/game-table.html` | The same mockup as a standalone page (opens in any browser; loads Google Fonts) |
-| `mockup/project/` | Source of the mockup as a Claude design artifact (`Main.dc.html`, `canvas.json`) |
+| `docs/mockup/game-table.png` | Picture of the game screen mockup |
+| `docs/mockup/game-table.html` | The same mockup as a standalone page (opens in any browser; loads Google Fonts) |
 
 The live mockup is at https://claude.ai/artifact/EgGtRPvYJKvgwhbMD8m6bP. It's private until shared from its Share menu.
 
@@ -37,17 +36,19 @@ The live mockup is at https://claude.ai/artifact/EgGtRPvYJKvgwhbMD8m6bP. It's pr
 | Game state | A signed, append-only move log. Every browser replays and validates it with the same deterministic engine. No host |
 | Consistency | Longest valid chain wins; a move is settled once the next player builds on it. Majority vote (of all active seats) only for skip, drop and lost-key rebind |
 | Secrecy | Level 1 (racks hidden in the UI only) for now. Levels 2 (dealer plus audit) and 3 (mental poker) documented as upgrades |
-| Discovery (working assumption) | No relay. Players pass a two-way handshake (a link and a return link) through their own chat app. Must be as smooth as possible |
+| Discovery | No relay (confirmed 2026-12-26). Players pass a two-way handshake (a link and a return link) through their own chat app. Must be as smooth as possible |
 | Stack | TypeScript, Vite, React, Tailwind, shadcn/ui, dnd-kit, Zustand, `nostr-tools` (signing only without relays), `@noble/hashes`, `idb`, `zod`, Vitest, `fast-check`, Playwright. Hosted on GitHub Pages |
 | Ruled out | boardgame.io and its P2P add-on (single host), PeerJS (single signalling server), Automerge/Yjs (can't enforce turn order), forking ilov3/rummikub (no licence) |
 
-## Open decisions
+## Decided on 2026-12-26
 
-1. **Transport.** Option B (no relay, hand-passed links) is the working assumption. Option A (store-and-forward relays such as Nostr) and the intermediate variants (introducer only, introducer plus TURN) are documented in `docs/net.md` and can be added on top later. Austin is unsure about Nostr because it's unfamiliar.
-2. **Secrecy target:** stay at level 1, or build toward 2 or 3.
+These were the open decisions. The owner settled them on 2026-12-26; `DECISIONS.md` has the full list and the questions still open.
+
+1. **Transport:** option B (no relay, hand-passed links) first. Option A (store-and-forward relays such as Nostr) and the intermediate variants (introducer only, introducer plus TURN) stay documented in `docs/net.md` for later.
+2. **Secrecy:** level 1 for now.
 3. **Default pace:** live (2-minute turns), with slow-link and by-mail modes as lobby options.
-4. **Commit-and-reveal shuffle seed** in the first build, or later.
-5. **Possible later carriers** (both need an account): a serverless function we deploy (e.g. Cloudflare Workers), or IPFS with a pinning service.
+4. **Shuffle seed:** in `genesis` for the first build; commit-and-reveal later.
+5. **Carriers that need an account:** none for now. If a backup is needed later, it is a serverless (FaaS) function such as Cloudflare Workers, not IPFS.
 
 ## Not yet verified
 
@@ -69,9 +70,9 @@ Status, 2026-12-10: steps 1, 2, 3 and 5 are built. A local game (`docs/demo.md`)
 
 ## For the UI designer
 
-- Start from `mockup/game-table.png` and `docs/ui.md` (layout, colours, tile spec, the network states table, and the joining screens).
+- Start from `docs/mockup/game-table.png` and `docs/ui.md` (layout, colours, tile spec, the network states table, and the joining screens).
 - Design in a Claude chat. Ask for React and Tailwind output so it drops into `src/ui` with little rework.
-- API credits can't pay for the Claude apps. The options discussed were: his own free Claude account (simplest), a self-hosted chat app such as LibreChat on Austin's API key (untested), or Austin relaying changes.
+- He uses his own free Claude account (decided 2026-12-26). API credits can't pay for the Claude apps; a self-hosted chat app on Austin's key or Austin relaying changes were the other options.
 
 ## Known gaps in the mockup
 
