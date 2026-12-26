@@ -68,6 +68,8 @@ These can't be tested in CI; see the README.
 - [ ] **Split the modules past ~300 lines:** `src/handshake-test/main.ts` (490), `src/net/codec.ts` (475), `src/net/log/history.ts` (336).
 - [x] **`pnpm trace` skips `docs/spec-template.md`** (AC-WF-6).
 - [x] The Stop hook falls back to `corepack pnpm` when `pnpm` isn't on PATH.
+- [x] Stricter checks: `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and friends in `tsconfig.json`; Biome's promise and import-cycle rules; Dependabot; Node pinned in `.node-version`; Pages permissions only on the deploy job.
+- [ ] Optional, later: knip for unused exports (needs `src/engine/index.ts` marked as an entry point), actionlint for the workflows, and a link checker for `docs/`.
 
 ## Game and UI, later
 

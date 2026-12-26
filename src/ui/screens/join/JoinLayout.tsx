@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Logo } from '../../components/Header'
 
 /** Full-screen shell for the joining screens: logo, one card, room code. Phone first. */
-export function JoinLayout({ children, room }: { children: ReactNode; room?: string }) {
+export function JoinLayout({ children, room }: { children: ReactNode; room?: string | undefined }) {
   return (
     <div className="flex min-h-dvh flex-col items-center px-5 py-8">
       <div className="flex w-full max-w-sm items-center justify-between">

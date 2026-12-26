@@ -10,17 +10,17 @@ import { JoinLayout } from './join/JoinLayout'
 
 export function ResultScreen(p: {
   /** The room's code; left out in a local game. */
-  room?: string
+  room?: string | undefined
   /** "Maya wins", "You win". */
   title: string
   /** "Maya played their last tile". */
   reason: string
   rows: ScoreLine[]
   you: number
-  onRematch?: () => void
-  onReplay?: () => void
+  onRematch?: (() => void) | undefined
+  onReplay?: (() => void) | undefined
   /** Local games: a way back to setup, in place of Replay. */
-  onLeave?: () => void
+  onLeave?: (() => void) | undefined
 }) {
   return (
     <JoinLayout room={p.room}>

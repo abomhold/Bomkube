@@ -18,7 +18,10 @@ export function newPeer(stun: string[], log: Log, label: string): RTCPeerConnect
 export function gathered(pc: RTCPeerConnection, ms: number): Promise<number> {
   const start = performance.now()
   return new Promise((resolve) => {
-    if (pc.iceGatheringState === 'complete') return resolve(0)
+    if (pc.iceGatheringState === 'complete') {
+      resolve(0)
+      return
+    }
     const done = () => {
       pc.removeEventListener('icegatheringstatechange', check)
       clearTimeout(timer)
@@ -33,7 +36,7 @@ export function gathered(pc: RTCPeerConnection, ms: number): Promise<number> {
 /** Candidate types listed in an SDP, e.g. "host, srflx". */
 export function candidateSummary(sdp: string): string {
   const types = [...sdp.matchAll(/a=candidate:\S+ \d+ (\S+) \d+ \S+ \d+ typ (\w+)/g)].map(
-    (m) => `${m[2]}/${m[1].toLowerCase()}`,
+    (m) => `${m[2]}/${m[1]!.toLowerCase()}`,
   )
   return types.length ? types.join(', ') : 'none'
 }
@@ -41,7 +44,7 @@ export function candidateSummary(sdp: string): string {
 export interface PairInfo {
   local: string
   remote: string
-  rttMs?: number
+  rttMs?: number | undefined
 }
 
 /** The candidate pair the connection settled on. */

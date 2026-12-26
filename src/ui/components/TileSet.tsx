@@ -12,12 +12,12 @@ export interface TileSetProps {
   /** Shown only while building (points) or when invalid; null for settled sets. */
   label: string | null
   tone: SetTone
-  selected?: number | null
+  selected?: number | null | undefined
   /** Tiles that have just arrived on the table. */
-  fresh?: ReadonlySet<number>
-  readOnly?: boolean
-  onTile?: (id: number, side: Side) => void
-  onSet?: (index: number) => void
+  fresh?: ReadonlySet<number> | undefined
+  readOnly?: boolean | undefined
+  onTile?: ((id: number, side: Side) => void) | undefined
+  onSet?: ((index: number) => void) | undefined
 }
 
 /** A set on the table. Dashed gold with its points while being built; red with "Not a set" when invalid. */
@@ -26,7 +26,7 @@ export function TileSet({ index, tiles, label, tone, selected, fresh, readOnly, 
   const [wasOther, setWasOther] = useState(tone !== 'building')
   if (!wasOther && tone !== 'building') setWasOther(true)
   const flash = wasOther && tone === 'building'
-  const { setNodeRef, isOver } = useDroppable({ id: `set:${index}`, disabled: readOnly })
+  const { setNodeRef, isOver } = useDroppable({ id: `set:${index}`, disabled: readOnly ?? false })
   return (
     <div className="flex flex-col gap-1.5">
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: tapping a set's edge appends; tapping its tiles (buttons) covers keyboard use */}

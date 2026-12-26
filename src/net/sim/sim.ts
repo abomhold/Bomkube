@@ -25,7 +25,7 @@ export interface Scenario {
   /** Non-overlapping splits. `groups[i]` is peer i's side. */
   partitions: { from: number; to: number; groups: number[] }[]
   /** A peer offline from `from` to `to`; optionally loses its memory while away. */
-  outages: { peer: number; from: number; to: number; wipe?: 'keepOutbox' | 'loseOutbox' }[]
+  outages: { peer: number; from: number; to: number; wipe?: 'keepOutbox' | 'loseOutbox' | undefined }[]
   /** Seats that take back a move after the next player built on it. */
   takeBack: number[]
   /** Real Schnorr signatures (slow); default is the fake. */

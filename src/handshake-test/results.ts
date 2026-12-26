@@ -7,15 +7,15 @@ export interface Result {
   role: 'requester' | 'replier'
   outcome: 'connected' | 'failed' | 'timed out'
   thisDevice: string
-  otherDevice?: string
+  otherDevice?: string | undefined
   /** Requester: how long the request waited before the reply arrived. Replier: request age when opened. */
-  requestAgeMs?: number
+  requestAgeMs?: number | undefined
   /** Replier: how long its reply waited before the connection opened or failed. */
-  replyWaitMs?: number
+  replyWaitMs?: number | undefined
   /** Requester: from applying the reply to the channel opening. */
-  connectMs?: number
-  path?: PairInfo
-  pingMs?: number
+  connectMs?: number | undefined
+  path?: PairInfo | undefined
+  pingMs?: number | undefined
   codeChars: number
   codeMode: string
   candidates: string

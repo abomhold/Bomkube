@@ -1,0 +1,25 @@
+# Versions are pinned exactly (AGENTS.md), so nothing moves unless a PR moves it.
+# Minor and patch bumps come grouped in one weekly PR; each major comes alone, since it may need code changes.
+# Every Dependabot PR runs the same CI as any other.
+version: 2
+updates:
+  - package-ecosystem: npm # covers pnpm: reads package.json and pnpm-lock.yaml
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci

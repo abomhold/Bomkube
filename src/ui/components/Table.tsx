@@ -30,7 +30,7 @@ export interface TableProps {
  */
 export function Table(props: TableProps) {
   const { sets, size, selected, readOnly, sending, waiting, overlay, onTile, onSet, onEmpty } = props
-  const { setNodeRef, isOver } = useDroppable({ id: 'table', disabled: readOnly })
+  const { setNodeRef, isOver } = useDroppable({ id: 'table', disabled: readOnly ?? false })
   // Which tiles arrived with the latest change to the table: they play the landing animation.
   const ids = sets.flatMap((s) => s.tiles.map((t) => t.id))
   const [seen, setSeen] = useState(() => ({ ids, fresh: new Set<number>() as ReadonlySet<number> }))

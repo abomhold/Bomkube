@@ -9,17 +9,17 @@ export interface HeaderProps {
   room: { code: string; hue: number } | null
   sync: Sync
   /** Phones: the Chat and History buttons, beside the room chip. */
-  views?: ReactNode
+  views?: ReactNode | undefined
   pool: number
   /** "Your turn · 1:42", "Maya's turn". */
   turn: string
   /** Changes when the turn passes (the seat on turn): the pill is replaced and animates in. */
-  turnKey?: number | string
+  turnKey?: number | string | undefined
   yourTurn: boolean
   /** Under 15 s: the pill pulses. */
-  urgent?: boolean
+  urgent?: boolean | undefined
   /** Shows a Leave button (local games: back to setup). */
-  onLeave?: () => void
+  onLeave?: (() => void) | undefined
 }
 
 /** Room/connection chip on the left; pool and the turn pill on the right. No wordmark during a game. */

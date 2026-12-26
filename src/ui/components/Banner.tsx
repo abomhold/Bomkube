@@ -8,8 +8,8 @@ export interface BannerProps {
   tone: BannerTone
   text: string
   /** Buttons on the right, e.g. Skip / Wait for a vote. */
-  actions?: ReactNode
-  onDismiss?: () => void
+  actions?: ReactNode | undefined
+  onDismiss?: (() => void) | undefined
 }
 
 const ICONS = { vote: Vote, info: Info, warn: AlertTriangle, history: History }

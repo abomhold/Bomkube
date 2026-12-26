@@ -13,4 +13,7 @@ export function clock(ms: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+export const sleep = (ms: number) =>
+  new Promise((r) => {
+    setTimeout(r, ms)
+  })

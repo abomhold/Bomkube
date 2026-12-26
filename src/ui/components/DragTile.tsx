@@ -15,16 +15,16 @@ export const dragId = (id: number) => `tile:${id}`
 
 export interface DragTileProps {
   face: TileFace
-  selected?: boolean
-  faded?: boolean
-  entering?: boolean
-  disabled?: boolean
-  onTap?: (id: number, side: Side) => void
+  selected?: boolean | undefined
+  faded?: boolean | undefined
+  entering?: boolean | undefined
+  disabled?: boolean | undefined
+  onTap?: ((id: number, side: Side) => void) | undefined
 }
 
 /** A tile that can be dragged, and dropped onto (to insert next to it). Needs a DndContext above it. */
 export function DragTile({ face, selected, faded, entering, disabled, onTap }: DragTileProps) {
-  const drag = useDraggable({ id: dragId(face.id), disabled })
+  const drag = useDraggable({ id: dragId(face.id), disabled: disabled ?? false })
   const drop = useDroppable({ id: dragId(face.id) })
   return (
     <Tile
