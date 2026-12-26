@@ -41,7 +41,8 @@ index.html              the handshake test page
 play.html               the game: a local game by default (#play), plus #game/<scenario> mock demos, #home, #lobby, #join/<screen>, #kit (the designer's kit page)
 src/engine/             pure game rules: no DOM, runs in Node; public API in index.ts, code map in docs/engine.md
 src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
-  codec.ts              packs a WebRTC SDP offer/answer into a short link code
+  codec.ts              packs a WebRTC SDP offer/answer into a short link code (binary layout, encode/decode)
+  sdp.ts                the few SDP fields a code keeps, and rebuilding a minimal SDP from them
   log/                  signed move log: events, validation, votes, fork choice
     rules.ts            GameRules: the seam the engine plugs into
     engine-rules.ts     the adapter: GameRules answered by src/engine

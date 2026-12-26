@@ -65,7 +65,9 @@ These can't be tested in CI; see the README.
 - [x] **Enforce the import boundaries** with Biome `noRestrictedImports` overrides.
 - [x] **Turn `noExplicitAny` back on** for `src/engine` and `src/net`.
 - [x] **Pin `@types/node`** at 26.6.11.
-- [ ] **Split the modules past ~300 lines:** `src/handshake-test/main.ts` (490), `src/net/codec.ts` (475), `src/net/log/history.ts` (336).
+- [x] **Split `src/net/codec.ts`** (475 lines) into `codec.ts` (binary layout, encode/decode, 226) and `sdp.ts` (SDP fields, 257), each with its tests.
+- [ ] **`src/handshake-test/main.ts`** (490): split it while building the transport layer, which reuses its flows. Its screens share one mutable session and call each other, so splitting it alone would mean rewiring untested browser code twice.
+- Left as is: `src/net/log/history.ts` (336) is one class whose parts all work on the same private maps; splitting it would make it harder to follow, not easier.
 - [x] **`pnpm trace` skips `docs/spec-template.md`** (AC-WF-6).
 - [x] The Stop hook falls back to `corepack pnpm` when `pnpm` isn't on PATH.
 - [x] Stricter checks: `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and friends in `tsconfig.json`; Biome's promise and import-cycle rules; Dependabot; Node pinned in `.node-version`; Pages permissions only on the deploy job.
