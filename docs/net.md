@@ -163,6 +163,34 @@ Refreshing or closing the tab drops every connection. Coming back is the same re
 
 The page warns before closing during a live game.
 
+#### Playing again
+
+**Requirement.** A group that has just finished a game can start the next one without passing any links. Asked for by the owner on 2026-12-26.
+
+**Why it works.** A room outlives its games. The room secret, each player's per-room key (their seat) and the open connections all stay the same from one game to the next; only the game ID changes. A new game is just another `genesis`, and it travels over the connections already open, like any move.
+
+**Rules.**
+
+- When a game ends, the connections stay open. The result screen keeps the room, so nobody has to reconnect.
+- Any seat of the finished game can tap Play again. That posts `again {after}`, where `after` is the finished game's ID. Taps only accumulate, like votes.
+- The next game starts when every seat of the finished game has tapped, or when a seat that has tapped chooses to start with the seats that have tapped so far (at least 2). Starting posts a `genesis` with `after` set, the same rules, those seats with the same keys, and a new seed (in `genesis` for now; commit-and-reveal later, see "Starting a game").
+- If two seats start at once, there are two geneses with the same `after`. The one with the lower event ID is the game, on every peer; the other is ignored. The window is the time it takes a genesis to reach everyone, so moves on the ignored one are rare and are dropped.
+- A seat that is in the new game but disconnected keeps its seat: it has the same key, so when it rejoins (above) it syncs and plays. Until then the turn timer and votes treat it like any absent player.
+- A seat left out of the new game can watch it; it joins the one after through the lobby.
+- Changing the rules or seats goes through the lobby instead, which also keeps the room and its connections.
+- Playing at different times: Play again can also write the new `genesis` into a move link, so a group playing by mail starts the next game with one link in the chat, without a handshake.
+
+**What it can't do.** Under option B a closed tab has no connections left, and only a handshake can make new ones. A player who closed the tab between games rejoins with the usual request and welcome (two links, with anyone online). Removing that step needs an introducer ("Adding an introducer later").
+
+**Acceptance criteria.** Planned: online play isn't built yet. Tests go with the room and start-up code (handoff step 4); the simulator covers the start rules.
+
+- **AC-NET-31** (planned) A `genesis` with `after` set is accepted only when `after` is a finished game in the same room and every seat it lists was a seat of that game.
+- **AC-NET-32** (planned) A peer that holds two valid geneses with the same `after` follows the one with the lower event ID, and every peer with the same events follows the same one.
+- **AC-NET-33** (planned) A new game starts on every seat's device from messages sent over the connections that were already open: no new handshake is made, and no link is needed.
+- **AC-NET-34** (planned) `again` taps from different peers combine: once every seat of the finished game has tapped, any of them may post the genesis; before that, only a seat that has tapped may start, with at least 2 tapped seats.
+- **AC-NET-35** (planned) A seat in the new game that rejoins after the start, with the same key, is on turn when its turn comes and its moves are accepted.
+- **AC-NET-36** (planned) A move link that carries a `genesis` with `after` set imports the new game for a peer that holds the finished one.
+
 #### Playing at different times
 
 Without a mailbox, a move passes only between browsers that are online together. Two things soften that:
@@ -224,6 +252,7 @@ A first build can skip step 3 and put a seed in `genesis`. It costs fairness onl
 | `ready`, `reveal` | Each seat | Seed commitment, then the value | Yes |
 | `move` | The seat on turn | `game, turnNo, prev, move, stateHash` | Yes |
 | `vote` | Any seat | `game, kind: skip / drop / rekey, prev, target` | Yes |
+| `again` | A seat of a finished game | `after` (the finished game's ID); see "Playing again" | Yes |
 | `chat` | Seats and spectators | `text` | Yes |
 | `presence` | Any seat | `tip` (latest move seen) | No (ephemeral) |
 
@@ -269,7 +298,7 @@ The log lives in `src/net/log`, and the simulator in `src/net/sim`. Choices the 
 
 - **The engine seam** is `GameRules` in `src/net/log/rules.ts`: `parseConfig`, `parseMove`, `init`, `seatOnTurn`, `isActive`, `apply`, `skip`, `drop`, `stateHash`. The real engine plugs in through an adapter; until then a toy game stands in. `parseConfig(raw, seatCount)` gets the seat count because a config is only valid for a given number of hands, and `init` can fail (a config that doesn't deal, a bad seed): a genesis whose `init` fails is rejected as a whole. `parseMove` must refuse `skip` and `drop`, which only vote nodes produce. The seed is passed as 64 hex characters; the adapter turns it into bytes.
 - **Events held for a missing parent.** An event whose `prev` isn't known yet is kept only if its signer holds a seat at genesis or was bound to one by a rekey the peer has seen; at most 4,096 such events per signer are held (a whole game is a few hundred), oldest first; a sync that arrives in a bad order drops the rest and picks them up on the next sync. Anything else is rejected, not stored or forwarded. When a parent turns out invalid, every event waiting on it is rejected too. Together these keep anyone who merely holds the room link from filling every peer's memory and bandwidth.
-- **Event kind** 7411 for every durable game message. Content is JSON: `genesis {v, config, seats, seed}`, `move {game, turnNo, prev, move, stateHash}`, `vote {game, kind, prev, seat, key?}`, checked with zod. `join`, `ready`, `reveal`, `chat` and `presence` aren't built yet.
+- **Event kind** 7411 for every durable game message. Content is JSON: `genesis {v, config, seats, seed}`, `move {game, turnNo, prev, move, stateHash}`, `vote {game, kind, prev, seat, key?}`, checked with zod. `join`, `ready`, `reveal`, `chat`, `presence`, `again` and the `after` field of `genesis` ("Playing again") aren't built yet.
 - **`turnNo`** is the new node's depth (genesis is 0), so vote nodes count.
 - **Vote node ID** is `SHA-256("vote|" + prev + "|" + kind + "|" + target)`, where the target is the seat, or `seat:newKey` for a rekey.
 - **Who may vote:** an active seat, using the key bound to it at `prev`. A skip must name the seat on turn at `prev`; drop and rekey must name an active seat; a rekey can't bind a key that already holds a seat.
