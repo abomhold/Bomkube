@@ -65,7 +65,7 @@ The live mockup is at https://claude.ai/artifact/EgGtRPvYJKvgwhbMD8m6bP. It's pr
 4. Transport, rooms, start-up, live play. Then votes, presence, move links.
 5. UI from the mockup, with a kit page the designer can open on a phone.
 
-Status, 2026-12-10: steps 1, 2, 3 and 5 are built. A local game (`docs/demo.md`) joins the engine to the UI on one device. Still to do: step 4, and an adapter so the move log runs the real engine instead of its toy stand-in.
+Status, 2026-12-24: steps 1, 2, 3 and 5 are built. A local game (`docs/demo.md`) joins the engine to the UI on one device. The move log and its simulator run the real engine (`docs/net.md`, "The engine behind the log"). Still to do: step 4.
 
 ## For the UI designer
 

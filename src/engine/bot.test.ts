@@ -83,7 +83,7 @@ const scriptArb: fc.Arbitrary<Script> = fc.record({
 })
 
 describe('random games', () => {
-  it('always conserve every tile, keep the table valid, and end with zero-sum scores', () => {
+  it('AC-ENG-20, AC-ENG-26: always conserve every tile, keep the table valid, and end with zero-sum scores', () => {
     fc.assert(
       fc.property(scriptArb, (script) => {
         const { states } = run(script)
@@ -100,7 +100,7 @@ describe('random games', () => {
     )
   })
 
-  it('replay to the same hash', () => {
+  it('AC-ENG-24: replay to the same hash', () => {
     fc.assert(
       fc.property(scriptArb, (script) => {
         const a = run(script).states.at(-1)!

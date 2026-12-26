@@ -35,7 +35,7 @@ describe('movePoints (points definition)', () => {
   })
 })
 
-describe('playerPoints (criterion 3)', () => {
+describe('AC-UI-39: playerPoints', () => {
   it('sums each player’s moves; draws and skips score 0', () => {
     const points = playerPoints([
       entry(1, { kind: 'opened', tiles: 3, points: 30 }),
@@ -49,7 +49,7 @@ describe('playerPoints (criterion 3)', () => {
   })
 })
 
-describe('statusIcon (criterion 2)', () => {
+describe('AC-UI-38: statusIcon', () => {
   it('shows the turn with the right words', () => {
     expect(statusIcon(player(0), turn, 1, now)).toEqual({ icon: 'turn', label: 'Thinking' })
     expect(statusIcon(player(0), { ...turn, seen: false }, 1, now)).toEqual({
@@ -74,7 +74,7 @@ describe('statusIcon (criterion 2)', () => {
   })
 })
 
-describe('historyRow (criteria 5 and 6)', () => {
+describe('AC-UI-41, AC-UI-42: historyRow', () => {
   it('turns a play into icon, tile change and points', () => {
     expect(historyRow(entry(1, { kind: 'played', tiles: 3, points: 27 }, 5), 'Maya')).toEqual({
       turnNo: 5,
@@ -102,7 +102,7 @@ describe('historyRow (criteria 5 and 6)', () => {
 })
 
 describe('design pass 2: scoreboard', () => {
-  it('finds the active players with the fewest tiles (criterion 2)', () => {
+  it('AC-UI-26: finds the active players with the fewest tiles', () => {
     const ps = [
       player(0, { tileCount: 9 }),
       player(1, { tileCount: 3 }),
@@ -113,12 +113,12 @@ describe('design pass 2: scoreboard', () => {
     // Level: nobody is ahead (the start of every game).
     expect(fewestTiles([player(0, { tileCount: 14 }), player(1, { tileCount: 14 })])).toEqual(new Set())
   })
-  it('gives the leader a crown only when there is nothing else to say', () => {
+  it('AC-UI-26: gives the leader a crown only when there is nothing else to say', () => {
     expect(statusIcon(player(2), turn, 1, now, true)).toEqual({ icon: 'leading', label: 'Fewest tiles' })
     expect(statusIcon(player(0), turn, 1, now, true)).toEqual({ icon: 'turn', label: 'Thinking' })
     expect(statusIcon(player(2), turn, 1, now, false)).toBeNull()
   })
-  it('explains a row in words (criterion 1)', () => {
+  it('AC-UI-25: explains a row in words', () => {
     expect(explainLine('Not opened yet', 16, 0)).toBe('Not opened yet · 16 tiles left · 0 points played')
     expect(explainLine(null, 1, 42)).toBe('1 tile left · 42 points played')
   })

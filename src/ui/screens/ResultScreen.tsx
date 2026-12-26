@@ -1,4 +1,4 @@
-// The result: who won, why, and everyone's score in rank order (docs/ui.md, "Design pass 2", 11 and 12).
+// The result: who won, why, and everyone's score in rank order (docs/ui.md, AC-UI-35 and AC-UI-36).
 // Presentational: model/result.ts makes the rows and the sentence.
 
 import clsx from 'clsx'

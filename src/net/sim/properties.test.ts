@@ -15,6 +15,7 @@ import {
   chaosScenario,
   majoritySplitScenario,
   noMajoritySplitScenario,
+  shortGameSplitScenario,
   takeBackScenario,
   timelyScenario,
 } from './scenarios'
@@ -27,7 +28,7 @@ const opts = { numRuns: runs, seed: Number(process.env.SIM_SEED ?? 20261209) }
 
 describe('simulator properties', () => {
   it(
-    'timely players on reliable links: everyone converges and nobody is skipped',
+    'AC-NET-25: timely players on reliable links: everyone converges and nobody is skipped',
     () => {
       fc.assert(
         fc.property(timelyScenario, (s) => {
@@ -41,7 +42,7 @@ describe('simulator properties', () => {
   )
 
   it(
-    'a take-back never wins once the next player has moved',
+    'AC-NET-26: a take-back never wins once the next player has moved',
     () => {
       fc.assert(
         fc.property(takeBackScenario, (s) => {
@@ -59,7 +60,7 @@ describe('simulator properties', () => {
   )
 
   it(
-    "a split with a majority side never undoes that side's real moves, and play resumes as one game",
+    "AC-NET-27: a split with a majority side never undoes that side's real moves, and play resumes as one game",
     () => {
       fc.assert(
         fc.property(majoritySplitScenario, (s) => {
@@ -73,7 +74,26 @@ describe('simulator properties', () => {
   )
 
   it(
-    'a split with no majority anywhere passes no votes, and play resumes as one game',
+    'AC-NET-27: the same holds when games end during the split',
+    () => {
+      let endedInSplit = 0
+      fc.assert(
+        fc.property(shortGameSplitScenario, (s) => {
+          const r = runSim(s)
+          const overAt = (label: string) =>
+            r.snapshots.get(label)!.some((chain) => r.union.node(chain.at(-1)!)?.state.result !== undefined)
+          if (overAt('heal:0') && !overAt('split:0')) endedInSplit++
+          expect([...convergence(r), ...majorityMovesKept(s, r), ...progressAfterHeal(s, r)]).toEqual([])
+        }),
+        opts,
+      )
+      if (runs >= 12) expect(endedInSplit).toBeGreaterThan(0)
+    },
+    LONG,
+  )
+
+  it(
+    'AC-NET-28: a split with no majority anywhere passes no votes, and play resumes as one game',
     () => {
       fc.assert(
         fc.property(noMajoritySplitScenario, (s) => {
@@ -87,7 +107,7 @@ describe('simulator properties', () => {
   )
 
   it(
-    'anything goes (loss, long delays, splits, wiped peers, take-backs): peers holding the same events agree',
+    'AC-NET-29: anything goes (loss, long delays, splits, wiped peers, take-backs): peers holding the same events agree',
     () => {
       fc.assert(
         fc.property(chaosScenario, (s) => {

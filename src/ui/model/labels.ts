@@ -45,7 +45,7 @@ export function turnPill(turn: Turn, you: number, name: string, pace: Pace, now:
   return `${who} · ${clock(turn.deadline - now)}`
 }
 
-/** The second line of a player row, or null when there's nothing unusual to say ("Less clutter", 8). */
+/** The second line of a player row, or null when there's nothing unusual to say (AC-UI-24). */
 export function playerStatus(p: PlayerInfo, turn: Turn, now: number): string | null {
   if (!p.active) return 'Left the game'
   if (p.seat === turn.seat) return turn.seen ? 'Thinking' : "Hasn't seen it yet"
@@ -60,7 +60,7 @@ export function openingLine(opened: boolean, needed: number, thisTurn: number): 
   return `Opening ${thisTurn} / ${needed}`
 }
 
-/** A set's label: points while being built, "Not a set" when invalid, otherwise none ("Less clutter", 1). */
+/** A set's label: points while being built, "Not a set" when invalid, otherwise none (AC-UI-17). */
 export function setLabel(check: SetCheck, beingBuilt: boolean): string | null {
   if (check.kind === 'invalid') return 'Not a set'
   return beingBuilt ? `${check.points}` : null

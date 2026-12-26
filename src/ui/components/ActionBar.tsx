@@ -24,8 +24,8 @@ export interface ActionBarProps {
 export const DRAW_CONFIRM_MS = 3000
 
 /**
- * Undo and Reset turn as icon buttons; Draw & pass and Done keep their words ("Less clutter", 5).
- * Draw & pass ends the turn and can't be taken back, so it needs a second tap ("Design pass 2", 7).
+ * Undo and Reset turn as icon buttons; Draw & pass and Done keep their words (AC-UI-21).
+ * Draw & pass ends the turn and can't be taken back, so it needs a second tap (AC-UI-31).
  */
 export function ActionBar(p: ActionBarProps) {
   const [armed, setArmed] = useState(false)

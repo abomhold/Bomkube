@@ -57,7 +57,7 @@ export function GameScreen({
   const nameOf = (seat: number) => snap.players.find((p) => p.seat === seat)?.name ?? `Seat ${seat + 1}`
   const turnName = nameOf(snap.turn.seat)
 
-  // The game is over: the result replaces the game, in any orientation ("Design pass 2", 11).
+  // The game is over: the result replaces the game, in any orientation (AC-UI-35).
   if (snap.result) {
     const winner = nameOf(snap.result.winner)
     return (

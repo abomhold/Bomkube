@@ -4,7 +4,7 @@ import { parseContent } from './content'
 const h = (c: string) => c.repeat(64)
 
 describe('parseContent', () => {
-  it('accepts the three game messages', () => {
+  it('AC-NET-8: accepts the three game messages', () => {
     expect(
       parseContent(JSON.stringify({ t: 'genesis', v: 1, config: {}, seats: [h('a'), h('b')], seed: h('c') })),
     ).not.toBeNull()
@@ -19,7 +19,7 @@ describe('parseContent', () => {
     ).not.toBeNull()
   })
 
-  it('rejects malformed, extra fields, duplicate seats and misplaced keys', () => {
+  it('AC-NET-8: rejects malformed, extra fields, duplicate seats and misplaced keys', () => {
     expect(parseContent('{')).toBeNull()
     expect(parseContent(JSON.stringify({ t: 'chat', text: 'hi' }))).toBeNull()
     expect(

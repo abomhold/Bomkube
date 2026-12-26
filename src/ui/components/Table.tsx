@@ -25,7 +25,7 @@ export interface TableProps {
 }
 
 /**
- * The felt. Sets sit in the middle while they fit, then flow from the top and scroll ("Design pass 2", 8).
+ * The felt. Sets sit in the middle while they fit, then flow from the top and scroll (AC-UI-32).
  * Tap or drop on empty felt to start a new set.
  */
 export function Table(props: TableProps) {

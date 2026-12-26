@@ -1,4 +1,4 @@
-// docs/ui.md, "Design pass 2", criterion 3.
+// docs/ui.md, AC-UI-27.
 import { describe, expect, it } from 'vitest'
 import { arrivals } from './arrivals'
 

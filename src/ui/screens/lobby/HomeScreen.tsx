@@ -1,4 +1,4 @@
-// Home: your name, Create room, and the rooms this device has been in (docs/ui.md, "Design pass 2", 9).
+// Home: your name, Create room, and the rooms this device has been in (docs/ui.md, AC-UI-33).
 // Presentational: the app supplies the data and the callbacks.
 
 import { ChevronRight, Plus } from 'lucide-react'
