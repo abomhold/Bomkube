@@ -1,7 +1,7 @@
 // fast-check generators for simulator scenarios, one per regime the
 // properties in net.md talk about.
 
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { easyConfig } from '../log/testkit'
 import { Rng } from './clock'
 import type { PeerConfig, Scenario } from './sim'

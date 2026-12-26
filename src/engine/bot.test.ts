@@ -1,7 +1,7 @@
 // Property tests over whole games: random seeds and player counts, the bot's legal moves, plus
 // random drops, skips and junk moves from the network layer.
 
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { activeCount, apply, seatOnTurn } from './apply'
 import { botMove, findRackSets } from './bot'
@@ -83,8 +83,8 @@ const scriptArb: fc.Arbitrary<Script> = fc.record({
 })
 
 describe('random games', () => {
-  it('AC-ENG-20, AC-ENG-26: always conserve every tile, keep the table valid, and end with zero-sum scores', () => {
-    fc.assert(
+  it('AC-ENG-20, AC-ENG-26: always conserve every tile, keep the table valid, and end with zero-sum scores', async () => {
+    await fc.assert(
       fc.property(scriptArb, (script) => {
         const { states } = run(script)
         const all = Array.from({ length: tileCount(states[0]!.config) }, (_, i) => i)
@@ -100,8 +100,8 @@ describe('random games', () => {
     )
   })
 
-  it('AC-ENG-24: replay to the same hash', () => {
-    fc.assert(
+  it('AC-ENG-24: replay to the same hash', async () => {
+    await fc.assert(
       fc.property(scriptArb, (script) => {
         const a = run(script).states.at(-1)!
         const b = run(script).states.at(-1)!
