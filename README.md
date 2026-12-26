@@ -36,7 +36,7 @@ All TypeScript, built with Vite. The game UI uses React and Tailwind; the handsh
 
 | Part | Where |
 |---|---|
-| Link codec: packs the ~1 KB SDP offer or answer into a ~110–200 character code, and back. Pure, runs in Node, unit-tested | `src/net/codec.ts` |
+| Link codec: packs the ~1 KB SDP offer or answer into a ~110–200 character code, and back. Pure, runs in Node, unit-tested | `src/net/codec.ts`, `src/net/sdp.ts` |
 | Page: WebRTC, passing the reply between tabs (BroadcastChannel, with localStorage as a backup), timing, results | `src/handshake-test/` |
 
 The compact code keeps only what a data channel needs: ICE username and password, the DTLS fingerprint and role, the media id and the UDP candidates. If a browser's SDP doesn't fit that shape, the page falls back to a deflated copy of the whole SDP (also selectable in Settings, for debugging).
