@@ -274,6 +274,7 @@ Skipping a slow player, dropping a player who left, and rebinding a lost key all
 - The threshold is a strict majority of everyone, not of "the others". Two halves of an even split (5 and 5) then can't both skip each other's players; both pause instead.
 - Votes only accumulate, and "threshold reached" can't become false again, so this stays a CRDT. Which votes a peer happened to see first doesn't matter.
 - With 2 players no vote can pass (it would need both). A 2-player game simply waits for the absent player, which is the right behaviour: there's no one else to play.
+- **The client is the guard against frivolous votes**, not the protocol (owner, 2026-12-26). The protocol counts any majority; the client offers skip only once the player's turn time has run out, and drop or rekey only for a player who has been away for a while. How long "away" is per pace mode is still open (`DECISIONS.md`, O-13).
 
 ### Which history wins
 
@@ -362,8 +363,8 @@ Run 2026-12-09 with 10 to 300 random schedules per property, 2–10 players. The
 2. **A take-back can win when combined with a split.** A player who shows one move to the minority side and another to the majority side gets the majority's version, even after the next player built on the other. The two signatures are still on record as evidence.
 3. **Votes from different sides of a split combine after it heals.** Neither side can pass a vote alone, but their votes on the same node add up once they reconnect. This looks harmless: if the player did move, their move beats the vote node at equal length; if they didn't, the skip was deserved.
 4. **The skip timer needs `G` at least the worst one-way delay.** See "Timers and slow links".
-5. **Rekey is the strongest vote.** At 3 players, two can rebind the third seat to their own key and play it. Consider requiring every other active seat for rekey.
-6. **A win isn't final straight away.** A player who goes out while cut off loses the win if the majority had already skipped them and played on. Nobody can build on a finished game either, so its last moves never meet finding 1's "a majority has played on top" test. The UI needs another sign that a result is final, such as presence showing that a majority of seats has seen it.
+5. **Rekey is the strongest vote.** At 3 players, two can rebind the third seat to their own key and play it. Owner, 2026-12-26: keep the majority. Games are between friends, and the client is the guard against booting someone for no reason (see "Votes").
+6. **A win isn't final straight away.** A player who goes out while cut off loses the win if the majority had already skipped them and played on. Nobody can build on a finished game either, so its last moves never meet finding 1's "a majority has played on top" test. The UI needs another sign that a result is final, such as presence showing that a majority of seats has seen it. Owner, 2026-12-26: in timed games this needs nothing special, since a player who was cut off has simply run over their time and the skip stands; only untimed games need an "unconfirmed win" state (`DECISIONS.md`, O-14).
 
 Repeated 2026-12-24 on the real engine in place of the toy game, with simulated players that use the engine's bot: 300 random schedules for each property in "Testing" (600 for the last) and 200 games per regime for the counts. Every property held, including in short games that end during a split. In majority splits, 15 of 8,478 moves were undone after the next player had built on them, and none after a majority had.
 
@@ -447,7 +448,9 @@ In Rummikub the table is public. What could be hidden is each rack and the pool 
 
 ## Open decisions
 
-1. **Which transport first:** option A (relays), option B (no relay), or B now with an introducer or A added later? Current working assumption: option B, hand-passed links, made as smooth as possible.
-2. **Secrecy target:** level 1 only, or build toward level 2 or 3?
-3. **Default mode:** live (2 min), with slow-link and by-mail as lobby options?
-4. **Commit-and-reveal seed in the first build,** or add it later?
+All four were settled by the owner on 2026-12-26 (`DECISIONS.md`, O-1 to O-4):
+
+1. **Transport:** option B, hand-passed links, made as smooth as possible. Relays or an introducer may come later; a serverless function is the backup if one is ever needed.
+2. **Secrecy:** level 1 for now.
+3. **Default mode:** live (2 min), with slow-link and by-mail as lobby options.
+4. **Seed:** in `genesis` for the first build; commit-and-reveal later.

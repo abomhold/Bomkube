@@ -2,7 +2,9 @@
 
 A browser-based, Rummikub-style tile game for 2–10 friends, with no server to run. The design is in [`docs/`](docs/handoff.md).
 
-This repo currently holds **step 1** of the plan: a test page for the no-relay handshake (option B in [`docs/net.md`](docs/net.md)). It answers two open questions before the game is built on top of it:
+What's built so far: the game engine, the signed move log with a 10-player simulator, the game UI with a playable local game, and a test page for the no-relay handshake (option B in [`docs/net.md`](docs/net.md)). Playing between devices isn't wired in yet. What's left is in [`TODO.md`](TODO.md), and the decisions so far are in [`DECISIONS.md`](DECISIONS.md).
+
+The handshake test page answers two open questions before online play is built on top of it:
 
 - **Risk 2:** how long a WebRTC handshake half stays usable while a person passes the reply link through a chat app.
 - **Risk 3:** whether links opened inside chat apps' built-in browsers can still get the reply to the waiting tab, and whether the Paste fallback covers them.
@@ -30,7 +32,7 @@ Things worth trying: Wi‑Fi to mobile data, two different mobile carriers, a ph
 
 ## How it's built
 
-All TypeScript, built with Vite, no framework yet.
+All TypeScript, built with Vite. The game UI uses React and Tailwind; the handshake test page below uses no framework.
 
 | Part | Where |
 |---|---|

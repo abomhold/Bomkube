@@ -2,24 +2,25 @@
 
 What's still open, roughly in order. The build order comes from `docs/handoff.md` ("Next steps") and `docs/net.md` ("Build order"). Decisions that block an item are in `DECISIONS.md`, "Open". Tick or remove an item in the commit that finishes it.
 
-Reviewed 2026-12-26 against `main` at `c37460e`. `pnpm check` passes there (320 tests, 1 skipped on purpose, trace 38 of 40 criteria tested). The e2e suite wasn't run in this review.
+Reviewed 2026-12-26. PRs #8 to #11 are merged (the move log on the real engine, the play-again spec, lint boundaries, decisions written into the docs). `pnpm check` passes.
 
 ## Now
 
-- [ ] **Review and merge PR #8**, "Run the move log on the real engine, and give every tested rule an ID". CI is green and it merges cleanly. It deletes `toy-rules.ts`, adds `src/net/log/engine-rules.ts`, adds AC-ENG-1 to 27, AC-NET-1 to 30 and renumbers AC-UI-17 to 44. Its open question is now answered (`DECISIONS.md`, O-10).
-- [ ] After it merges, update the Gotchas line in `AGENTS.md` if the criteria counts or the toy stand-in come up again, and refresh the status line at the top of this file.
+- [x] **Review and merge PR #8**, "Run the move log on the real engine, and give every tested rule an ID". CI is green and it merges cleanly. It deletes `toy-rules.ts`, adds `src/net/log/engine-rules.ts`, adds AC-ENG-1 to 27, AC-NET-1 to 30 and renumbers AC-UI-17 to 44. Its open question is now answered (`DECISIONS.md`, O-10).
+- [x] After it merges, refresh the status line at the top of this file.
 
 ## Carry the 2026-12-26 decisions into the specs
 
 The owner settled O-1 to O-11 (`DECISIONS.md`). The docs still list them as open. Doc wording first; the parts that change behaviour need a spec with criteria (`docs/workflow.md`).
 
-- [ ] `docs/net.md` and `docs/handoff.md`, "Open decisions": option B first, secrecy level 1, live 2-minute default, seed in `genesis` for now, no account-based carrier (FaaS later as a backup).
-- [ ] `docs/engine.md`: "last one standing" scores all zeros is now the rule, not an open question.
-- [ ] `docs/demo.md`: bots get a bit stronger; once online play works, the local game keeps bots and drops pass-and-play.
-- [ ] `docs/handoff.md`, "For the UI designer": he uses his own free Claude account.
-- [ ] `docs/net.md` "Votes" and `docs/ui.md`: the protocol keeps the majority vote; the UI offers drop and rekey only for an away player, and skip only after the turn time runs out (O-6, O-13).
+- [x] `docs/net.md` and `docs/handoff.md`, "Open decisions": option B first, secrecy level 1, live 2-minute default, seed in `genesis` for now, no account-based carrier (FaaS later as a backup).
+- [x] `docs/engine.md`: "last one standing" scores all zeros is now the rule, not an open question.
+- [x] `docs/demo.md`: bots get a bit stronger; once online play works, the local game keeps bots and drops pass-and-play.
+- [x] `docs/handoff.md`, "For the UI designer": he uses his own free Claude account.
+- [x] `docs/net.md` "Votes": the protocol keeps the majority vote; the client offers skip only after the turn time runs out, and drop and rekey only for an away player (O-6). How long "away" is stays open (O-13).
+- [x] After PR #8 merges: note the owner's O-6 choice under `docs/net.md` "Simulator findings" 5 (left out here because PR #8 adds finding 6 right below it).
 - [ ] `docs/net.md` "Rejoining": spec rejoining as yourself after a full drop-out from a user ID and the game link (O-12).
-- [ ] `docs/net.md` "Simulator findings" 6 (after PR #8): in timed games a disconnected winner who was skipped just ran out of time; only untimed games need an "unconfirmed win" state (O-14).
+- [x] `docs/net.md` "Simulator findings" 6 (after PR #8): in timed games a disconnected winner who was skipped just ran out of time; only untimed games need an "unconfirmed win" state (O-14).
 
 ## Next: play between devices (handoff step 4)
 
@@ -54,10 +55,10 @@ These can't be tested in CI; see the README.
 
 ## Docs out of date
 
-- [ ] `README.md` still says the repo holds only step 1 (the handshake page); the engine, log, simulator, UI and local game are built.
-- [ ] `docs/handoff.md` still says "No game code has been written yet", and its table describes `README.md` as "This file".
+- [x] `README.md` still says the repo holds only step 1 (the handshake page); the engine, log, simulator, UI and local game are built.
+- [x] `docs/handoff.md` still says "No game code has been written yet", and its table describes `README.md` as "This file".
 - [x] `docs/stack.md`, "Repository layout", says the boundaries are "enforced by a lint rule": true now.
-- [ ] `docs/stack.md` lists `@dnd-kit/sortable`, `idb` and `qrcode`/`qr-scanner`, none of which is installed. Fine as plans, but mark them "not added yet" as shadcn/ui is.
+- [x] `docs/stack.md` lists `@dnd-kit/sortable`, `idb` and `qrcode`/`qr-scanner`, none of which is installed. Fine as plans, but mark them "not added yet" as shadcn/ui is.
 
 ## Tooling and code health
 
