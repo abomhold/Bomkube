@@ -21,8 +21,14 @@ export interface RoomRef {
   creator: string
 }
 
-/** A join request (`q`) or welcome (`w`) code carried after the room in a link. */
-export type Step = { kind: 'request' | 'welcome'; code: string }
+/**
+ * A join request (`q`) or welcome (`w`) code carried after the room in a link. A request may also
+ * carry the joiner's name, so the member can see who is asking: unchecked display text.
+ */
+export type Step = { kind: 'request' | 'welcome'; code: string; name?: string | undefined }
+
+/** Longest name a request link carries, in characters (an emoji counts as one). */
+export const MAX_NAME_CHARS = 32
 
 function need(b: Uint8Array, n: number, what: string): void {
   if (b.length !== n) throw new Error(`${what} must be ${n} bytes`)
@@ -84,17 +90,38 @@ function fromB64url(s: string, length: number): Uint8Array | null {
   return b.length === length && toB64url(b) === s ? b : null
 }
 
-/** The fragment (without `#`): `r/<secret>/<creator>`, then `/q/<code>` or `/w/<code>`. */
+/** A name trimmed and cut to `MAX_NAME_CHARS` characters. */
+export function cutName(name: string): string {
+  return Array.from(name.trim()).slice(0, MAX_NAME_CHARS).join('').trim()
+}
+
+const utf8Strict = new TextDecoder('utf-8', { fatal: true })
+
+function readName(s: string): string | undefined {
+  if (!B64URL.test(s) || s.length % 4 === 1) return undefined
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4))
+  try {
+    const name = cutName(utf8Strict.decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))))
+    return name === '' ? undefined : name
+  } catch {
+    return undefined
+  }
+}
+
+/** The fragment (without `#`): `r/<secret>/<creator>`, then `/q/<code>[/<name>]` or `/w/<code>`. */
 export function formatRoomLink(room: RoomRef, step?: Step): string {
   need(room.secret, ROOM_SECRET_BYTES, 'room secret')
   const base = `r/${toB64url(room.secret)}/${toB64url(hexToBytes(room.creator))}`
-  return step ? `${base}/${step.kind === 'request' ? 'q' : 'w'}/${step.code}` : base
+  if (!step) return base
+  const name = step.kind === 'request' ? cutName(step.name ?? '') : ''
+  const tail = name === '' ? '' : `/${toB64url(utf8ToBytes(name))}`
+  return `${base}/${step.kind === 'request' ? 'q' : 'w'}/${step.code}${tail}`
 }
 
 /** Reads a fragment from a link; null for anything that isn't exactly a room link. */
 export function parseRoomLink(fragment: string): { room: RoomRef; step?: Step } | null {
   const parts = fragment.replace(/^#/, '').split('/')
-  if (parts[0] !== 'r' || (parts.length !== 3 && parts.length !== 5)) return null
+  if (parts[0] !== 'r' || parts.length < 3 || parts.length > 6 || parts.length === 4) return null
   const secret = fromB64url(parts[1] ?? '', ROOM_SECRET_BYTES)
   const creator = fromB64url(parts[2] ?? '', 32)
   if (!secret || !creator) return null
@@ -103,7 +130,11 @@ export function parseRoomLink(fragment: string): { room: RoomRef; step?: Step } 
   const kind = parts[3] === 'q' ? 'request' : parts[3] === 'w' ? 'welcome' : null
   const code = parts[4] ?? ''
   if (!kind || !B64URL.test(code) || code.length > MAX_STEP_CODE) return null
-  return { room, step: { kind, code } }
+  if (parts.length === 5) return { room, step: { kind, code } }
+  // A sixth part is a request's name; one that doesn't read is dropped, not the whole link.
+  if (kind !== 'request') return null
+  const name = readName(parts[5] ?? '')
+  return { room, step: name === undefined ? { kind, code } : { kind, code, name } }
 }
 
 function proofBytes(secret: Uint8Array, sessionId: number, pubkey: string): Uint8Array {

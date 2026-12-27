@@ -16,7 +16,7 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/demo.md`: the local game (the playable demo): setup, bots, pass-and-play, saving.
 - `docs/workflow.md`: how a change goes from spec to PR, and the gates.
 
-Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. `play.html` opens a playable local game (engine + UI on one device, bots and pass-and-play; `docs/demo.md`). The log runs the same engine through an adapter, but nothing but the handshake test page (`index.html`) talks between devices yet.
+Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. `play.html` opens a playable local game (engine + UI on one device, bots and pass-and-play; `docs/demo.md`). The log runs the same engine through an adapter, and `play.html#online` makes real rooms that connect devices over WebRTC (joining and introductions; the lobby shows who is connected, and games over the network come next). The handshake test page (`index.html`) is still the tool for phone tests.
 
 ## Commands
 
@@ -38,7 +38,7 @@ pnpm e2e          # Playwright browser tests in e2e/ (builds first). CI runs the
 
 ```
 index.html              the handshake test page
-play.html               the game: a local game by default (#play), plus #game/<scenario> mock demos, #home, #lobby, #join/<screen>, #kit (the designer's kit page)
+play.html               the game: a local game by default (#play), plus #online and #r/<room> (real rooms), #game/<scenario> mock demos, #home, #lobby, #join/<screen>, #kit (the designer's kit page)
 src/engine/             pure game rules: no DOM, runs in Node; public API in index.ts, code map in docs/engine.md
 src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   codec.ts              packs a WebRTC SDP offer/answer into a short link code (binary layout, encode/decode)
@@ -53,7 +53,6 @@ src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   peers/                the peer set: first message, sync, forwarding, introductions; testnet.ts is its in-memory network
 src/handshake-test/     the test page; browser-only code lives here
   main.ts               screens and the request / reply flows
-  rtc.ts                thin RTCPeerConnection helpers
   results.ts            result record, summary text, history
   dom.ts, format.ts, device.ts, settings.ts   small helpers
 src/local/              the local game, pure: engine behind the UI contract (rules, game, save, source with bots and hand-over)
@@ -67,6 +66,7 @@ src/ui/                 the game UI (React + Tailwind)
   theme.css             design tokens; the one file to restyle colours and tile shape
 src/kit/                the kit page: every component in every state, fake data
 src/app/                play.html entry and hash routes; LocalPlay.tsx joins src/local to storage, timers and randomness; Demo*.tsx serve the mock routes
+  online/               the browser shell for real rooms: identity (master secret, name), rtc.ts and dialer.ts (WebRTC), handoff.ts (links between tabs), shell.ts (the room tab), OnlineHome/OnlineRoom
 e2e/                    Playwright tests for acceptance criteria that need a browser
 tools/trace/            `pnpm trace`: acceptance-criteria IDs in docs/ vs tests
 docs/                   design docs, spec-template.md, mockup

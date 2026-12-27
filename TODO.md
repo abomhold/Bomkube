@@ -24,12 +24,12 @@ The owner settled O-1 to O-11 (`DECISIONS.md`). The docs still list them as open
 
 ## Next: play between devices (handoff step 4)
 
-Spec: `docs/net.md`, "The first online build" (AC-NET-37 to 49, AC-UI-49 to 51, planned), approved 2026-12-26. Build it in this order, each with its tests: wire messages and room identity, then the peer set on the simulator's network, then the browser shell, then the network `GameSource` and the lobby.
+Spec: `docs/net.md`, "The first online build" (AC-NET-37 to 50, AC-UI-49 to 54), approved 2026-12-26. Build it in this order, each with its tests: wire messages and room identity, then the peer set on the simulator's network, then the browser shell, then the network `GameSource` and the lobby.
 
 - [x] Room identity and wire messages: `src/net/room`, `src/net/wire` (AC-NET-37, AC-NET-39).
 - [x] The peer set on the simulator's network: hello and the membership proof, sync in batches, forwarding, introductions (AC-NET-38, 40 to 44, 48).
-- [ ] The browser shell in `src/app/online` (WebRTC, tab delivery, IndexedDB, Web Locks, master secret), taking over the handshake page's connection code.
-- [ ] The network `GameSource`, the lobby and start (AC-NET-45 to 47, 49; AC-UI-49 to 51), replacing the mocks behind `#home`, `#lobby`, `#join/*` and `#game/*`. The UI already runs from a `GameSource` (`src/ui/contract.ts`).
+- [x] The browser shell in `src/app/online` (WebRTC, tab delivery, Web Locks, master secret, your name in the request link), taking over the handshake page's connection code (AC-NET-50, AC-UI-50 to 54). IndexedDB moved to the next item, since there is nothing to store before the room log.
+- [ ] The room log (`join` events), IndexedDB storage, the network `GameSource`, the lobby and start (AC-NET-45 to 47, 49; AC-UI-49), replacing the mocks behind `#home`, `#lobby`, `#join/*` and `#game/*`. The UI already runs from a `GameSource` (`src/ui/contract.ts`).
 
 - [ ] **Play again without links** (`docs/net.md` and `docs/ui.md`, "Playing again"; AC-NET-31 to 36, AC-UI-45 to 48, planned). Spec approved 2026-12-26. Build it with the room and start-up code: keep connections open after a result, `again` taps, `genesis` with `after`, the lower-ID rule, and the result screen's "Play again" and "Start with N".
 
@@ -64,7 +64,7 @@ These can't be tested in CI; see the README.
 - [x] **Turn `noExplicitAny` back on** for `src/engine` and `src/net`.
 - [x] **Pin `@types/node`** at 26.6.11.
 - [x] **Split `src/net/codec.ts`** (475 lines) into `codec.ts` (binary layout, encode/decode, 226) and `sdp.ts` (SDP fields, 257), each with its tests.
-- [ ] **`src/handshake-test/main.ts`** (490): split it while building the transport layer, which reuses its flows. Its screens share one mutable session and call each other, so splitting it alone would mean rewiring untested browser code twice.
+- [ ] **`src/handshake-test/main.ts`** (490): its WebRTC helpers moved to `src/app/online/rtc.ts`; the rest stays as it is while the page is the tool for phone tests (net.md, "Where the code lives"). Split it only if it needs to change.
 - Left as is: `src/net/log/history.ts` (336) is one class whose parts all work on the same private maps; splitting it would make it harder to follow, not easier.
 - [x] **`pnpm trace` skips `docs/spec-template.md`** (AC-WF-6).
 - [x] The Stop hook falls back to `corepack pnpm` when `pnpm` isn't on PATH.

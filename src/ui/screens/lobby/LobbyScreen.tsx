@@ -33,6 +33,8 @@ export function LobbyScreen(p: {
   host: boolean
   /** Set once Start was pressed: "Waiting for Jordan and Sam". Settings lock. */
   waitingFor?: string | null
+  /** Set when games can't start yet: the host sees this instead of Start. */
+  startNote?: string | undefined
   onShare?: () => void
   onCopy?: () => void
   onSetting?: (label: string, value: string) => void
@@ -95,11 +97,14 @@ export function LobbyScreen(p: {
           {p.waitingFor}
         </p>
       ) : (
-        p.host && (
+        p.host &&
+        (p.startNote ? (
+          <p className="text-sm text-muted">{p.startNote}</p>
+        ) : (
           <Button variant="primary" size="lg" disabled={p.players.length < 2} onClick={p.onStart}>
             Start game
           </Button>
-        )
+        ))
       )}
     </JoinLayout>
   )

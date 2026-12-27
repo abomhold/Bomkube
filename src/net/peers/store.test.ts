@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { moveOn, playOrDraw, table } from '../log/testkit'
-import { historyStore } from './store'
+import { emptyStore, historyStore } from './store'
 
 describe('historyStore', () => {
   it('says new, known or rejected, and lists what it holds oldest first', () => {
@@ -26,5 +26,16 @@ describe('historyStore', () => {
     const s = historyStore(t.history())
     expect(s.add(e2)).toBe('new')
     expect(s.has(e2.id)).toBe(true)
+  })
+})
+
+describe('emptyStore', () => {
+  it('holds nothing and takes nothing', () => {
+    const t = table(3)
+    const s = emptyStore()
+    expect(s.add(t.genesis)).toBe('rejected')
+    expect(s.has(t.genesis.id)).toBe(false)
+    expect(s.all()).toEqual([])
+    expect(s.tip()).toBeNull()
   })
 })

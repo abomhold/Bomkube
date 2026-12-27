@@ -455,7 +455,7 @@ The rule stays: pure logic in `src/net`, browser APIs outside it.
 | The network `GameSource`: log plus engine to `GameSnapshot` | `src/net/game/` | Yes |
 | WebRTC, BroadcastChannel, IndexedDB, Web Locks, localStorage | `src/app/online/` | No: the thin shell |
 
-The parts in `src/net/peers/` run against the simulator's in-memory network in tests, the same way the log does, so sync and introductions are checked under delay, loss and splits before a browser is involved. `src/handshake-test/rtc.ts` and the tab-to-tab delivery in `src/handshake-test/main.ts` move into `src/app/online/` (which also settles `TODO.md`'s item on splitting `main.ts`); the test page keeps working on top of them.
+The parts in `src/net/peers/` run against the simulator's in-memory network in tests, the same way the log does, so sync and introductions are checked under delay, loss and splits before a browser is involved. `src/handshake-test/rtc.ts` moves into `src/app/online/`, and the test page uses it from there. The test page keeps its own tab-to-tab delivery: its links carry no room, and changing the page used for the phone tests isn't worth the risk. The room's delivery is `src/app/online/handoff.ts`.
 
 ### Rooms and keys
 
@@ -512,6 +512,20 @@ JSON over one reliable, ordered data channel per pair, checked with zod on arriv
 
 `src/net/game/` implements `GameSource` (`src/ui/contract.ts`) from a `History` and the engine: the snapshot is the engine's `playerView` of the winning chain's tip for the viewer's seat, plus each seat's name, tile count and whether it is connected. `play` and `draw` are allowed only on your turn, are checked by the engine first (a refused move changes nothing and sends nothing), then signed, stored, added to the history and forwarded. A move is shown as settled once a majority of seats have built on it (net.md, "Simulator findings" 1). `vote`, `dismiss` and `chat` do nothing in this build.
 
+### The browser shell
+
+The part in `src/app/online/` that joins the pure parts to the browser. It comes before the lobby and the network `GameSource`, so until those land the room shows the lobby screen with who is connected and no Start button.
+
+- **Routes:** `play.html#online` is Home for real rooms: your name and Create room (recent rooms come with storage). Create room makes a 16-byte secret, works out this browser's key for it and opens `#r/<secret>/<that key>`. Any `#r/…` link opens the room; the mock `#home` and `#lobby` stay as they are.
+- **Your name** is kept in `localStorage` with the master secret. A join request carries it so the member can see who is asking: `/q/<code>/<name>`, the name as base64url of at most 32 characters of UTF-8 (longer names are cut). It is unchecked display text from a link someone sent you, shown and never trusted.
+- **The room tab** is the tab that holds the room's Web Lock. It owns the peer set and every connection, answers join requests, and accepts welcomes. A tab that can't get the lock says "This room is open in another tab" and connects to nobody.
+- **What the room tab shows:** the creator sees the lobby at once. Anyone else sees "Ask to join", then "Waiting for someone to let you in" with the request's 10 minutes counting down, until their first connection opens; then the lobby.
+- **A link opened in a new tab** is handed to this browser's room tab over a `BroadcastChannel` named after the room code, and also left in `localStorage` for a room tab that is asleep and checks when it wakes. Each message names the room secret, and a room tab ignores any other room's.
+  - A **request** link: the room tab answers it and sends the welcome code back, and the new tab shows "Let Sam in?" with the welcome link to send. If no room tab answers within 2 s and the lock is free, the new tab becomes the room tab itself and answers.
+  - A **welcome** link: the room tab acknowledges it and accepts it, and the new tab says "Connected. Go back to your game tab". If nothing answers within 2 s, the new tab shows the link to copy and paste into the waiting tab (Paste link).
+- **Connections:** one `RTCPeerConnection` and one data channel per peer, with the STUN servers the test page uses. Codes are the test page's compact codes, with full codes when a compact one can't be made. An introduction's connection that hasn't opened after 30 s is closed; a manual request lives for its 10 minutes.
+- A peer closed for another version shows "This friend has a different version of the game".
+
 ### Acceptance criteria
 
 All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run on the simulator's network; browser tests in `e2e/` with two or three tabs on one machine (a smoke test only: it proves nothing about NAT, see `AGENTS.md`).
@@ -530,8 +544,12 @@ All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run 
 - **AC-NET-47** (planned) The network `GameSource` refuses a play or draw out of turn or that the engine rejects, without signing or sending anything; an accepted one is signed, stored and sent once.
 - **AC-NET-48** A peer with a different `hello` version is closed with a reason saying so, and the version it sent; the browser shell shows the message.
 - **AC-UI-49** (planned) In a browser: two tabs join one room by request and welcome links, the creator starts, and each tab plays a turn that the other tab then shows, with neither tab passing another link.
-- **AC-UI-50** (planned) In a browser: a third tab joins with one request and welcome exchange and ends up connected to both other tabs.
-- **AC-UI-51** (planned) In a browser: a second tab of the same browser in the same room says the room is open in another tab and can't play.
+- **AC-UI-50** In a browser: a third tab joins with one request and welcome exchange and ends up connected to both other tabs.
+- **AC-UI-51** In a browser: a second tab of the same browser in the same room says the room is open in another tab and can't play.
+- **AC-NET-50** A join request link carries the joiner's name, cut to 32 characters, and reads back the same; a link without a name, or with a name that isn't valid base64url or UTF-8, reads as no name, and the room and code still read.
+- **AC-UI-52** In a browser: a request link opened in a new tab of the member's browser shows "Let <name> in?" with a welcome link made by the room tab; the welcome link opened in a new tab of the joiner's browser says "Connected" and the joiner's room tab shows the lobby.
+- **AC-UI-53** In a browser: a request link opened when the member's browser has no room tab open makes the new tab the room tab, and the joiner still connects.
+- **AC-UI-54** In a browser: a welcome link that no room tab answers shows the link to copy, and pasting it into the waiting tab connects.
 
 ### Open questions
 

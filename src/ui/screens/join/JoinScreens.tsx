@@ -2,7 +2,7 @@
 // One rule everywhere: open the link you were sent, and the app shows one big button for
 // what to send back. These are presentational: the transport will supply the callbacks.
 
-import { Check, ClipboardPaste, Copy, QrCode, ScanLine, Share2, WifiOff } from 'lucide-react'
+import { AppWindow, Check, ClipboardPaste, Copy, QrCode, ScanLine, Share2, WifiOff } from 'lucide-react'
 import { Button } from '../../components/Button'
 import { clock } from '../../model/labels'
 import { JoinLayout, Ring, Title } from './JoinLayout'
@@ -173,6 +173,36 @@ export function JoinFailed(p: { room: string; name: string; onRetry?: () => void
       </Button>
       <Button variant="outline" onClick={p.onAskOther}>
         Ask someone else
+      </Button>
+    </JoinLayout>
+  )
+}
+
+/** This browser already has the room open in another tab, which is the one that plays. */
+export function RoomOpenElsewhere({ room, letIn = false }: { room: string; letIn?: boolean | undefined }) {
+  return (
+    <JoinLayout room={room}>
+      <div className="mx-auto grid size-20 place-items-center rounded-full bg-gold/15 text-gold">
+        <AppWindow className="size-9" aria-hidden="true" />
+      </div>
+      <Title
+        sub={letIn ? 'Switch to that tab to let them in.' : 'Switch to that tab. Only one tab can play in a room.'}
+      >
+        This room is open in another tab
+      </Title>
+    </JoinLayout>
+  )
+}
+
+/** A welcome link opened where no tab is waiting for it, e.g. a chat app's own browser. */
+export function PassLinkBack({ room, onCopy }: { room: string; onCopy?: (() => void) | undefined }) {
+  return (
+    <JoinLayout room={room}>
+      <Title sub="No tab in this browser asked to join. Copy the link, go to the tab that did, and tap Paste link.">
+        Paste this into your waiting tab
+      </Title>
+      <Button variant="primary" size="lg" onClick={onCopy}>
+        <Copy className="size-5" aria-hidden="true" /> Copy link
       </Button>
     </JoinLayout>
   )

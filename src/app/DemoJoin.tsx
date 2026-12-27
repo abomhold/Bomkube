@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react'
-import { AskToJoin, ConnectedGoBack, JoinFailed, Joining, LetIn, WaitingToJoin } from '../ui/screens/join/JoinScreens'
+import {
+  AskToJoin,
+  ConnectedGoBack,
+  JoinFailed,
+  Joining,
+  LetIn,
+  PassLinkBack,
+  RoomOpenElsewhere,
+  WaitingToJoin,
+} from '../ui/screens/join/JoinScreens'
 
 const ROOM = 'K7QM'
 
@@ -37,6 +46,10 @@ export function DemoJoin({ screen }: { screen: string }) {
       )
     case 'failed':
       return <JoinFailed room={ROOM} name="Maya" />
+    case 'elsewhere':
+      return <RoomOpenElsewhere room={ROOM} />
+    case 'pass-back':
+      return <PassLinkBack room={ROOM} />
     case 'rejoin':
       return <AskToJoin mode="rejoin" room={ROOM} name={name} onName={setName} />
     default:

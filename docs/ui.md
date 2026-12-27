@@ -204,7 +204,8 @@ For the no-relay option in net.md, players pass two links by hand. The aim is th
 | 4 | Automatic | "Connecting you to the others… 3 of 5", then the lobby or the game |
 
 - **Waiting state:** after step 1 the joiner sees "Waiting for someone to let you in", with a ring showing how long the request is still good and a one-tap "Make a new request" when it runs out.
-- **Paste button:** always visible on the waiting screen, for chat apps that open links in their own browser.
+- **Paste button:** always visible on the waiting screen, for chat apps that open links in their own browser. A welcome link opened where no tab is waiting (that chat app's browser) says "Paste this into your waiting tab" with a Copy link button.
+- **One tab per room:** a second tab of the same browser in the same room says "This room is open in another tab" and plays nothing (net.md, "The browser shell").
 - **In person:** "Show QR" and "Scan" on both sides, so two scans replace two messages.
 - **Rejoining:** the same screens, worded "Rejoin" and "Let Sam back in?".
 - **Leaving:** a warning before closing or refreshing during a live game: "You'll need a new link from someone to get back in."

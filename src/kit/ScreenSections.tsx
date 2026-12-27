@@ -11,6 +11,8 @@ const JOIN = [
   ['failed', "Couldn't connect"],
   ['rejoin', 'Rejoin'],
   ['let-back-in', 'Let Sam back in?'],
+  ['elsewhere', 'Open in another tab'],
+  ['pass-back', 'Paste into your waiting tab'],
 ] as const
 
 export function ScreenSections() {
@@ -37,6 +39,7 @@ export function ScreenSections() {
           <PhoneFrame hash="#home" label="Home" />
           <PhoneFrame hash="#lobby" label="Lobby (creator)" />
           <PhoneFrame hash="#lobby/guest" label="Lobby (joined)" />
+          <PhoneFrame hash="#lobby/early" label="Lobby (before Start works)" />
           <PhoneFrame hash="#game/over" label="Result" />
         </div>
       </Section>
