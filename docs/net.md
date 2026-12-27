@@ -478,7 +478,7 @@ JSON over one reliable, ordered data channel per pair, checked with zod on arriv
 
 | Message | Content | When |
 |---|---|---|
-| `hello` | `v`, own public key, proof, the tip it holds, and the public keys it is connected to | First message, both ways |
+| `hello` | `v`, own public key, proof, the tip it holds, and the public keys it is connected to | First message, both ways; sent again, with the new list, whenever the sender's connections change |
 | `have` | IDs of the events it holds, at most 900 per message, and `more` while further `have` messages follow (a game is a few hundred events) | After `hello`, and after reconnecting |
 | `events` | Signed events: at most 32, and no more than fit in 60 KB of JSON | Answering `have` with what the other side lacks, in batches; and forwarding a new event |
 | `intro` | `to`, `from`, a request or welcome code | Introductions, below |
@@ -494,9 +494,13 @@ JSON over one reliable, ordered data channel per pair, checked with zod on arriv
 
 ### Introductions
 
-- When A has connected to B, A's `hello` lists A's peers. For every peer C of A that B isn't connected to, the one of B and C with the **lower public key** makes a request code and sends it to the other in an `intro` through A; the other answers with a welcome code the same way. A forwards an `intro` only to a peer it is connected to, and only when `from` is the peer that sent it.
+- Every `hello` lists the sender's peers, and a peer sends `hello` again to everyone whenever its own connections change. So when B connects to A, A's existing peers learn about B, and B learns about them.
+- For every key K that a peer N lists and I'm not connected to, if my key is **lower** than K, I make a request code and send it to K in an `intro` through N; K answers with a welcome code through N the same way. Exactly one side of each pair starts, so two connections never cross.
+- A forwards an `intro` only to a peer it is connected to, and only when `from` is the peer that sent it. An `intro` addressed to me is taken from any peer that has passed its `hello`.
+- The connection an introduction opens must say `hello` with the key it was introduced as, or it is closed. A connection to my own key, or a second one to a key I'm already connected to, is closed too.
+- The browser shell makes and accepts the codes behind a small interface (make a request for a key, answer one, accept a welcome), so the peer set runs on an in-memory network in tests.
 - So a newcomer needs one manual exchange with any member, and everyone else connects through introductions: 9 manual exchanges for 10 players.
-- A pair whose direct connection doesn't open within 20 s gives up on it and keeps getting each other's events through whoever both are connected to.
+- A pair whose direct connection doesn't open within 20 s gives up on it for the rest of the session (O-16 may change this) and keeps getting each other's events through whoever both are connected to.
 
 ### Lobby and start
 
@@ -513,18 +517,18 @@ JSON over one reliable, ordered data channel per pair, checked with zod on arriv
 All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run on the simulator's network; browser tests in `e2e/` with two or three tabs on one machine (a smoke test only: it proves nothing about NAT, see `AGENTS.md`).
 
 - **AC-NET-37** The same room secret always gives the same four-character room code, which uses only the allowed characters; the same master secret and room secret always give the same key pair, and two rooms give different keys.
-- **AC-NET-38** (planned) A `hello` whose membership proof doesn't match the room secret closes the connection, and no message from that peer reaches the history.
+- **AC-NET-38** A `hello` whose membership proof doesn't match the room secret closes the connection, and no message from that peer reaches the history. So does any other message before a valid `hello`.
 - **AC-NET-39** A wire message that fails its schema or is over 64 KB is dropped without effect; three in a row close the connection.
-- **AC-NET-40** (planned) After two peers holding different parts of a log connect, both hold the same events, sent in batches of at most 32 events and 60 KB.
-- **AC-NET-41** (planned) A new event reaches every peer connected to its author directly or through others, and no peer sends the same event to the same peer twice.
-- **AC-NET-42** (planned) Under the simulator's delay, loss, duplication and splits, peers that end up connected end up with the same events and the same winning chain.
-- **AC-NET-43** (planned) When a newcomer connects to one member of a room, it ends up connected directly to every member it can reach, with the lower key of each pair making the request, and with one manual exchange in total.
-- **AC-NET-44** (planned) An `intro` is forwarded only to a connected peer it is addressed to, and only when it came from the peer it names as `from`.
+- **AC-NET-40** After two peers holding different parts of a log connect, both hold the same events, sent in batches of at most 32 events and 60 KB.
+- **AC-NET-41** A new event reaches every peer connected to its author directly or through others, and no connection carries the same event in the same direction twice (a reconnection may resend what was lost in flight).
+- **AC-NET-42** Under random delays, cut connections (losing what was in flight) and reconnections, peers that end up connected end up with the same events and the same winning chain. A data channel is reliable and ordered, so loss and duplication only happen across a cut.
+- **AC-NET-43** When a newcomer connects to one member of a room, it ends up connected directly to every member it can reach, with the lower key of each pair making the request, and with one manual exchange in total.
+- **AC-NET-44** An `intro` is forwarded only to a connected peer it is addressed to, and only when it came from the peer it names as `from`.
 - **AC-NET-45** (planned) A peer's own move is stored before it is sent, and after a reload the stored move is sent again rather than a new one being made.
 - **AC-NET-46** (planned) A `genesis` from the room's lobby seats the keys in join order with the creator's seed; every peer that holds it shows the same first snapshot for each seat.
 - **AC-NET-49** (planned) A `genesis` signed by any key but the creator's in the room link is rejected; `join` events sync between peers like game events.
 - **AC-NET-47** (planned) The network `GameSource` refuses a play or draw out of turn or that the engine rejects, without signing or sending anything; an accepted one is signed, stored and sent once.
-- **AC-NET-48** (planned) A peer with a different `hello` version is closed with a message saying so.
+- **AC-NET-48** A peer with a different `hello` version is closed with a reason saying so, and the version it sent; the browser shell shows the message.
 - **AC-UI-49** (planned) In a browser: two tabs join one room by request and welcome links, the creator starts, and each tab plays a turn that the other tab then shows, with neither tab passing another link.
 - **AC-UI-50** (planned) In a browser: a third tab joins with one request and welcome exchange and ends up connected to both other tabs.
 - **AC-UI-51** (planned) In a browser: a second tab of the same browser in the same room says the room is open in another tab and can't play.

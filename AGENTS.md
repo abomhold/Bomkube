@@ -50,6 +50,7 @@ src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   sim/                  in-memory N-peer simulator and the net.md safety properties
   room/                 room link, room code, per-room keys, membership proof (net.md, "The first online build")
   wire/                 messages between two peers and the guard that checks them on arrival
+  peers/                the peer set: first message, sync, forwarding, introductions; testnet.ts is its in-memory network
 src/handshake-test/     the test page; browser-only code lives here
   main.ts               screens and the request / reply flows
   rtc.ts                thin RTCPeerConnection helpers
