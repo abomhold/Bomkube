@@ -13,8 +13,11 @@ export function signGenesis(
   seats: readonly string[],
   seed: string,
   createdAt: number,
+  /** Play again: the finished game this one follows. */
+  after?: string,
 ): SignedEvent {
-  return signer.sign(template({ t: 'genesis', v: PROTOCOL_VERSION, config, seats: [...seats], seed }, createdAt))
+  const content = { t: 'genesis', v: PROTOCOL_VERSION, config, seats: [...seats], seed }
+  return signer.sign(template(after === undefined ? content : { ...content, after }, createdAt))
 }
 
 /** Signs `move` on top of `parent`, or returns the engine's error. */

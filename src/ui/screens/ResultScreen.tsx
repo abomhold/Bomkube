@@ -21,6 +21,18 @@ export function ResultScreen(p: {
   onReplay?: (() => void) | undefined
   /** Local games: a way back to setup, in place of Replay. */
   onLeave?: (() => void) | undefined
+  /** Online games: Play again in place of Rematch (ui.md, "Playing again"). */
+  again?:
+    | {
+        in: boolean
+        /** "Maya and Sam are in · waiting for Ana". */
+        line: string
+        startWith: number | null
+        onPlayAgain?: (() => void) | undefined
+        onStartWith?: (() => void) | undefined
+        onLobby?: (() => void) | undefined
+      }
+    | undefined
 }) {
   return (
     <JoinLayout room={p.room}>
@@ -52,20 +64,41 @@ export function ResultScreen(p: {
           ))}
         </tbody>
       </table>
-      <div className="grid grid-cols-2 gap-3">
-        <Button variant="primary" onClick={p.onRematch}>
-          <RotateCcw className="size-4" aria-hidden="true" /> Rematch
-        </Button>
-        {p.onLeave ? (
-          <Button variant="outline" onClick={p.onLeave}>
-            New game
+      {p.again ? (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="primary" disabled={p.again.in} onClick={p.again.onPlayAgain}>
+              <RotateCcw className="size-4" aria-hidden="true" /> {p.again.in ? "You're in" : 'Play again'}
+            </Button>
+            <Button variant="outline" onClick={p.again.onLobby}>
+              Back to lobby
+            </Button>
+          </div>
+          <p role="status" className="text-sm text-muted">
+            {p.again.line}
+          </p>
+          {p.again.startWith !== null && (
+            <Button variant="secondary" className="w-full" onClick={p.again.onStartWith}>
+              Start with {p.again.startWith}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="primary" onClick={p.onRematch}>
+            <RotateCcw className="size-4" aria-hidden="true" /> Rematch
           </Button>
-        ) : (
-          <Button variant="outline" onClick={p.onReplay}>
-            <History className="size-4" aria-hidden="true" /> Replay
-          </Button>
-        )}
-      </div>
+          {p.onLeave ? (
+            <Button variant="outline" onClick={p.onLeave}>
+              New game
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={p.onReplay}>
+              <History className="size-4" aria-hidden="true" /> Replay
+            </Button>
+          )}
+        </div>
+      )}
     </JoinLayout>
   )
 }

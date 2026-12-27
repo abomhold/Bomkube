@@ -64,10 +64,21 @@ export class RoomData {
     void this.disk.save(e).then(() => publish(e))
   }
 
-  /** The creator's Start. */
-  start(openingPoints: number, random: Random, publish: (e: SignedEvent) => void): void {
-    if (this.log.game() || this.log.members().length < 2) return
-    const g = startGame(this.signer, this.log.members(), openingPoints, bytesToHex(random(32)), nowSec())
+  /** The room's game is finished, or there is none: Start in the lobby may begin a new one. */
+  canStart(): boolean {
+    const g = this.log.game()
+    return (!g || this.log.finished(g)) && this.log.members().length >= 2
+  }
+
+  /** The creator's Start. `override` replaces fields of the lobby's config (the browser tests' tiny deck). */
+  start(
+    openingPoints: number,
+    random: Random,
+    publish: (e: SignedEvent) => void,
+    override: Partial<Config> = {},
+  ): void {
+    if (!this.canStart()) return
+    const g = startGame(this.signer, this.log.members(), openingPoints, bytesToHex(random(32)), nowSec(), override)
     void this.disk.save(g).then(() => publish(g))
   }
 
@@ -76,6 +87,11 @@ export class RoomData {
     const g = this.log.game()
     if (!g) return 'none'
     return g.root.keys.includes(this.signer.pubkey) ? 'seated' : 'watching'
+  }
+
+  /** The ID of the room's game, or null. */
+  gameId(): string | null {
+    return this.log.game()?.game ?? null
   }
 
   /** The game's GameSource, made once the room has a game. */

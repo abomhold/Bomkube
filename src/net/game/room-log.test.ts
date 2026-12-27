@@ -84,7 +84,7 @@ describe('the game', () => {
     )
   })
 
-  it('the earliest genesis by the creator is the game, whatever order they arrive in', () => {
+  it("the latest Start by the creator is the room's game, whatever order they arrive in", () => {
     const a = joined()
     const b = joined()
     const early = startGame(maya, a.members(), 30, SEED, 50)
@@ -93,8 +93,8 @@ describe('the game', () => {
     a.add(early)
     b.add(early)
     b.add(late)
-    expect(a.game()?.game).toBe(early.id)
-    expect(b.game()?.game).toBe(early.id)
+    expect(a.game()?.game).toBe(late.id)
+    expect(b.game()?.game).toBe(late.id)
   })
 
   it('AC-NET-46: Start seats the joined keys in join order, with the creator seed and the chosen opening points', () => {

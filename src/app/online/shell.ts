@@ -4,6 +4,7 @@
 // rules it runs are in src/net.
 
 import { bytesToHex } from '@noble/hashes/utils.js'
+import type { Config } from '../../engine'
 import { type CloseReason, PeerSet } from '../../net/peers/peer-set'
 import { formatRoomLink, parseRoomLink, type RoomRef, roomCode } from '../../net/room/room'
 import { type Opened, REQUEST_MS, RtcDialer } from './dialer'
@@ -39,9 +40,31 @@ export interface RoomState {
   members: readonly RoomMember[]
   /** The creator's choice in the lobby. */
   openingPoints: number
+  /** The room's game, so the game screen is rebuilt when the next one starts. */
+  gameId: string | null
+  /** Back to lobby was tapped on this game's result. */
+  lobbyAfter: string | null
+  /** Start in the lobby may begin a game now. */
+  canStart: boolean
 }
 
 const VERSION_NOTICE = 'This friend has a different version of the game'
+
+/** Config fields from `bomkube:test-config` (the browser tests' tiny deck); {} if unset or invalid. */
+function testConfig(): Partial<Config> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem('bomkube:test-config') ?? 'null')
+    if (typeof v !== 'object' || v === null) return {}
+    const out: Record<string, number> = {}
+    for (const k of ['colours', 'maxValue', 'copies', 'jokers', 'handSize', 'openingPoints'] as const) {
+      const x = (v as Record<string, unknown>)[k]
+      if (typeof x === 'number' && Number.isInteger(x) && x >= 0) out[k] = x
+    }
+    return out as Partial<Config>
+  } catch {
+    return {}
+  }
+}
 
 /** The STUN servers: the default list, or a JSON list in `bomkube:stun` (the browser tests set `[]`). */
 function stunServers(): string[] {
@@ -100,6 +123,9 @@ export class RoomShell {
       notice: null,
       members: [],
       openingPoints: 30,
+      gameId: null,
+      lobbyAfter: null,
+      canStart: false,
     }
     this.dialer = new RtcDialer((o) => this.opened(o), stunServers())
     this.peerSet = new PeerSet({
@@ -200,7 +226,14 @@ export class RoomShell {
 
   /** The creator's Start. */
   start(): void {
-    if (this.state.creator) this.data.start(this.state.openingPoints, browserRandom, (e) => this.peerSet.publish(e))
+    if (this.state.creator)
+      this.data.start(this.state.openingPoints, browserRandom, (e) => this.peerSet.publish(e), testConfig())
+  }
+
+  /** Back to lobby on the result: the lobby until the room's next game starts. */
+  backToLobby(): void {
+    this.set({ lobbyAfter: this.state.gameId })
+    this.roomChanged()
   }
 
   /** The game's rules, for the screen's own checks. */
@@ -318,7 +351,9 @@ export class RoomShell {
   private roomChanged(): void {
     const connected = new Set([this.state.me, ...this.peerSet.peers()])
     const members = this.data.log.members().map((m) => ({ key: m.key, name: m.name, connected: connected.has(m.key) }))
-    const game = this.data.game()
+    const gameId = this.data.gameId()
+    const lobbyAfter = this.state.lobbyAfter === gameId ? this.state.lobbyAfter : null
+    const game = lobbyAfter ? 'none' : this.data.game()
     const phase: Phase =
       game === 'seated' || (game === 'watching' && this.connectedOnce)
         ? 'game'
@@ -327,7 +362,7 @@ export class RoomShell {
           : this.state.phase === 'game' || this.state.phase === 'lobby'
             ? 'ask'
             : this.state.phase
-    this.set({ members, phase })
+    this.set({ members, phase, gameId, lobbyAfter, canStart: this.data.canStart() })
   }
 
   private closedFor(reason: CloseReason): void {

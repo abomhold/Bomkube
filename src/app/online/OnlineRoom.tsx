@@ -157,7 +157,7 @@ function Room({ shell }: { shell: RoomShell }) {
       />
     )
   } else if (s.phase === 'game') {
-    screen = <OnlineGame shell={shell} />
+    screen = <OnlineGame key={s.gameId ?? 'none'} shell={shell} />
   } else if (s.phase === 'lobby') {
     const players = s.members.map((m, seat) => ({
       seat,
@@ -238,5 +238,5 @@ function OnlineGame({ shell }: { shell: RoomShell }) {
   const source = useMemo(() => shell.gameSource(), [shell])
   const store = useMemo(() => (source ? createGameStore(source, uiRules(shell.gameConfig())) : null), [source, shell])
   if (!store) return null
-  return <GameScreen store={store} />
+  return <GameScreen store={store} onLobby={() => shell.backToLobby()} />
 }

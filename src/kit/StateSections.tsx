@@ -109,6 +109,7 @@ export function StateSections() {
             text="Couldn't connect to Maya directly. Try Wi-Fi instead of mobile data, or ask someone else to let you in."
             onDismiss={() => {}}
           />
+          <Banner tone="info" text="The next game started without you. You can watch it." onDismiss={() => {}} />
         </div>
       </Section>
 

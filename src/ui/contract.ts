@@ -61,6 +61,7 @@ export type Notice =
   | { id: string; kind: 'history-changed' }
   | { id: string; kind: 'rebased' }
   | { id: string; kind: 'connect-failed'; name: string }
+  | { id: string; kind: 'started-without-you' }
 
 export type HistoryAction =
   /** `points`: table total after minus before (docs/ui.md, "Scoreboard and history table"). */
@@ -101,6 +102,19 @@ export interface GameResult {
   scores: number[]
 }
 
+/** Play again after an online game (ui.md, "Playing again"). */
+export interface Rematch {
+  /** You tapped Play again. */
+  in: boolean
+  /** Players who are in, and those it is waiting for, by name in seat order. */
+  inNames: string[]
+  waitingFor: string[]
+  /** Of those it is waiting for, the ones not connected now. */
+  notConnected: string[]
+  /** "Start with N": the number who are in, once you and someone else are and not everyone is; else null. */
+  startWith: number | null
+}
+
 export interface GameSnapshot {
   deck: Deck
   /** The room's link secret. The UI shows a short fingerprint of it, never a readable name. */
@@ -127,6 +141,8 @@ export interface GameSnapshot {
   chat: ChatMessage[]
   /** Set once the game is over: the game screen is replaced by the result. */
   result: GameResult | null
+  /** Set on the result of an online game this player had a seat in. */
+  rematch?: Rematch | null | undefined
 }
 
 export type SetKind = 'run' | 'group' | 'invalid'
@@ -166,4 +182,8 @@ export interface GameSource {
   vote(noticeId: string, yes: boolean): void
   dismiss(noticeId: string): void
   chat(text: string): void
+  /** Online games: tap Play again on the result. */
+  playAgain?(): void
+  /** Online games: start the next game with those who are in. */
+  startNow?(): void
 }

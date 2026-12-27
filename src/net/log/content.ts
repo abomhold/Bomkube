@@ -21,6 +21,8 @@ export const genesisContent = z.strictObject({
     .refine((s) => new Set(s).size === s.length, 'duplicate seat key'),
   /** Shuffle seed. Commit-and-reveal replaces this later (net.md, "Starting a game"). */
   seed: hex64,
+  /** Play again: the finished game this one follows (net.md, "Playing again"). */
+  after: hex64.optional(),
 })
 
 export const moveContent = z.strictObject({
