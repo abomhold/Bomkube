@@ -47,6 +47,8 @@ export interface GameState {
   vote(noticeId: string, yes: boolean): void
   dismiss(noticeId: string): void
   chat(text: string): void
+  playAgain(): void
+  startNow(): void
 }
 
 export interface StoreOptions {
@@ -143,6 +145,8 @@ export function createGameStore(source: GameSource, rules: Rules, opts: StoreOpt
       vote: (id, yes) => source.vote(id, yes),
       dismiss: (id) => source.dismiss(id),
       chat: (text) => source.chat(text),
+      playAgain: () => source.playAgain?.(),
+      startNow: () => source.startNow?.(),
     }
   })
 

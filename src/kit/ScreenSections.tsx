@@ -40,6 +40,7 @@ export function ScreenSections() {
           <PhoneFrame hash="#lobby" label="Lobby (creator)" />
           <PhoneFrame hash="#lobby/guest" label="Lobby (joined)" />
           <PhoneFrame hash="#game/over" label="Result" />
+          <PhoneFrame hash="#game/over-online" label="Result (online, Play again)" />
         </div>
       </Section>
       <Section
@@ -48,7 +49,7 @@ export function ScreenSections() {
         note="Playable demos with fake players who draw when it's their turn. Open one full size to try drag-and-drop or tap a tile, then tap where it goes."
       >
         <div className="flex gap-5 overflow-x-auto pb-4">
-          {SCENARIOS.filter((s) => s.id !== 'over').map((s) => (
+          {SCENARIOS.filter((s) => !s.id.startsWith('over')).map((s) => (
             <PhoneFrame key={s.id} hash={`#game/${s.id}`} label={s.title} landscape />
           ))}
         </div>

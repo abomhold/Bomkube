@@ -34,7 +34,7 @@ export const roomLog = (): GameLog => new RoomLog(engineRules, fakeCrypto, maya.
 /** A room where the first `n` people joined, and Maya started a tiny game seating them. */
 export function tinyRoom(n: number): { log: GameLog; genesis: SignedEvent } {
   const log = roomLog()
-  people.slice(0, n).forEach((p, i) => log.add(signJoin(p.signer, p.name, 10 + i)))
+  for (const [i, p] of people.slice(0, n).entries()) log.add(signJoin(p.signer, p.name, 10 + i))
   const genesis = signGenesis(
     maya,
     tinyConfig,

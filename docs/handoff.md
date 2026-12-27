@@ -66,7 +66,7 @@ These were the open decisions. The owner settled them on 2026-12-26; `DECISIONS.
 4. Transport, rooms, start-up, live play. Then votes, presence, move links.
 5. UI from the mockup, with a kit page the designer can open on a phone.
 
-Status, 2026-12-26: steps 1, 2, 3 and 5 are built, and the first part of step 4: live play between devices over option B (`docs/net.md`, "The first online build"), from `play.html#online`. A local game (`docs/demo.md`) joins the engine to the UI on one device. Still to do in step 4: votes, presence and move links in the UI, Play again, and the phone tests (risks 2 and 3).
+Status, 2026-12-26: steps 1, 2, 3 and 5 are built, and the first part of step 4: live play between devices over option B (`docs/net.md`, "The first online build"), from `play.html#online`. A local game (`docs/demo.md`) joins the engine to the UI on one device. Play again (net.md and ui.md, "Playing again") starts the next game over the open connections. Still to do in step 4: votes, presence and move links in the UI, and the phone tests (risks 2 and 3).
 
 ## For the UI designer
 

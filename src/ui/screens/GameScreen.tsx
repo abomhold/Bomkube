@@ -20,6 +20,7 @@ import { unreadCount } from '../model/chat'
 import { derive } from '../model/derive'
 import { doneHint, nobodyOnline, openingLine, turnPill, waitingLine } from '../model/labels'
 import { compactPlayers, tileSizeFor } from '../model/layout'
+import { rematchLine } from '../model/rematch'
 import { rankScores, reasonText } from '../model/result'
 import { roomTag } from '../model/room'
 import { tileFace } from '../model/tiles'
@@ -35,6 +36,7 @@ export function GameScreen({
   local = false,
   onLeave,
   onRematch,
+  onLobby,
 }: {
   store: StoreApi<GameState>
   /** Everyone is at this device: no room, no connections, no chat (docs/demo.md). */
@@ -43,6 +45,8 @@ export function GameScreen({
   onLeave?: () => void
   /** Makes Rematch on the result work. */
   onRematch?: () => void
+  /** Online games: Back to lobby on the result. */
+  onLobby?: () => void
 }) {
   const s = useStore(store)
   const now = useNow()
@@ -69,6 +73,18 @@ export function GameScreen({
         you={snap.you}
         onRematch={onRematch}
         onLeave={onLeave}
+        again={
+          snap.rematch
+            ? {
+                in: snap.rematch.in,
+                line: rematchLine(snap.rematch),
+                startWith: snap.rematch.startWith,
+                onPlayAgain: s.playAgain,
+                onStartWith: s.startNow,
+                onLobby,
+              }
+            : undefined
+        }
       />
     )
   }

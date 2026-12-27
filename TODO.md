@@ -32,7 +32,7 @@ Spec: `docs/net.md`, "The first online build" (AC-NET-37 to 51, AC-UI-49 to 55),
 - [x] The room log (`join` events), IndexedDB storage, the network `GameSource`, the lobby and start (AC-NET-45 to 47, 49, 51; AC-UI-49, 55). The mocks behind `#home`, `#lobby`, `#join/*` and `#game/*` stay as the kit's demos.
 - [ ] **Phone tests of a real room** (owner): two phones on different networks, `play.html#online`, a game to the end. The browser tests only prove it on one machine.
 
-- [ ] **Play again without links** (`docs/net.md` and `docs/ui.md`, "Playing again"; AC-NET-31 to 36, AC-UI-45 to 48, planned). Spec approved 2026-12-26. Build it with the room and start-up code: keep connections open after a result, `again` taps, `genesis` with `after`, the lower-ID rule, and the result screen's "Play again" and "Start with N".
+- [x] **Play again without links** (`docs/net.md` and `docs/ui.md`, "Playing again"; AC-NET-31 to 35, AC-UI-45 to 48). AC-NET-36 waits for move links.
 
 ## After that (net.md build order 5 and 6)
 

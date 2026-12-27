@@ -195,11 +195,11 @@ The page warns before closing during a live game.
 
 **Acceptance criteria.** Node tests on the room log and the peer set's in-memory network (`src/net/game`), and the source (`src/app/online/source.test.ts`); browser tests in `e2e/` (ui.md, "Playing again").
 
-- **AC-NET-31** (planned) A `genesis` with `after` set is accepted only when `after` is a finished game in the same room and every seat it lists was a seat of that game.
-- **AC-NET-32** (planned) A peer that holds two valid geneses with the same `after` follows the one with the lower event ID, and every peer with the same events follows the same one.
-- **AC-NET-33** (planned) A new game starts on every seat's device from messages sent over the connections that were already open: no new handshake is made, and no link is needed.
-- **AC-NET-34** (planned) `again` taps from different peers combine: once every seat of the finished game has tapped, any of them may post the genesis; before that, only a seat that has tapped may start, with at least 2 tapped seats.
-- **AC-NET-35** (planned) A seat in the new game that rejoins after the start, with the same key, is on turn when its turn comes and its moves are accepted.
+- **AC-NET-31** A `genesis` with `after` set is accepted only when `after` is a finished game in the same room and every seat it lists was a seat of that game.
+- **AC-NET-32** A peer that holds two valid geneses with the same `after` follows the one with the lower event ID, and every peer with the same events follows the same one.
+- **AC-NET-33** A new game starts on every seat's device from messages sent over the connections that were already open: no new handshake is made, and no link is needed.
+- **AC-NET-34** `again` taps from different peers combine: once every seat of the finished game has tapped, any of them may post the genesis; before that, only a seat that has tapped may start, with at least 2 tapped seats.
+- **AC-NET-35** A seat in the new game that rejoins after the start, with the same key, is on turn when its turn comes and its moves are accepted.
 - **AC-NET-36** (planned) A move link that carries a `genesis` with `after` set imports the new game for a peer that holds the finished one.
 
 #### Playing at different times

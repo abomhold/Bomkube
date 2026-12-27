@@ -221,6 +221,20 @@ function over(now: number): GameSnapshot {
   }
 }
 
+// An online game is over: Sam is in for another, and it waits for the rest (ui.md, "Playing again").
+function overOnline(now: number): GameSnapshot {
+  return {
+    ...over(now),
+    rematch: {
+      in: true,
+      inNames: ['Sam', 'You'],
+      waitingFor: ['Maya', 'Jordan'],
+      notConnected: ['Jordan'],
+      startWith: 2,
+    },
+  }
+}
+
 export const SCENARIOS: Scenario[] = [
   {
     id: 'mockup',
@@ -233,6 +247,7 @@ export const SCENARIOS: Scenario[] = [
   { id: 'mail', title: 'By mail, offline, waiting for Sam', snapshot: mail },
   { id: 'six', title: 'Six colours, history changed', snapshot: sixColour },
   { id: 'over', title: 'Game over, Maya wins', snapshot: over },
+  { id: 'over-online', title: 'Game over online, Play again', snapshot: overOnline },
 ]
 
 export function findScenario(id: string | undefined): Scenario {

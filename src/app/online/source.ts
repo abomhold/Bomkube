@@ -5,14 +5,16 @@
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { type Config, type GameState, playerView, poolSize, seatOnTurn } from '../../engine'
 import { describeMove } from '../../local/game'
+import { signAgain } from '../../net/game/again'
 import type { RoomLog } from '../../net/game/room-log'
+import { startAgain } from '../../net/game/start'
 import { signMove } from '../../net/log/author'
 import { parseContent } from '../../net/log/content'
 import { engineRules, type PlayerMove } from '../../net/log/engine-rules'
 import type { SignedEvent, Signer } from '../../net/log/event'
 import type { History, LogNode } from '../../net/log/history'
 import { roomCode } from '../../net/room/room'
-import type { GameSnapshot, GameSource, HistoryEntry, Seat } from '../../ui/contract'
+import type { GameSnapshot, GameSource, HistoryEntry, Notice, Rematch, Seat } from '../../ui/contract'
 
 type Log = RoomLog<Config, GameState, PlayerMove>
 type Game = History<Config, GameState, PlayerMove>
@@ -28,6 +30,8 @@ export interface NetworkSourceOptions {
   /** Adds the event to the log and sends it to every peer (the peer set's publish). */
   publish(e: SignedEvent): void
   now(): number
+  /** For the next game's seed. */
+  random?: (n: number) => Uint8Array
 }
 
 export interface NetworkSource extends GameSource {
@@ -74,7 +78,69 @@ export function createNetworkSource(o: NetworkSourceOptions): NetworkSource {
   const tipSeen = new Map<string, number>()
   const secretHex = bytesToHex(o.roomSecret)
   const code = roomCode(o.roomSecret)
+  const random = o.random ?? ((n: number) => crypto.getRandomValues(new Uint8Array(n)))
+  const me = o.signer.pubkey
+  const nowSec = () => Math.floor(o.now() / 1000)
   let sending = false
+  /** Games this source has started a next game after (by tapping Start with N, or by itself). */
+  const started = new Set<string>()
+  const dismissed = new Set<string>()
+  const names = () => new Map(o.log.members().map((m) => [m.key, m.name]))
+
+  /** Play again on a finished game this browser had a seat in; null otherwise. */
+  function rematch(g: Game): Rematch | null {
+    const keys = g.tip().keys
+    if (!o.log.finished(g) || !keys.includes(me)) return null
+    const taps = o.log.taps(g.game)
+    const n = names()
+    const connected = new Set([me, ...o.connected()])
+    const name = (k: string) => n.get(k) ?? shortName(k)
+    const waiting = keys.filter((k) => !taps.includes(k))
+    const isIn = taps.includes(me)
+    return {
+      in: isIn,
+      inNames: taps.map(name),
+      waitingFor: waiting.map(name),
+      notConnected: waiting.filter((k) => !connected.has(k)).map(name),
+      startWith: isIn && taps.length >= 2 && waiting.length > 0 ? taps.length : null,
+    }
+  }
+
+  function notices(g: Game): Notice[] {
+    const run = o.log.games()
+    const prev = run.at(-2)
+    const leftOut = prev?.tip().keys.includes(me) && !g.root.keys.includes(me)
+    const id = `left-out-${g.game}`
+    return leftOut && !dismissed.has(id) ? [{ id, kind: 'started-without-you' }] : []
+  }
+
+  /** Signs and sends one of this player's own events: stored first, then sent. */
+  function send(e: SignedEvent): void {
+    sending = true
+    void o.save(e).then(() => {
+      sending = false
+      o.publish(e)
+      refresh()
+    })
+  }
+
+  function startNext(g: Game, taps: readonly string[]): void {
+    if (started.has(g.game) || sending) return
+    started.add(g.game)
+    send(startAgain(o.signer, g, taps, bytesToHex(random(32)), nowSec()))
+  }
+
+  /** When everyone is in, the lowest key among this seat and the seats it is connected to starts. */
+  function autoStart(): void {
+    const g = o.log.game()
+    if (!g || !o.log.finished(g)) return
+    const keys = g.tip().keys
+    const taps = o.log.taps(g.game)
+    if (!keys.includes(me) || taps.length < keys.length) return
+    const reachable = new Set([me, ...o.connected()])
+    const lowest = keys.filter((k) => reachable.has(k)).sort()[0]
+    if (lowest === me) startNext(g, taps)
+  }
 
   const game = (): Game => {
     const g = o.log.game()
@@ -90,7 +156,7 @@ export function createNetworkSource(o: NetworkSourceOptions): NetworkSource {
     const keys = tip.keys
     const you = keys.indexOf(o.signer.pubkey)
     if (!tipSeen.has(tip.id)) tipSeen.set(tip.id, o.now())
-    const names = new Map(o.log.members().map((m) => [m.key, m.name]))
+    const nameOf = names()
     const connected = new Set(o.connected())
     const noOpening = c.openingPoints === 0
     return {
@@ -101,7 +167,7 @@ export function createNetworkSource(o: NetworkSourceOptions): NetworkSource {
       order: state.order,
       players: keys.map((key, seat) => ({
         seat,
-        name: names.get(key) ?? shortName(key),
+        name: nameOf.get(key) ?? shortName(key),
         tileCount: state.racks[seat]?.length ?? 0,
         opened: noOpening || state.opened[seat] === true,
         presence: key === o.signer.pubkey || connected.has(key) ? { kind: 'online' } : { kind: 'away' },
@@ -115,20 +181,22 @@ export function createNetworkSource(o: NetworkSourceOptions): NetworkSource {
       openingPoints: c.openingPoints,
       sync: {
         state: connected.size > 0 ? 'synced' : 'offline',
-        peers: [...connected].map((key) => ({ name: names.get(key) ?? shortName(key), state: 'connected' as const })),
+        peers: [...connected].map((key) => ({ name: nameOf.get(key) ?? shortName(key), state: 'connected' as const })),
       },
       sending,
-      notices: [],
+      notices: notices(g),
       history: entries(g, g.chain(), keys.length),
       chat: [],
       result: state.result ?? null,
+      rematch: rematch(g),
     }
   }
 
   let snap = build()
-  const refresh = () => {
+  function refresh(): void {
     snap = build()
     for (const fn of [...listeners]) fn()
+    autoStart()
   }
   const stop = o.log.subscribe(refresh)
 
@@ -137,15 +205,10 @@ export function createNetworkSource(o: NetworkSourceOptions): NetworkSource {
     const g = game()
     const tip = g.tip()
     if (engineRules.seatOnTurn(tip.state) !== tip.keys.indexOf(o.signer.pubkey)) return
-    const e = signMove(engineRules, o.signer, g.game, tip, m, Math.floor(o.now() / 1000))
+    const e = signMove(engineRules, o.signer, g.game, tip, m, nowSec())
     if ('error' in e) return
-    sending = true
+    send(e)
     refresh()
-    void o.save(e).then(() => {
-      sending = false
-      o.publish(e)
-      refresh()
-    })
   }
 
   return {
@@ -157,8 +220,22 @@ export function createNetworkSource(o: NetworkSourceOptions): NetworkSource {
     play: (table) => move({ type: 'play', table }),
     draw: () => move({ type: 'draw' }),
     vote() {},
-    dismiss() {},
+    dismiss(id) {
+      dismissed.add(id)
+      refresh()
+    },
     chat() {},
+    playAgain() {
+      const g = game()
+      if (sending || !rematch(g) || o.log.taps(g.game).includes(me)) return
+      send(signAgain(o.signer, g.game, nowSec()))
+      refresh()
+    },
+    startNow() {
+      const g = game()
+      if (rematch(g)?.startWith == null) return
+      startNext(g, o.log.taps(g.game))
+    },
     refresh,
     close: stop,
   }

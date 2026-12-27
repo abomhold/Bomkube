@@ -16,7 +16,7 @@ A browser-only, Rummikub-style tile game for 2–10 players, with no server. Eve
 - `docs/demo.md`: the local game (the playable demo): setup, bots, pass-and-play, saving.
 - `docs/workflow.md`: how a change goes from spec to PR, and the gates.
 
-Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. `play.html` opens a playable local game (engine + UI on one device, bots and pass-and-play; `docs/demo.md`). The log runs the same engine through an adapter, and `play.html#online` makes real rooms that connect devices over WebRTC (joining, introductions, the lobby, and a game played to the end; votes and Play again come next). The handshake test page (`index.html`) is still the tool for phone tests.
+Current state: the engine (`src/engine`), the signed move log and simulator (`src/net/log`, `src/net/sim`) and the game UI (`play.html`) exist. `play.html` opens a playable local game (engine + UI on one device, bots and pass-and-play; `docs/demo.md`). The log runs the same engine through an adapter, and `play.html#online` makes real rooms that connect devices over WebRTC (joining, introductions, the lobby, a game played to the end, and Play again; votes come next). The handshake test page (`index.html`) is still the tool for phone tests.
 
 ## Commands
 
@@ -50,7 +50,7 @@ src/net/                pure logic: no DOM, no browser-only APIs, runs in Node
   sim/                  in-memory N-peer simulator and the net.md safety properties
   room/                 room link, room code, per-room keys, membership proof (net.md, "The first online build")
   wire/                 messages between two peers and the guard that checks them on arrival
-  game/                 the room log: join events, the creator's genesis, the game's History; Start
+  game/                 the room log: join and again events, the games and their History; Start and Play again
   peers/                the peer set: first message, sync, forwarding, introductions; testnet.ts is its in-memory network
 src/handshake-test/     the test page; browser-only code lives here
   main.ts               screens and the request / reply flows
@@ -68,7 +68,7 @@ src/ui/                 the game UI (React + Tailwind)
 src/kit/                the kit page: every component in every state, fake data
 src/app/                play.html entry and hash routes; LocalPlay.tsx joins src/local to storage, timers and randomness; Demo*.tsx serve the mock routes
   online/               the browser shell for real rooms: identity (master secret, name), rtc.ts and dialer.ts (WebRTC), handoff.ts (links between tabs), shell.ts (the room tab), room-data.ts and idb.ts (the room log and IndexedDB), source.ts (the network GameSource, pure), OnlineHome/OnlineRoom
-e2e/                    Playwright tests for acceptance criteria that need a browser
+e2e/                    Playwright tests for acceptance criteria that need a browser; rooms.ts has the helpers for real rooms
 tools/trace/            `pnpm trace`: acceptance-criteria IDs in docs/ vs tests
 docs/                   design docs, spec-template.md, mockup
 .claude/                agents, the /feature skill, and the format and verify hooks

@@ -231,15 +231,15 @@ The game is a log, so these cost almost nothing:
 - When everyone from the last game is in, the next game starts by itself and the game screen replaces the result.
 - Once you are in and at least one other player is, a second button, "Start with 3", starts without the rest. Players left out see "The next game started without you" and can watch it.
 - A player who closed the tab and comes back with the room link sees the result of the last game, or the next game if it has started, after the usual rejoin.
-- "Back to lobby" keeps the room and its connections, for changing the rules or seats.
+- "Back to lobby" keeps the room and its connections, for changing the rules or seats. The lobby shows until the next game starts; there, the creator's Start begins a fresh game seating everyone who joined (net.md, "Playing again" › "How it is built"). Others in the lobby move to it.
 - A local game keeps its own Rematch (`demo.md`), which never needed links.
 
-**Acceptance criteria.** Planned, with the online result screen. Browser tests in `e2e/`, with several tabs in one game.
+**Acceptance criteria.** Browser tests in `e2e/again.spec.ts`, three players in one room with a tiny deck; the status line has a unit test in `src/ui/model/rematch.test.ts`.
 
-- **AC-UI-45** (planned) The result screen of an online game shows "Play again", and after a tap "You're in", with a line naming who is in, who it is waiting for and who isn't connected.
-- **AC-UI-46** (planned) When every player from the last game has tapped Play again, every tab shows the new game's game screen, and no tab showed a link, a code or a joining screen on the way.
-- **AC-UI-47** (planned) "Start with N" appears only once you and at least one other player are in, N counting the players who are in; a player left out sees that the next game started without them.
-- **AC-UI-48** (planned) "Back to lobby" opens the lobby of the same room with everyone still connected.
+- **AC-UI-45** The result screen of an online game shows "Play again", and after a tap "You're in", with a line naming who is in, who it is waiting for and who isn't connected.
+- **AC-UI-46** When every player from the last game has tapped Play again, every tab shows the new game's game screen, and no tab showed a link, a code or a joining screen on the way.
+- **AC-UI-47** "Start with N" appears only once you and at least one other player are in, N counting the players who are in; a player left out sees that the next game started without them.
+- **AC-UI-48** "Back to lobby" opens the lobby of the same room with everyone still connected.
 
 ## Scoreboard and history table
 

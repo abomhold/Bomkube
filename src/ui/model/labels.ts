@@ -105,6 +105,8 @@ export function noticeText(n: Notice, nameOf: (seat: number) => string): string 
       return 'The table changed while you were arranging. Your rack is kept.'
     case 'connect-failed':
       return `Couldn't connect to ${n.name} directly. Try Wi-Fi instead of mobile data, or ask someone else to let you in.`
+    case 'started-without-you':
+      return 'The next game started without you. You can watch it.'
   }
 }
 
