@@ -1,6 +1,6 @@
+import type { PairInfo } from '../app/online/rtc'
 import { $, copy, esc, flash } from './dom'
 import { fmtDur } from './format'
-import type { PairInfo } from './rtc'
 
 export interface Result {
   at: string

@@ -1,6 +1,9 @@
-// Thin wrapper over the browser's WebRTC API for the handshake test.
+// Thin helpers over the browser's WebRTC API, shared by the room shell and the handshake test page.
 
 export type Log = (msg: string) => void
+
+/** Public STUN servers, so a device can learn its outside address. */
+export const DEFAULT_STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478']
 
 export function newPeer(stun: string[], log: Log, label: string): RTCPeerConnection {
   const pc = new RTCPeerConnection({ iceServers: stun.length ? [{ urls: stun }] : [] })

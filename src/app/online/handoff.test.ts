@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { type Bus, broadcastBus, HandoffServer, handOff, type PendingStore } from './handoff'
+import { type Bus, broadcastBus, HandoffServer, handOff, type PendingStore, putPending, takePending } from './handoff'
 
 const SECRET = 'aa'.repeat(16)
 const OTHER = 'bb'.repeat(16)
@@ -17,7 +17,12 @@ function memory(): PendingStore & { data: Map<string, string> } {
 /** A timer the test fires by hand, so nothing waits on a real clock. */
 function manualTimer() {
   const jobs: (() => void)[] = []
-  return { after: (_ms: number, fn: () => void) => void jobs.push(fn), fire: () => jobs.splice(0).forEach((f) => f()) }
+  return {
+    after: (_ms: number, fn: () => void) => void jobs.push(fn),
+    fire: () => {
+      for (const f of jobs.splice(0)) f()
+    },
+  }
 }
 
 const open: Bus[] = []
@@ -29,7 +34,10 @@ const bus = (name = 'bomkube-room-TEST') => {
 afterEach(() => {
   for (const b of open.splice(0)) b.close()
 })
-const tick = () => new Promise((r) => setTimeout(r, 20))
+const tick = () =>
+  new Promise<void>((r) => {
+    setTimeout(r, 20)
+  })
 
 describe('handing a link to the room tab', () => {
   it('a request comes back with the welcome code the room tab made, with the name it carried', async () => {
@@ -94,6 +102,30 @@ describe('handing a link to the room tab', () => {
     expect(store.data.size).toBe(0)
     server.check()
     expect(took).toEqual(['w-2'])
+  })
+
+  it('a new tab can take the waiting link back and put it back for a sleeping room tab', async () => {
+    const store = memory()
+    const timer = manualTimer()
+    const p = handOff(bus(), store, timer, { t: 'request', secret: SECRET, code: 'req-9', name: 'Ana' })
+    await tick()
+    timer.fire()
+    expect(await p).toBeNull()
+    const raw = takePending(store, SECRET)
+    expect(raw).not.toBeNull()
+    expect(store.data.size).toBe(0)
+    putPending(store, SECRET, raw ?? '')
+    const got: string[] = []
+    const server = new HandoffServer(bus(), store, SECRET, {
+      request: async (c, name, late) => {
+        got.push(`${c}:${name}:${late}`)
+        return 'w'
+      },
+      welcome: () => false,
+    })
+    server.check()
+    await tick()
+    expect(got).toEqual(['req-9:Ana:true'])
   })
 
   it("ignores another room's links and anything malformed", async () => {

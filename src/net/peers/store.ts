@@ -25,3 +25,8 @@ export function historyStore<C, S, M>(h: History<C, S, M>): EventStore {
     tip: () => h.tip().id,
   }
 }
+
+/** A store that holds nothing, for a room before it has a log (the first online build, part 3). */
+export function emptyStore(): EventStore {
+  return { add: () => 'rejected', has: () => false, all: () => [], tip: () => null }
+}

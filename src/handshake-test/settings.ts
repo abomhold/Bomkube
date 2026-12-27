@@ -1,6 +1,5 @@
+import { DEFAULT_STUN } from '../app/online/rtc'
 import { $ } from './dom'
-
-const DEFAULT_STUN = ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478']
 
 export function settings() {
   const stun = $<HTMLTextAreaElement>('stun').value.split(/\s+/).filter(Boolean)

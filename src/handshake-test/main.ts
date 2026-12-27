@@ -1,12 +1,12 @@
 // The handshake test page: makes a request link, takes a reply, reports the result.
 // Screens and flows live here; helpers are in the sibling modules.
 
+import { candidateSummary, gathered, newPeer, selectedPair } from '../app/online/rtc'
 import { decode, encode, type Kind } from '../net/codec'
 import { deviceName, inAppName } from './device'
 import { $, copy, esc, flash, log, share } from './dom'
 import { clock, fmtDur, sleep } from './format'
 import { type Result, renderHistory, saveResult, showResult, summarize } from './results'
-import { candidateSummary, gathered, newPeer, selectedPair } from './rtc'
 import { loadSettings, settings } from './settings'
 
 declare const __BUILD__: string

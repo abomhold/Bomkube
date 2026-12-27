@@ -7,7 +7,13 @@ import { type KeyValue, masterSecret, newRoom, roomSigner, savedName, saveName }
 
 function memory(init: Record<string, string> = {}): KeyValue & { data: Record<string, string> } {
   const data = { ...init }
-  return { data, getItem: (k) => data[k] ?? null, setItem: (k, v) => void (data[k] = v) }
+  return {
+    data,
+    getItem: (k) => data[k] ?? null,
+    setItem: (k, v) => {
+      data[k] = v
+    },
+  }
 }
 let n = 0
 const counting = (len: number) => Uint8Array.from({ length: len }, () => (n++ % 250) + 1)

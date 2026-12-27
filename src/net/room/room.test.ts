@@ -133,7 +133,7 @@ describe('the name in a join request', () => {
     expect(base.split('/')).toHaveLength(5)
     expect(formatRoomLink(room, { kind: 'request', code: 'abc', name: '' })).toBe(base)
     expect(formatRoomLink(room, { kind: 'request', code: 'abc', name: '   ' })).toBe(base)
-    for (const bad of ['', '+/', 'A', '_w']) {
+    for (const bad of ['', '+a', 'A', '_w']) {
       // '_w' decodes to a byte that is not valid UTF-8
       const r = parseRoomLink(`${base}/${bad}`)
       expect(r?.room.creator, bad).toBe(creator)

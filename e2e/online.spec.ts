@@ -14,10 +14,14 @@ async function browserFor(browser: Browser): Promise<BrowserContext> {
   return ctx
 }
 
-/** Clicks a Copy button and returns what it put on the clipboard. */
+const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText())
+
+/** Clicks a Copy button and returns what it put on the clipboard (a copy can wait for its link). */
 async function copy(page: Page, name: RegExp | string = /^Copy/): Promise<string> {
+  await page.evaluate(() => navigator.clipboard.writeText(''))
   await page.getByRole('button', { name }).first().click()
-  return page.evaluate(() => navigator.clipboard.readText())
+  await expect.poll(() => clipboard(page), { timeout: 10_000 }).not.toBe('')
+  return clipboard(page)
 }
 
 async function createRoom(ctx: BrowserContext, name: string): Promise<{ page: Page; link: string }> {
