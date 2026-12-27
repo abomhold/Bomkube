@@ -1,65 +1,11 @@
-import { type Browser, type BrowserContext, expect, type Page, test } from '@playwright/test'
+import { type Browser, expect, type Page, test } from '@playwright/test'
+import { ask, browserFor, copy, createRoom, drawOnTurn, letIn, players, turnPill, welcome } from './rooms'
 
 // Real WebRTC between browser contexts on one machine (docs/net.md, "The browser shell").
 // Each context is one player's browser: its own storage, so its own key. A smoke test only:
 // it proves nothing about NAT (AGENTS.md). STUN is switched off so it runs offline and fast.
 
-const ORIGIN = 'http://localhost:4174'
 test.setTimeout(60_000)
-
-async function browserFor(browser: Browser): Promise<BrowserContext> {
-  const ctx = await browser.newContext()
-  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN })
-  await ctx.addInitScript(() => localStorage.setItem('bomkube:stun', '[]'))
-  return ctx
-}
-
-const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText())
-
-/** Clicks a Copy button and returns what it put on the clipboard (a copy can wait for its link). */
-async function copy(page: Page, name: RegExp | string = /^Copy/): Promise<string> {
-  await page.evaluate(() => navigator.clipboard.writeText(''))
-  await page.getByRole('button', { name }).first().click()
-  await expect.poll(() => clipboard(page), { timeout: 10_000 }).not.toBe('')
-  return clipboard(page)
-}
-
-async function createRoom(ctx: BrowserContext, name: string): Promise<{ page: Page; link: string }> {
-  const page = await ctx.newPage()
-  await page.goto('play.html#online')
-  await page.getByLabel('Your name').fill(name)
-  await page.getByRole('button', { name: 'Create room' }).click()
-  await expect(page.getByText('Invite your friends')).toBeVisible()
-  return { page, link: await copy(page) }
-}
-
-/** The joiner opens the room link and copies their join request. */
-async function ask(ctx: BrowserContext, link: string, name: string): Promise<{ page: Page; request: string }> {
-  const page = await ctx.newPage()
-  await page.goto(link)
-  await expect(page.getByRole('heading', { name: 'Ask to join' })).toBeVisible()
-  await page.getByLabel('Your name').fill(name)
-  const request = await copy(page)
-  await expect(page.getByText('Waiting for someone to let you in')).toBeVisible()
-  return { page, request }
-}
-
-/** A member opens the request in a new tab and copies the welcome link it shows. */
-async function letIn(ctx: BrowserContext, request: string, name: string): Promise<string> {
-  const page = await ctx.newPage()
-  await page.goto(request)
-  await expect(page.getByRole('heading', { name: `Let ${name} in?` })).toBeVisible()
-  return copy(page)
-}
-
-async function welcome(ctx: BrowserContext, link: string): Promise<void> {
-  const page = await ctx.newPage()
-  await page.goto(link)
-  await expect(page.getByText('Connected. Go back to your game tab')).toBeVisible()
-  await page.close()
-}
-
-const players = (page: Page, n: number) => expect(page.getByRole('heading', { name: `Players · ${n}` })).toBeVisible()
 
 test('AC-UI-52: a request and a welcome, each opened in a new tab, connect the joiner to the room', async ({
   browser,
@@ -140,26 +86,6 @@ test('AC-UI-54: a welcome no room tab answers shows the link, and pasting it in 
   await players(joiner.page, 2)
   await players(room.page, 2)
 })
-
-const turnPill = (page: Page) => page.getByTestId('turn-pill')
-
-/** Draws on whichever page is on turn; returns that page. */
-async function drawOnTurn(pages: Page[]): Promise<Page> {
-  await expect
-    .poll(async () => {
-      for (const p of pages) if ((await turnPill(p).textContent())?.includes('Your turn')) return true
-      return false
-    })
-    .toBe(true)
-  for (const p of pages) {
-    if (!(await turnPill(p).textContent())?.includes('Your turn')) continue
-    await p.getByRole('button', { name: 'Draw & pass' }).click()
-    await p.getByRole('button', { name: 'Confirm draw and pass' }).click()
-    await expect(turnPill(p)).not.toContainText('Your turn')
-    return p
-  }
-  throw new Error('nobody on turn')
-}
 
 async function twoInLobby(browser: Browser) {
   const maya = await browserFor(browser)

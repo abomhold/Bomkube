@@ -180,9 +180,20 @@ The page warns before closing during a live game.
 - Changing the rules or seats goes through the lobby instead, which also keeps the room and its connections.
 - Playing at different times: Play again can also write the new `genesis` into a move link, so a group playing by mail starts the next game with one link in the chat, without a handshake.
 
+**How it is built** (owner's go-ahead, 2026-12-26):
+
+- **`again`** is `{t: "again", v: 1, after}` in the signed event format, kept in the room log. A tap counts once the game `after` is finished and only if its signer holds a seat there (at the finished game's winning tip).
+- **`genesis` gets an optional `after`**, the finished game's ID. Such a genesis is accepted when `after` is a finished game in the room, its signer and every seat it lists hold a seat there and have tapped, and it seats at least 2. Until those taps or the end of `after` arrive, it waits in the room log rather than being rejected, since events can arrive in any order. A genesis that lists a key without a seat in `after`, or is signed by one, is rejected.
+- **The next game has the same rules:** the finished game's config, which always fits fewer seats. Seats keep the finished game's order, minus anyone left out.
+- **Starting by itself:** when every seat is in, the seat whose key is lowest among itself and the seats it is connected to posts the genesis. Each group of connected peers has one such seat; two starts in different groups are settled by the lower-ID rule above.
+- **The room's game:** the latest `genesis` without `after` signed by the creator (Start in the lobby) begins the room's run of games; from it, each game's next is the accepted `genesis` with that `after` and the lowest ID. The newest game in that run is the one the room shows. Start in the lobby is offered only when there is no game or the room's game is finished, and seats everyone who joined.
+- **Left out:** a player who held a seat in the finished game but not in the next one watches it, with the notice "The next game started without you".
+- **Browser tests** set `bomkube:test-config` in `localStorage` to a tiny deck, which the creator's lobby merges into the config it starts with, so a game ends in a few turns.
+- AC-NET-36 waits for move links.
+
 **What it can't do.** Under option B a closed tab has no connections left, and only a handshake can make new ones. A player who closed the tab between games rejoins with the usual request and welcome (two links, with anyone online). Removing that step needs an introducer ("Adding an introducer later").
 
-**Acceptance criteria.** Planned: online play isn't built yet. Tests go with the room and start-up code (handoff step 4); the simulator covers the start rules.
+**Acceptance criteria.** Node tests on the room log and the peer set's in-memory network (`src/net/game`), and the source (`src/app/online/source.test.ts`); browser tests in `e2e/` (ui.md, "Playing again").
 
 - **AC-NET-31** (planned) A `genesis` with `after` set is accepted only when `after` is a finished game in the same room and every seat it lists was a seat of that game.
 - **AC-NET-32** (planned) A peer that holds two valid geneses with the same `after` follows the one with the lower event ID, and every peer with the same events follows the same one.
@@ -299,7 +310,7 @@ The log lives in `src/net/log`, and the simulator in `src/net/sim`. Choices the 
 
 - **The engine seam** is `GameRules` in `src/net/log/rules.ts`: `parseConfig`, `parseMove`, `init`, `seatOnTurn`, `isActive`, `apply`, `skip`, `drop`, `stateHash`. The real engine answers it through an adapter; see "The engine behind the log". `parseConfig(raw, seatCount)` gets the seat count because a config is only valid for a given number of hands, and `init` can fail (a config that doesn't deal, a bad seed): a genesis whose `init` fails is rejected as a whole. `parseMove` must refuse `skip` and `drop`, which only vote nodes produce. The seed is passed as 64 hex characters; the adapter turns it into bytes.
 - **Events held for a missing parent.** An event whose `prev` isn't known yet is kept only if its signer holds a seat at genesis or was bound to one by a rekey the peer has seen; at most 4,096 such events per signer are held (a whole game is a few hundred), oldest first; a sync that arrives in a bad order drops the rest and picks them up on the next sync. Anything else is rejected, not stored or forwarded. When a parent turns out invalid, every event waiting on it is rejected too. Together these keep anyone who merely holds the room link from filling every peer's memory and bandwidth.
-- **Event kind** 7411 for every durable game message. Content is JSON: `genesis {v, config, seats, seed}`, `move {game, turnNo, prev, move, stateHash}`, `vote {game, kind, prev, seat, key?}`, checked with zod. `join`, `ready`, `reveal`, `chat`, `presence`, `again` and the `after` field of `genesis` ("Playing again") aren't built yet.
+- **Event kind** 7411 for every durable game message. Content is JSON: `genesis {v, config, seats, seed}`, `move {game, turnNo, prev, move, stateHash}`, `vote {game, kind, prev, seat, key?}`, checked with zod. `join` ("The room log"), `again` and the `after` field of `genesis` ("Playing again") are built; `ready`, `reveal`, `chat` and `presence` aren't yet.
 - **`turnNo`** is the new node's depth (genesis is 0), so vote nodes count.
 - **Vote node ID** is `SHA-256("vote|" + prev + "|" + kind + "|" + target)`, where the target is the seat, or `seat:newKey` for a rekey.
 - **Who may vote:** an active seat, using the key bound to it at `prev`. A skip must name the seat on turn at `prev`; drop and rekey must name an active seat; a rekey can't bind a key that already holds a seat.
@@ -514,7 +525,7 @@ JSON over one reliable, ordered data channel per pair, checked with zod on arriv
 `src/net/game/` keeps everything a room syncs, behind the peer set's `EventStore`:
 
 - **`join` events:** `{t: "join", v: 1, name}` in the same signed event format (kind 7411), signed by the joiner's room key, with the name cut to 32 characters. A tab signs one when it opens the room and again when the player changes their name. A key's name is the one in its latest `join` (by `created_at`, then ID); the lobby lists keys in the order of their first `join`.
-- **Games:** a `genesis` counts only if the creator in the room link signed it; if there are several, the earliest (by `created_at`, then ID) is the room's game. Its moves and votes go to that game's `History`. Moves for a game whose `genesis` hasn't arrived wait, at most 4,096 of them.
+- **Games:** a `genesis` without `after` counts only if the creator in the room link signed it; the latest of them (by `created_at`, then ID) begins the room's run of games, and Playing again adds the rest ("Playing again" › "How it is built"). Each game's moves and votes go to that game's `History`. Moves for a game whose `genesis` hasn't arrived wait, at most 4,096 of them.
 - **Settings:** the creator picks the opening points (off, 30 or 50) on the default deck for the number of players; other lobbies say the creator picks the rules. The 6-colour deck waits for playtesting (engine.md).
 - **Storage:** every event the room log takes is written to IndexedDB (database `bomkube`, one record per room and event ID) and loaded through the room log when the room opens, before any connection.
 - **The room code** in the game's header is the same four characters as in the lobby (`GameSnapshot.roomCode`).
