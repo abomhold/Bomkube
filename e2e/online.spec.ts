@@ -90,6 +90,8 @@ test('AC-UI-50: a third player joins through one exchange and ends up connected 
   await players(a.page, 3)
   await players(room.page, 3)
   await players(s.page, 3)
+  // The lobby lists everyone who joined; nobody may be shown as not connected to Ana.
+  await expect(a.page.getByText('Not connected')).toHaveCount(0)
 })
 
 test('AC-UI-51: a second tab of the same browser in the same room says it is open in another tab', async ({
@@ -137,4 +139,96 @@ test('AC-UI-54: a welcome no room tab answers shows the link, and pasting it in 
   await joiner.page.getByRole('button', { name: 'Paste link' }).click()
   await players(joiner.page, 2)
   await players(room.page, 2)
+})
+
+const turnPill = (page: Page) => page.getByTestId('turn-pill')
+
+/** Draws on whichever page is on turn; returns that page. */
+async function drawOnTurn(pages: Page[]): Promise<Page> {
+  await expect
+    .poll(async () => {
+      for (const p of pages) if ((await turnPill(p).textContent())?.includes('Your turn')) return true
+      return false
+    })
+    .toBe(true)
+  for (const p of pages) {
+    if (!(await turnPill(p).textContent())?.includes('Your turn')) continue
+    await p.getByRole('button', { name: 'Draw & pass' }).click()
+    await p.getByRole('button', { name: 'Confirm draw and pass' }).click()
+    await expect(turnPill(p)).not.toContainText('Your turn')
+    return p
+  }
+  throw new Error('nobody on turn')
+}
+
+async function twoInLobby(browser: Browser) {
+  const maya = await browserFor(browser)
+  const sam = await browserFor(browser)
+  const room = await createRoom(maya, 'Maya')
+  const joiner = await ask(sam, room.link, 'Sam')
+  await welcome(sam, await letIn(maya, joiner.request, 'Sam'))
+  await players(room.page, 2)
+  await expect(room.page.getByText('Sam', { exact: true })).toBeVisible()
+  return { maya, sam, a: room.page, b: joiner.page, link: room.link }
+}
+
+const storedEvents = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const req = indexedDB.open('bomkube')
+        req.onerror = () => reject(req.error)
+        req.onsuccess = () => {
+          const count = req.result.transaction('events').objectStore('events').count()
+          count.onsuccess = () => resolve(count.result)
+        }
+      }),
+  )
+
+test('AC-UI-49: two players join by links, the creator starts, and each plays a turn the other sees', async ({
+  browser,
+}) => {
+  const { a, b } = await twoInLobby(browser)
+  await expect(b.getByRole('button', { name: 'Start game' })).toHaveCount(0)
+  await a.getByRole('button', { name: 'Start game' }).click()
+  for (const p of [a, b]) await expect(p.getByRole('region', { name: 'Table' })).toBeVisible()
+
+  const first = await drawOnTurn([a, b])
+  const other = first === a ? b : a
+  await expect(turnPill(other)).toContainText('Your turn')
+  const second = await drawOnTurn([a, b])
+  expect(second).toBe(other)
+  await expect(turnPill(first)).toContainText('Your turn')
+})
+
+test('AC-UI-55: reloading the room tab after a move shows the game from storage, with no new move', async ({
+  browser,
+}) => {
+  const { a, b } = await twoInLobby(browser)
+  await a.getByRole('button', { name: 'Start game' }).click()
+  const mover = await drawOnTurn([a, b])
+  const before = await storedEvents(mover)
+  await mover.reload()
+  await expect(mover.getByRole('region', { name: 'Table' })).toBeVisible()
+  await expect(turnPill(mover)).not.toContainText('Your turn')
+  await expect(mover.getByRole('region', { name: 'Your rack' }).getByRole('button')).not.toHaveCount(0)
+  expect(await storedEvents(mover)).toBe(before)
+})
+
+test('a player who joins after the start watches the game, without a rack or a turn', async ({ browser }) => {
+  const { maya, a, link } = await twoInLobby(browser)
+  await a.getByRole('button', { name: 'Start game' }).click()
+  await expect(a.getByRole('region', { name: 'Table' })).toBeVisible()
+  const ana = await browserFor(browser)
+  const late = await ask(ana, link, 'Ana')
+  await welcome(ana, await letIn(maya, late.request, 'Ana'))
+  await expect(late.page.getByRole('region', { name: 'Table' })).toBeVisible()
+  await expect(turnPill(late.page)).not.toContainText('Your turn')
+  await expect(late.page.getByRole('button', { name: 'Draw & pass' })).toBeDisabled()
+  await expect(
+    late.page
+      .getByRole('region', { name: 'Your rack' })
+      .getByRole('button', { name: /^((blue|orange|red|black) \d+|joker)$/i }),
+  ).toHaveCount(0)
+  await expect(late.page.getByRole('button', { name: 'Maya' })).toBeVisible()
 })

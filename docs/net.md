@@ -452,7 +452,8 @@ The rule stays: pure logic in `src/net`, browser APIs outside it.
 | Wire messages and their schemas | `src/net/wire/` | Yes |
 | Room identity: secret, room code, per-room keys, membership proof | `src/net/room/` | Yes (keys from injected bytes) |
 | Peer set: sync, forwarding, introductions | `src/net/peers/` | Yes (talks to channels through an interface) |
-| The network `GameSource`: log plus engine to `GameSnapshot` | `src/net/game/` | Yes |
+| The room log: `join` events, the room's games, and the store the peer set syncs | `src/net/game/` | Yes |
+| The network `GameSource`: log plus engine to `GameSnapshot` | `src/app/online/source.ts` | Yes (it builds the UI's types, which `src/net` may not import; like `src/local`) |
 | WebRTC, BroadcastChannel, IndexedDB, Web Locks, localStorage | `src/app/online/` | No: the thin shell |
 
 The parts in `src/net/peers/` run against the simulator's in-memory network in tests, the same way the log does, so sync and introductions are checked under delay, loss and splits before a browser is involved. `src/handshake-test/rtc.ts` moves into `src/app/online/`, and the test page uses it from there. The test page keeps its own tab-to-tab delivery: its links carry no room, and changing the page used for the phone tests isn't worth the risk. The room's delivery is `src/app/online/handoff.ts`.
@@ -508,9 +509,20 @@ JSON over one reliable, ordered data channel per pair, checked with zod on arriv
 - Start posts `genesis {v, config, seats, seed, names}` with the seat keys in join order and 32 random bytes of seed from the creator (O-4). Everyone's screen moves to the game when its tab holds a valid genesis that seats it; a key without a seat watches.
 - Joining after the start: the newcomer syncs the log and watches; seats are fixed until the next game.
 
+### The room log
+
+`src/net/game/` keeps everything a room syncs, behind the peer set's `EventStore`:
+
+- **`join` events:** `{t: "join", v: 1, name}` in the same signed event format (kind 7411), signed by the joiner's room key, with the name cut to 32 characters. A tab signs one when it opens the room and again when the player changes their name. A key's name is the one in its latest `join` (by `created_at`, then ID); the lobby lists keys in the order of their first `join`.
+- **Games:** a `genesis` counts only if the creator in the room link signed it; if there are several, the earliest (by `created_at`, then ID) is the room's game. Its moves and votes go to that game's `History`. Moves for a game whose `genesis` hasn't arrived wait, at most 4,096 of them.
+- **Settings:** the creator picks the opening points (off, 30 or 50) on the default deck for the number of players; other lobbies say the creator picks the rules. The 6-colour deck waits for playtesting (engine.md).
+- **Storage:** every event the room log takes is written to IndexedDB (database `bomkube`, one record per room and event ID) and loaded through the room log when the room opens, before any connection.
+- **The room code** in the game's header is the same four characters as in the lobby (`GameSnapshot.roomCode`).
+- **After a reload** the room tab shows the room's game from storage if it seats this browser's key, otherwise the lobby. Getting connected again takes a new request and welcome until rejoining is built (step 5, O-12).
+
 ### The network GameSource
 
-`src/net/game/` implements `GameSource` (`src/ui/contract.ts`) from a `History` and the engine: the snapshot is the engine's `playerView` of the winning chain's tip for the viewer's seat, plus each seat's name, tile count and whether it is connected. `play` and `draw` are allowed only on your turn, are checked by the engine first (a refused move changes nothing and sends nothing), then signed, stored, added to the history and forwarded. A move is shown as settled once a majority of seats have built on it (net.md, "Simulator findings" 1). `vote`, `dismiss` and `chat` do nothing in this build.
+`src/app/online/source.ts` implements `GameSource` (`src/ui/contract.ts`) from a `History` and the engine: the snapshot is the engine's `playerView` of the winning chain's tip for the viewer's seat, plus each seat's name, tile count and whether it is connected. `play` and `draw` are allowed only on your turn, are checked by the engine first (a refused move changes nothing and sends nothing), then signed, stored, added to the history and forwarded. A move is shown as settled once a majority of seats have built on it (net.md, "Simulator findings" 1). `vote`, `dismiss` and `chat` do nothing in this build.
 
 ### The browser shell
 
@@ -528,7 +540,7 @@ The part in `src/app/online/` that joins the pure parts to the browser. It comes
 
 ### Acceptance criteria
 
-All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run on the simulator's network; browser tests in `e2e/` with two or three tabs on one machine (a smoke test only: it proves nothing about NAT, see `AGENTS.md`).
+Node tests in `src/net/**`, with the parts in `src/net/peers/` run on the simulator's network; browser tests in `e2e/` with two or three tabs on one machine (a smoke test only: it proves nothing about NAT, see `AGENTS.md`).
 
 - **AC-NET-37** The same room secret always gives the same four-character room code, which uses only the allowed characters; the same master secret and room secret always give the same key pair, and two rooms give different keys.
 - **AC-NET-38** A `hello` whose membership proof doesn't match the room secret closes the connection, and no message from that peer reaches the history. So does any other message before a valid `hello`.
@@ -538,12 +550,14 @@ All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run 
 - **AC-NET-42** Under random delays, cut connections (losing what was in flight) and reconnections, peers that end up connected end up with the same events and the same winning chain. A data channel is reliable and ordered, so loss and duplication only happen across a cut.
 - **AC-NET-43** When a newcomer connects to one member of a room, it ends up connected directly to every member it can reach, with the lower key of each pair making the request, and with one manual exchange in total.
 - **AC-NET-44** An `intro` is forwarded only to a connected peer it is addressed to, and only when it came from the peer it names as `from`.
-- **AC-NET-45** (planned) A peer's own move is stored before it is sent, and after a reload the stored move is sent again rather than a new one being made.
-- **AC-NET-46** (planned) A `genesis` from the room's lobby seats the keys in join order with the creator's seed; every peer that holds it shows the same first snapshot for each seat.
-- **AC-NET-49** (planned) A `genesis` signed by any key but the creator's in the room link is rejected; `join` events sync between peers like game events.
-- **AC-NET-47** (planned) The network `GameSource` refuses a play or draw out of turn or that the engine rejects, without signing or sending anything; an accepted one is signed, stored and sent once.
+- **AC-NET-45** A peer's own move is stored before it is sent, and after a reload the stored move is sent again rather than a new one being made.
+- **AC-NET-46** A `genesis` from the room's lobby seats the keys in join order with the creator's seed; every peer that holds it shows the same first snapshot for each seat.
+- **AC-NET-49** A `genesis` signed by any key but the creator's in the room link is rejected; `join` events sync between peers like game events.
+- **AC-NET-47** The network `GameSource` refuses a play or draw out of turn or that the engine rejects, without signing or sending anything; an accepted one is signed, stored and sent once.
+- **AC-NET-51** The lobby lists every key that has a `join`, in the order of its first `join`, under the name in its latest one; `join` events with a bad name or signature are refused.
+- **AC-UI-55** In a browser: after a move, reloading the room tab shows the game again from storage, with the move made and no new one signed.
 - **AC-NET-48** A peer with a different `hello` version is closed with a reason saying so, and the version it sent; the browser shell shows the message.
-- **AC-UI-49** (planned) In a browser: two tabs join one room by request and welcome links, the creator starts, and each tab plays a turn that the other tab then shows, with neither tab passing another link.
+- **AC-UI-49** In a browser: two tabs join one room by request and welcome links, the creator starts, and each tab plays a turn that the other tab then shows, with neither tab passing another link.
 - **AC-UI-50** In a browser: a third tab joins with one request and welcome exchange and ends up connected to both other tabs.
 - **AC-UI-51** In a browser: a second tab of the same browser in the same room says the room is open in another tab and can't play.
 - **AC-NET-50** A join request link carries the joiner's name, cut to 32 characters, and reads back the same; a link without a name, or with a name that isn't valid base64url or UTF-8, reads as no name, and the room and code still read.

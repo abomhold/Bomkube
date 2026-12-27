@@ -62,7 +62,7 @@ export function GameScreen({
     const winner = nameOf(snap.result.winner)
     return (
       <ResultScreen
-        room={local ? undefined : roomTag(snap.roomSecret).code}
+        room={local ? undefined : (snap.roomCode ?? roomTag(snap.roomSecret).code)}
         title={snap.result.winner === snap.you ? 'You win' : `${winner} wins`}
         reason={reasonText(snap.result.reason, winner)}
         rows={rankScores(snap.result, nameOf)}
@@ -129,7 +129,7 @@ export function GameScreen({
       >
         <main className="flex min-h-0 min-w-0 flex-col gap-2 pt-2 pr-2 pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] lg:gap-4 lg:p-6">
           <Header
-            room={local ? null : roomTag(snap.roomSecret)}
+            room={local ? null : { ...roomTag(snap.roomSecret), code: snap.roomCode ?? roomTag(snap.roomSecret).code }}
             sync={snap.sync}
             views={
               !wide && (

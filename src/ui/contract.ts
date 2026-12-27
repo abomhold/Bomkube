@@ -105,6 +105,8 @@ export interface GameSnapshot {
   deck: Deck
   /** The room's link secret. The UI shows a short fingerprint of it, never a readable name. */
   roomSecret: string
+  /** The room code from the room secret (net.md, "Rooms and keys"), where the room has one; else a code is derived from `roomSecret`. */
+  roomCode?: string | undefined
   you: Seat
   /** Turn order, by seat. */
   order: Seat[]

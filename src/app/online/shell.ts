@@ -1,17 +1,26 @@
 // The room shell (docs/net.md, "The browser shell"): one per tab that holds the room's Web Lock.
 // It owns the peer set and the WebRTC connections, answers links handed over from new tabs, and
-// keeps the state the room screens show. Browser only; the rules it runs are in src/net.
+// keeps the state the room screens show. The room's events are in RoomData. Browser only; the
+// rules it runs are in src/net.
 
 import { bytesToHex } from '@noble/hashes/utils.js'
 import { type CloseReason, PeerSet } from '../../net/peers/peer-set'
-import { emptyStore } from '../../net/peers/store'
 import { formatRoomLink, parseRoomLink, type RoomRef, roomCode } from '../../net/room/room'
 import { type Opened, REQUEST_MS, RtcDialer } from './dialer'
 import { broadcastBus, HandoffServer, roomChannel } from './handoff'
-import { browserRandom, masterSecret, roomSigner } from './identity'
+import { roomDisk } from './idb'
+import { browserRandom, masterSecret, roomSigner, savedName } from './identity'
+import { RoomData } from './room-data'
 import { DEFAULT_STUN } from './rtc'
+import type { NetworkSource } from './source'
 
-export type Phase = 'ask' | 'waiting' | 'lobby'
+export type Phase = 'ask' | 'waiting' | 'lobby' | 'game'
+
+export interface RoomMember {
+  key: string
+  name: string
+  connected: boolean
+}
 
 export interface RoomState {
   phase: Phase
@@ -26,6 +35,10 @@ export interface RoomState {
   /** A join request this tab answered itself, to show the welcome link to send. */
   letIn: { name: string; link: string } | null
   notice: string | null
+  /** Everyone who has joined, in join order. */
+  members: readonly RoomMember[]
+  /** The creator's choice in the lobby. */
+  openingPoints: number
 }
 
 const VERSION_NOTICE = 'This friend has a different version of the game'
@@ -71,9 +84,9 @@ export class RoomShell {
   private constructor(
     readonly room: RoomRef,
     private readonly release: () => void,
+    private readonly data: RoomData,
   ) {
-    const master = masterSecret(localStorage, browserRandom)
-    const me = roomSigner(master, room.secret).pubkey
+    const me = data.signer.pubkey
     const code = roomCode(room.secret)
     const creator = me === room.creator
     this.state = {
@@ -85,12 +98,14 @@ export class RoomShell {
       request: null,
       letIn: null,
       notice: null,
+      members: [],
+      openingPoints: 30,
     }
     this.dialer = new RtcDialer((o) => this.opened(o), stunServers())
     this.peerSet = new PeerSet({
       secret: room.secret,
       key: me,
-      store: emptyStore(),
+      store: data.store,
       dialer: this.dialer,
       timer: { after: (ms, fn) => void setTimeout(fn, ms) },
       onClose: (_peer, reason) => this.closedFor(reason),
@@ -103,7 +118,10 @@ export class RoomShell {
     window.addEventListener('storage', this.check)
     document.addEventListener('visibilitychange', this.check)
     this.handoff.check()
-    if (!creator) void this.makeRequest()
+    data.log.subscribe(() => this.roomChanged())
+    this.roomChanged()
+    this.join(savedName(localStorage))
+    if (this.state.phase === 'ask') void this.makeRequest()
   }
 
   /** The shell for this room, if this tab can be the room tab. One per tab: later calls share it. */
@@ -113,9 +131,11 @@ export class RoomShell {
       void current?.shell.then((s) => s?.close())
       current = {
         key,
-        shell: takeLock(`bomkube-room-${roomCode(room.secret)}`).then((release) =>
-          release ? new RoomShell(room, release) : null,
-        ),
+        shell: takeLock(`bomkube-room-${roomCode(room.secret)}`).then(async (release) => {
+          if (!release) return null
+          const signer = roomSigner(masterSecret(localStorage, browserRandom), room.secret)
+          return new RoomShell(room, release, await RoomData.load(room, signer, roomDisk(room.secret)))
+        }),
       }
     }
     return current.shell
@@ -163,9 +183,39 @@ export class RoomShell {
     this.set({ request: { code: made.code, expiresAt: Date.now() + REQUEST_MS } })
   }
 
-  /** The joiner sent their request: now they wait. */
-  requestSent(): void {
+  /** The joiner sent their request, under this name: now they wait. */
+  requestSent(name: string): void {
+    this.join(name)
     if (this.state.phase === 'ask') this.set({ phase: 'waiting' })
+  }
+
+  /** Signs a join under this name if it is new. */
+  join(name: string): void {
+    this.data.join(name, (e) => this.peerSet.publish(e))
+  }
+
+  setOpeningPoints(points: number): void {
+    this.set({ openingPoints: points })
+  }
+
+  /** The creator's Start. */
+  start(): void {
+    if (this.state.creator) this.data.start(this.state.openingPoints, browserRandom, (e) => this.peerSet.publish(e))
+  }
+
+  /** The game's rules, for the screen's own checks. */
+  gameConfig() {
+    const g = this.data.log.game()
+    if (!g) throw new Error('the room has no game yet')
+    return g.root.state.config
+  }
+
+  /** The game's GameSource, once the room has a game. */
+  gameSource(): NetworkSource | null {
+    return this.data.gameSource(
+      () => this.peerSet.peers(),
+      (e) => this.peerSet.publish(e),
+    )
   }
 
   /** A pasted link (or code) from the waiting screen. */
@@ -255,12 +305,29 @@ export class RoomShell {
       this.connectedOnce = true
       this.requestSession = null
     }
+    this.data.peersChanged()
     this.set({
       peers,
-      phase: this.connectedOnce || this.state.creator ? 'lobby' : this.state.phase,
       request: this.connectedOnce ? null : this.state.request,
       letIn: grew ? null : this.state.letIn,
     })
+    this.roomChanged()
+  }
+
+  /** The room log or the connections changed: members, and which screen to show. */
+  private roomChanged(): void {
+    const connected = new Set([this.state.me, ...this.peerSet.peers()])
+    const members = this.data.log.members().map((m) => ({ key: m.key, name: m.name, connected: connected.has(m.key) }))
+    const game = this.data.game()
+    const phase: Phase =
+      game === 'seated' || (game === 'watching' && this.connectedOnce)
+        ? 'game'
+        : this.connectedOnce || this.state.creator
+          ? 'lobby'
+          : this.state.phase === 'game' || this.state.phase === 'lobby'
+            ? 'ask'
+            : this.state.phase
+    this.set({ members, phase })
   }
 
   private closedFor(reason: CloseReason): void {
