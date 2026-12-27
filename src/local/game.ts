@@ -39,7 +39,8 @@ export const rematch = (game: LocalGame, seed: Uint8Array): GameOutcome => newGa
 const tableTotal = (c: Config, table: readonly TileId[][]): number =>
   table.reduce((sum, set) => sum + (canonicalSet(c, set)?.points ?? 0), 0)
 
-function describe(before: GameState, after: GameState, move: Move, seat: Seat): HistoryAction {
+/** What a move did, for the history list. Shared with the network game (src/app/online/source.ts). */
+export function describeMove(before: GameState, after: GameState, move: Move, seat: Seat): HistoryAction {
   switch (move.type) {
     case 'play': {
       const tiles = before.racks[seat]!.length - after.racks[seat]!.length
@@ -66,7 +67,7 @@ export function playMove(game: LocalGame, move: Move): GameOutcome {
   const entry: HistoryEntry = {
     turnNo: after.turnNo,
     seat,
-    action: describe(before, after, move, seat),
+    action: describeMove(before, after, move, seat),
     settled: true, // nothing can undo a local move
     conflict: false,
     table: after.table,

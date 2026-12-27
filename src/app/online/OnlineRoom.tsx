@@ -2,8 +2,10 @@
 // (docs/net.md, "The browser shell"). Screens are the joining screens and the lobby.
 
 import { bytesToHex } from '@noble/hashes/utils.js'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { engineRules as uiRules } from '../../local/rules'
 import { formatRoomLink, type RoomRef, roomCode, type Step } from '../../net/room/room'
+import { GameScreen } from '../../ui/screens/GameScreen'
 import { JoinLayout, Title } from '../../ui/screens/join/JoinLayout'
 import {
   AskToJoin,
@@ -14,7 +16,7 @@ import {
   WaitingToJoin,
 } from '../../ui/screens/join/JoinScreens'
 import { LobbyScreen } from '../../ui/screens/lobby/LobbyScreen'
-import { EARLY_START_NOTE } from '../DemoLobby'
+import { createGameStore } from '../../ui/store'
 import { REQUEST_MS } from './dialer'
 import { broadcastBus, handOff, putPending, roomChannel, takePending } from './handoff'
 import { savedName, saveName } from './identity'
@@ -154,20 +156,24 @@ function Room({ shell }: { shell: RoomShell }) {
         onIgnore={() => shell.dismissLetIn()}
       />
     )
+  } else if (s.phase === 'game') {
+    screen = <OnlineGame shell={shell} />
   } else if (s.phase === 'lobby') {
-    const players = [s.me, ...s.peers].map((key, seat) => ({
+    const players = s.members.map((m, seat) => ({
       seat,
-      name: key === s.me ? name || 'You' : `Player ${key.slice(0, 4).toUpperCase()}`,
-      you: key === s.me,
-      host: key === shell.room.creator,
+      name: m.name,
+      you: m.key === s.me,
+      host: m.key === shell.room.creator,
+      connected: m.connected,
     }))
     screen = (
       <LobbyScreen
         room={s.code}
         host={s.creator}
         players={players}
-        settings={[]}
-        startNote={EARLY_START_NOTE}
+        settings={s.creator ? [openingSetting(s.openingPoints)] : []}
+        onSetting={(_label, value) => shell.setOpeningPoints(Number(value))}
+        onStart={() => shell.start()}
         onShare={() => void shareLink(shell.roomLink())}
         onCopy={() => void copyLink(shell.roomLink())}
       />
@@ -176,7 +182,7 @@ function Room({ shell }: { shell: RoomShell }) {
     const send = (how: (url: string) => Promise<boolean>) => {
       void shell.requestReady().then(async () => {
         const link = shell.requestLink(name)
-        if (link !== null && (await how(link))) shell.requestSent()
+        if (link !== null && (await how(link))) shell.requestSent(name)
       })
     }
     screen = (
@@ -200,7 +206,7 @@ function Room({ shell }: { shell: RoomShell }) {
         room={s.code}
         left={left}
         total={REQUEST_MS / 1000}
-        onNewRequest={() => void shell.makeRequest().then(() => shell.requestSent())}
+        onNewRequest={() => void shell.makeRequest().then(() => shell.requestSent(name))}
         onPaste={() =>
           void pastedText().then((t) => {
             if (t) void shell.paste(t)
@@ -215,4 +221,22 @@ function Room({ shell }: { shell: RoomShell }) {
       {screen}
     </>
   )
+}
+
+const openingSetting = (points: number) => ({
+  label: 'Opening points',
+  value: String(points),
+  options: [
+    { value: '0', label: 'Off' },
+    { value: '30', label: '30' },
+    { value: '50', label: '50' },
+  ],
+})
+
+/** The game screen on the room's game. */
+function OnlineGame({ shell }: { shell: RoomShell }) {
+  const source = useMemo(() => shell.gameSource(), [shell])
+  const store = useMemo(() => (source ? createGameStore(source, uiRules(shell.gameConfig())) : null), [source, shell])
+  if (!store) return null
+  return <GameScreen store={store} />
 }

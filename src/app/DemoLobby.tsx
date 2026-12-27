@@ -58,14 +58,8 @@ const SETTINGS: LobbySetting[] = [
 
 const PLAYERS = ['Alex', 'Maya', 'Jordan', 'Sam']
 
-/** The note the host sees instead of Start until the lobby can start games. */
-export const EARLY_START_NOTE = 'Starting a game comes in the next update. For now, the lobby shows who is connected.'
-
-/**
- * The lobby with fake data: as the room's creator, or (`guest`) as someone who joined; `early` is
- * the creator's lobby before games can start.
- */
-export function DemoLobby({ guest, early = false }: { guest: boolean; early?: boolean }) {
+/** The lobby with fake data: as the room's creator, or (`guest`) as someone who joined. Jordan isn't connected. */
+export function DemoLobby({ guest }: { guest: boolean }) {
   const [settings, setSettings] = useState(SETTINGS)
   const [started, setStarted] = useState(false)
   const you = guest ? 3 : 0
@@ -73,10 +67,15 @@ export function DemoLobby({ guest, early = false }: { guest: boolean; early?: bo
     <LobbyScreen
       room="K7QM"
       host={!guest}
-      players={PLAYERS.map((name, seat) => ({ seat, name, you: seat === you, host: seat === 0 }))}
+      players={PLAYERS.map((name, seat) => ({
+        seat,
+        name,
+        you: seat === you,
+        host: seat === 0,
+        connected: name !== 'Jordan',
+      }))}
       settings={settings}
       waitingFor={started ? 'Waiting for Jordan and Sam to be ready…' : null}
-      startNote={early ? EARLY_START_NOTE : undefined}
       onSetting={(label, value) => setSettings((all) => all.map((s) => (s.label === label ? { ...s, value } : s)))}
       onStart={() => setStarted(true)}
     />

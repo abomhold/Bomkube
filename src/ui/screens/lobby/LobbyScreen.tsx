@@ -23,6 +23,8 @@ export interface LobbyPlayer {
   name: string
   you: boolean
   host: boolean
+  /** False for someone who joined but isn't connected to this device now. */
+  connected?: boolean | undefined
 }
 
 export function LobbyScreen(p: {
@@ -33,8 +35,6 @@ export function LobbyScreen(p: {
   host: boolean
   /** Set once Start was pressed: "Waiting for Jordan and Sam". Settings lock. */
   waitingFor?: string | null
-  /** Set when games can't start yet: the host sees this instead of Start. */
-  startNote?: string | undefined
   onShare?: () => void
   onCopy?: () => void
   onSetting?: (label: string, value: string) => void
@@ -62,6 +62,7 @@ export function LobbyScreen(p: {
             <li key={x.seat} className="flex items-center gap-2 rounded-xl bg-sidebar px-2.5 py-2 text-sm font-bold">
               <Avatar seat={x.seat} name={x.name} />
               <span className="truncate">{x.you ? `${x.name} (you)` : x.name}</span>
+              {x.connected === false && <span className="text-[11px] font-semibold text-muted">Not connected</span>}
               {x.host && (
                 <span role="img" aria-label="Created the room" title="Created the room" className="ml-auto text-gold">
                   <Crown className="size-4" aria-hidden="true" />
@@ -97,14 +98,11 @@ export function LobbyScreen(p: {
           {p.waitingFor}
         </p>
       ) : (
-        p.host &&
-        (p.startNote ? (
-          <p className="text-sm text-muted">{p.startNote}</p>
-        ) : (
+        p.host && (
           <Button variant="primary" size="lg" disabled={p.players.length < 2} onClick={p.onStart}>
             Start game
           </Button>
-        ))
+        )
       )}
     </JoinLayout>
   )

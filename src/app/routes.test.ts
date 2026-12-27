@@ -12,9 +12,8 @@ describe('routes', () => {
     ['#/kit', { page: 'kit' }],
     ['#game/ten', { page: 'game', scenario: 'ten' }],
     ['#home', { page: 'home' }],
-    ['#lobby', { page: 'lobby', guest: false, early: false }],
-    ['#lobby/guest', { page: 'lobby', guest: true, early: false }],
-    ['#lobby/early', { page: 'lobby', guest: false, early: true }],
+    ['#lobby', { page: 'lobby', guest: false }],
+    ['#lobby/guest', { page: 'lobby', guest: true }],
     ['#online', { page: 'online' }],
     ['#join/elsewhere', { page: 'join', screen: 'elsewhere' }],
     ['#join/pass-back', { page: 'join', screen: 'pass-back' }],
@@ -32,7 +31,6 @@ describe('routes', () => {
       '#home',
       '#lobby',
       '#lobby/guest',
-      '#lobby/early',
       '#online',
     ])
       expect(routeHash(parseRoute(h))).toBe(h)

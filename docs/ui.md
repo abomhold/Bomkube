@@ -19,7 +19,7 @@ One desktop screen (1440 × 900), 4 players mid-game. It's private until shared 
 1. **Home:** name field, "Create room", and a list of recent rooms kept in this browser.
 2. **Lobby:**
    - share link with a copy button;
-   - who has joined;
+   - who has joined, with "Not connected" by anyone not connected to this device now;
    - settings: deck (auto from player count, or 6-colour), opening points, pace (live, slow links, by mail);
    - Start, which runs the seed exchange and shows who it's waiting on.
 3. **Game:** below.

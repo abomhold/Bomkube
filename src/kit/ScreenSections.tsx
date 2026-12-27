@@ -39,7 +39,6 @@ export function ScreenSections() {
           <PhoneFrame hash="#home" label="Home" />
           <PhoneFrame hash="#lobby" label="Lobby (creator)" />
           <PhoneFrame hash="#lobby/guest" label="Lobby (joined)" />
-          <PhoneFrame hash="#lobby/early" label="Lobby (before Start works)" />
           <PhoneFrame hash="#game/over" label="Result" />
         </div>
       </Section>

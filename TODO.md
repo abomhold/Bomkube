@@ -24,12 +24,13 @@ The owner settled O-1 to O-11 (`DECISIONS.md`). The docs still list them as open
 
 ## Next: play between devices (handoff step 4)
 
-Spec: `docs/net.md`, "The first online build" (AC-NET-37 to 50, AC-UI-49 to 54), approved 2026-12-26. Build it in this order, each with its tests: wire messages and room identity, then the peer set on the simulator's network, then the browser shell, then the network `GameSource` and the lobby.
+Spec: `docs/net.md`, "The first online build" (AC-NET-37 to 51, AC-UI-49 to 55), approved 2026-12-26; built. Build it in this order, each with its tests: wire messages and room identity, then the peer set on the simulator's network, then the browser shell, then the network `GameSource` and the lobby.
 
 - [x] Room identity and wire messages: `src/net/room`, `src/net/wire` (AC-NET-37, AC-NET-39).
 - [x] The peer set on the simulator's network: hello and the membership proof, sync in batches, forwarding, introductions (AC-NET-38, 40 to 44, 48).
 - [x] The browser shell in `src/app/online` (WebRTC, tab delivery, Web Locks, master secret, your name in the request link), taking over the handshake page's connection code (AC-NET-50, AC-UI-50 to 54). IndexedDB moved to the next item, since there is nothing to store before the room log.
-- [ ] The room log (`join` events), IndexedDB storage, the network `GameSource`, the lobby and start (AC-NET-45 to 47, 49; AC-UI-49), replacing the mocks behind `#home`, `#lobby`, `#join/*` and `#game/*`. The UI already runs from a `GameSource` (`src/ui/contract.ts`).
+- [x] The room log (`join` events), IndexedDB storage, the network `GameSource`, the lobby and start (AC-NET-45 to 47, 49, 51; AC-UI-49, 55). The mocks behind `#home`, `#lobby`, `#join/*` and `#game/*` stay as the kit's demos.
+- [ ] **Phone tests of a real room** (owner): two phones on different networks, `play.html#online`, a game to the end. The browser tests only prove it on one machine.
 
 - [ ] **Play again without links** (`docs/net.md` and `docs/ui.md`, "Playing again"; AC-NET-31 to 36, AC-UI-45 to 48, planned). Spec approved 2026-12-26. Build it with the room and start-up code: keep connections open after a result, `again` taps, `genesis` with `after`, the lower-ID rule, and the result screen's "Play again" and "Start with N".
 

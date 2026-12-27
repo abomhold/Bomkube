@@ -35,7 +35,7 @@ function source(log: Log, me: Signer, connected: string[] = []) {
     save: (e) => {
       saved.push(e)
       return new Promise<void>((resolve) => {
-        finish = resolve
+        finish = () => resolve()
       })
     },
     publish: (e) => {
@@ -47,7 +47,10 @@ function source(log: Log, me: Signer, connected: string[] = []) {
   return { src, saved, published, finishSave: () => finish() }
 }
 
-const settle = () => new Promise<void>((r) => setTimeout(r, 0))
+const settle = () =>
+  new Promise<void>((r) => {
+    setTimeout(r, 0)
+  })
 
 /** Whoever is on turn first, and the other one. */
 function onTurn(log: Log): [Signer, Signer] {

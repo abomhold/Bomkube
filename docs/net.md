@@ -540,7 +540,7 @@ The part in `src/app/online/` that joins the pure parts to the browser. It comes
 
 ### Acceptance criteria
 
-All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run on the simulator's network; browser tests in `e2e/` with two or three tabs on one machine (a smoke test only: it proves nothing about NAT, see `AGENTS.md`).
+Node tests in `src/net/**`, with the parts in `src/net/peers/` run on the simulator's network; browser tests in `e2e/` with two or three tabs on one machine (a smoke test only: it proves nothing about NAT, see `AGENTS.md`).
 
 - **AC-NET-37** The same room secret always gives the same four-character room code, which uses only the allowed characters; the same master secret and room secret always give the same key pair, and two rooms give different keys.
 - **AC-NET-38** A `hello` whose membership proof doesn't match the room secret closes the connection, and no message from that peer reaches the history. So does any other message before a valid `hello`.
@@ -550,14 +550,14 @@ All planned. Node tests in `src/net/**`, with the parts in `src/net/peers/` run 
 - **AC-NET-42** Under random delays, cut connections (losing what was in flight) and reconnections, peers that end up connected end up with the same events and the same winning chain. A data channel is reliable and ordered, so loss and duplication only happen across a cut.
 - **AC-NET-43** When a newcomer connects to one member of a room, it ends up connected directly to every member it can reach, with the lower key of each pair making the request, and with one manual exchange in total.
 - **AC-NET-44** An `intro` is forwarded only to a connected peer it is addressed to, and only when it came from the peer it names as `from`.
-- **AC-NET-45** (planned) A peer's own move is stored before it is sent, and after a reload the stored move is sent again rather than a new one being made.
-- **AC-NET-46** (planned) A `genesis` from the room's lobby seats the keys in join order with the creator's seed; every peer that holds it shows the same first snapshot for each seat.
-- **AC-NET-49** (planned) A `genesis` signed by any key but the creator's in the room link is rejected; `join` events sync between peers like game events.
-- **AC-NET-47** (planned) The network `GameSource` refuses a play or draw out of turn or that the engine rejects, without signing or sending anything; an accepted one is signed, stored and sent once.
-- **AC-NET-51** (planned) The lobby lists every key that has a `join`, in the order of its first `join`, under the name in its latest one; `join` events with a bad name or signature are refused.
-- **AC-UI-55** (planned) In a browser: after a move, reloading the room tab shows the game again from storage, with the move made and no new one signed.
+- **AC-NET-45** A peer's own move is stored before it is sent, and after a reload the stored move is sent again rather than a new one being made.
+- **AC-NET-46** A `genesis` from the room's lobby seats the keys in join order with the creator's seed; every peer that holds it shows the same first snapshot for each seat.
+- **AC-NET-49** A `genesis` signed by any key but the creator's in the room link is rejected; `join` events sync between peers like game events.
+- **AC-NET-47** The network `GameSource` refuses a play or draw out of turn or that the engine rejects, without signing or sending anything; an accepted one is signed, stored and sent once.
+- **AC-NET-51** The lobby lists every key that has a `join`, in the order of its first `join`, under the name in its latest one; `join` events with a bad name or signature are refused.
+- **AC-UI-55** In a browser: after a move, reloading the room tab shows the game again from storage, with the move made and no new one signed.
 - **AC-NET-48** A peer with a different `hello` version is closed with a reason saying so, and the version it sent; the browser shell shows the message.
-- **AC-UI-49** (planned) In a browser: two tabs join one room by request and welcome links, the creator starts, and each tab plays a turn that the other tab then shows, with neither tab passing another link.
+- **AC-UI-49** In a browser: two tabs join one room by request and welcome links, the creator starts, and each tab plays a turn that the other tab then shows, with neither tab passing another link.
 - **AC-UI-50** In a browser: a third tab joins with one request and welcome exchange and ends up connected to both other tabs.
 - **AC-UI-51** In a browser: a second tab of the same browser in the same room says the room is open in another tab and can't play.
 - **AC-NET-50** A join request link carries the joiner's name, cut to 32 characters, and reads back the same; a link without a name, or with a name that isn't valid base64url or UTF-8, reads as no name, and the room and code still read.

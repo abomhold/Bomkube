@@ -169,7 +169,7 @@ async function twoInLobby(browser: Browser) {
   await welcome(sam, await letIn(maya, joiner.request, 'Sam'))
   await players(room.page, 2)
   await expect(room.page.getByText('Sam', { exact: true })).toBeVisible()
-  return { maya, sam, a: room.page, b: joiner.page }
+  return { maya, sam, a: room.page, b: joiner.page, link: room.link }
 }
 
 const storedEvents = (page: Page) =>
@@ -213,4 +213,22 @@ test('AC-UI-55: reloading the room tab after a move shows the game from storage,
   await expect(turnPill(mover)).not.toContainText('Your turn')
   await expect(mover.getByRole('region', { name: 'Your rack' }).getByRole('button')).not.toHaveCount(0)
   expect(await storedEvents(mover)).toBe(before)
+})
+
+test('a player who joins after the start watches the game, without a rack or a turn', async ({ browser }) => {
+  const { maya, a, link } = await twoInLobby(browser)
+  await a.getByRole('button', { name: 'Start game' }).click()
+  await expect(a.getByRole('region', { name: 'Table' })).toBeVisible()
+  const ana = await browserFor(browser)
+  const late = await ask(ana, link, 'Ana')
+  await welcome(ana, await letIn(maya, late.request, 'Ana'))
+  await expect(late.page.getByRole('region', { name: 'Table' })).toBeVisible()
+  await expect(turnPill(late.page)).not.toContainText('Your turn')
+  await expect(late.page.getByRole('button', { name: 'Draw & pass' })).toBeDisabled()
+  await expect(
+    late.page
+      .getByRole('region', { name: 'Your rack' })
+      .getByRole('button', { name: /^((blue|orange|red|black) \d+|joker)$/i }),
+  ).toHaveCount(0)
+  await expect(late.page.getByRole('button', { name: 'Maya' })).toBeVisible()
 })
