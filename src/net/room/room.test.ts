@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import {
   checkMembershipProof,
   formatRoomLink,
+  MAX_NAME_CHARS,
   membershipProof,
   parseRoomLink,
   ROOM_CODE_ALPHABET,
@@ -98,10 +99,52 @@ describe('room link', () => {
       `r/${good[1]}/${good[2]}/q/`, // empty code
       `r/${good[1]}/${good[2]}/q/a+b`, // not base64url
       `r/${good[1]}/${good[2]}/q/${'a'.repeat(4097)}`, // code too long
-      `r/${good[1]}/${good[2]}/q/abc/extra`,
+      `r/${good[1]}/${good[2]}/q/abc/U2Ft/extra`,
+      `r/${good[1]}/${good[2]}/w/abc/U2Ft`,
     ]) {
       expect(parseRoomLink(bad), bad).toBeNull()
     }
+  })
+})
+
+describe('the name in a join request', () => {
+  const nameOf = (link: string) => {
+    const step = parseRoomLink(link)?.step
+    return step?.kind === 'request' ? step.name : 'not a request'
+  }
+
+  it('AC-NET-50: reads back the same name, in any script', () => {
+    for (const name of ['Sam', 'Zoë', 'José María', '小明', 'Ana 🎲']) {
+      const link = formatRoomLink(room, { kind: 'request', code: 'abc', name })
+      expect(link).toMatch(/^r\/[\w-]+\/[\w-]+\/q\/abc\/[\w-]+$/)
+      expect(nameOf(link)).toBe(name)
+      expect(parseRoomLink(link)?.step?.code).toBe('abc')
+    }
+  })
+
+  it('AC-NET-50: is cut to 32 characters, counting an emoji as one', () => {
+    expect(MAX_NAME_CHARS).toBe(32)
+    const long = `${'é'.repeat(30)}🎲🎲🎲🎲`
+    expect(nameOf(formatRoomLink(room, { kind: 'request', code: 'abc', name: long }))).toBe(`${'é'.repeat(30)}🎲🎲`)
+  })
+
+  it('AC-NET-50: an empty, missing or unreadable name reads as no name, and the room and code still read', () => {
+    const base = formatRoomLink(room, { kind: 'request', code: 'abc' })
+    expect(base.split('/')).toHaveLength(5)
+    expect(formatRoomLink(room, { kind: 'request', code: 'abc', name: '' })).toBe(base)
+    expect(formatRoomLink(room, { kind: 'request', code: 'abc', name: '   ' })).toBe(base)
+    for (const bad of ['', '+/', 'A', '_w']) {
+      // '_w' decodes to a byte that is not valid UTF-8
+      const r = parseRoomLink(`${base}/${bad}`)
+      expect(r?.room.creator, bad).toBe(creator)
+      expect(r?.step, bad).toEqual({ kind: 'request', code: 'abc' })
+    }
+  })
+
+  it('a welcome never carries a name', () => {
+    const w = formatRoomLink(room, { kind: 'welcome', code: 'xyz', name: 'Sam' })
+    expect(w.split('/')).toHaveLength(5)
+    expect(parseRoomLink(`${w}/U2Ft`)).toBeNull()
   })
 })
 
